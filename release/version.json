@@ -1,5 +1,5 @@
 {
-  "version": "1.9",
-  "sha256": "a4c969bc3b88fee6444d7565f1dfcd553e0a4b3c5c6270d6d873d2d43f32113f",
-  "notas": "Datos de editor en el .exe y la carpeta herramientas pasa a llamarse KaraSonic"
+  "version": "1.10",
+  "sha256": "07c7c7f2e4314fbfe37fd75a22ed404ef0252e0bb616503291fe121a4b6c1533",
+  "notas": "Aviso cuando el PC no tiene tarjeta NVIDIA y tiempo estimado al quitar la voz"
 }

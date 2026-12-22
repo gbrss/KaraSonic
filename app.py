@@ -1,6 +1,8 @@
 import os
 import re
 import shutil
+import sys
+import subprocess
 import threading
 import uuid
 import webbrowser
@@ -140,6 +142,16 @@ def completar(job):
         return jsonify(letra=motor.completar(carpeta_de(job), request.get_json()["letra"]))
     except RuntimeError as e:
         return jsonify(error=str(e)), 400
+
+
+@app.get("/equipo")
+def equipo():
+    # en un proceso aparte, para que PyTorch no quede ocupando memoria
+    r = subprocess.run([sys.executable, "-c", "import torch; print(torch.cuda.is_available())"],
+                       capture_output=True, text=True)
+    if r.returncode:
+        return jsonify(error=r.stderr[-500:]), 500
+    return jsonify(nvidia=r.stdout.strip().endswith("True"))
 
 
 @app.post("/lista")

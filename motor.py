@@ -83,6 +83,21 @@ def guardar_info(carpeta, **datos):
 PASOS = {1: (0, 20), 2: (20, 23), 3: (23, 70), 4: (70, 97), 5: (97, 100)}
 
 
+def restante(primero, pct, ahora):
+    """Texto con el tiempo que falta, a partir del ritmo observado."""
+    if pct <= 0:
+        return ""
+    if not primero:
+        primero.extend((ahora, pct))
+    inicio, base = primero
+    if pct - base < 2 or ahora - inicio < 20:  # aún no hay un ritmo confiable
+        return ""
+    minutos = (ahora - inicio) * (100 - pct) / (pct - base) / 60
+    if minutos < 1:
+        return " (queda menos de 1 min)"
+    return f" (quedan unos {round(minutos)} min)"
+
+
 def etapa(aviso, n, nombre, pct=0):
     ini, fin = PASOS[n]
     pct = max(0, min(100, int(pct)))
@@ -299,10 +314,12 @@ def separar(carpeta, duracion, aviso):
     etapa(aviso, 3, "Quitando la voz")
     base = [sys.executable, "-m", "demucs", "--two-stems", "vocals", "-n", "htdemucs", "-o", "sep"]
     def medir(paso):
+        primero = []  # momento y porcentaje del primer avance, para estimar lo que falta
         def leer(linea):
             m = re.search(r"(\d+)%\|", linea)
             if m:
-                etapa(aviso, 3, paso, int(m[1]))
+                pct = int(m[1])
+                etapa(aviso, 3, paso + restante(primero, pct, time.monotonic()), pct)
         return leer
 
     try:

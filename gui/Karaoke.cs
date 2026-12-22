@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.9";
+    public const string Version = "1.10";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -261,7 +261,7 @@ class Ventana : Form
     readonly NumericUpDown ajuste = new NumericUpDown();
     string fondo = "video", videoListo = "karaoke.mp4", letraFuente = "";
     readonly Stack<Tuple<string, decimal, string>> pasos = new Stack<Tuple<string, decimal, string>>(); // letra, ajuste y fuente
-    bool detenerCola;
+    bool detenerCola, sinNvidia, avisado;
     string prefijo = "";
 
     // Desde la 1.9 la carpeta se llama KaraSonic; la de versiones anteriores se renombra sin volver a descargar nada
@@ -484,6 +484,7 @@ class Ventana : Form
             await Arrancar();
             Ocupado(false); Decir("Listo. Pega un enlace de YouTube.");
             Revisar(); // sin esperar: no retrasa el uso
+            RevisarEquipo();
         }
         catch (Exception ex) { url0 = null; Ocupado(false); preparar.Text = "Reintentar"; preparar.Invalidate(); Fallo(ex); }
     }
@@ -511,6 +512,29 @@ class Ventana : Form
     {
         actualizar.Text = "Actualizar a la " + nueva["version"];
         actualizar.Principal = true; actualizar.Invalidate();
+    }
+
+    const string Lento = "Este PC no tiene una tarjeta NVIDIA: preparar canciones será lento.";
+
+    async void RevisarEquipo()
+    {
+        try
+        {
+            var r = await Pedir("/equipo", null);
+            sinNvidia = !(bool)r["nvidia"];
+            if (sinNvidia && !ocupado && job == null) Decir(Lento);
+        }
+        catch (Exception) { } // es solo un aviso
+    }
+
+    // Se pregunta una vez por sesión, antes de empezar un proceso largo
+    bool Seguir()
+    {
+        if (!sinNvidia || avisado) return true;
+        var texto = "Este PC no tiene una tarjeta NVIDIA, así que la voz se separa con el procesador.\n\n" +
+            "Puede tardar desde varios minutos hasta más de una hora por canción. Mientras avanza verás el tiempo que falta.\n\n¿Continuar?";
+        avisado = MessageBox.Show(this, texto, "KaraSonic", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes;
+        return avisado;
     }
 
     async void Revisar()
@@ -983,6 +1007,7 @@ class Ventana : Form
             for (int i = 0; i < videos.Count; i++) if (d.Lista.Marcas[i]) elegidos.Add(videos[i]);
         }
 
+        if (!Seguir()) { Decir("Listo."); return; }
         Ocupado(true); detenerCola = false;
         string primera = null;
         int listas = 0;
@@ -1020,6 +1045,7 @@ class Ventana : Form
 
     async Task Preparar(string archivoLocal = null)
     {
+        if (!Seguir()) return;
         var anterior_ = job; var texto = letra.Text;
         Ocupado(true); abrir.Enabled = carpeta.Enabled = false; letra.Clear();
         preparado = null; Acomodar();
