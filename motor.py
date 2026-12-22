@@ -170,7 +170,48 @@ def de_lrclib(titulo, duracion, oidas):
 
 def completar(carpeta, lrc):
     oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
-    return letras.completar(lrc, oidas, float(sondear("pista.wav", carpeta)["format"]["duration"]))
+    duracion = float(sondear("pista.wav", carpeta)["format"]["duration"])
+    if not letras.leer_lrc(lrc):  # ninguna línea tiene tiempo
+        return letras.sincronizar_texto(lrc, oidas, duracion)
+    return letras.completar(lrc, oidas, duracion)
+
+
+def restaurar(carpeta, fuente, lrc):
+    """Deshace un cambio de fuente: vuelve a la anterior sin pisar la nueva."""
+    info = leer_info(carpeta)
+    fuentes = info.get("fuentes", {})
+    fuentes[fuente] = lrc
+    return guardar_info(carpeta, fuentes=fuentes, letra=lrc, letra_fuente=fuente,
+                        origen=ORIGENES.get(fuente, info.get("origen", "")))
+
+
+ID_VIDEO = re.compile(r"(?:youtu\.be/|[?&]v=|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})")
+
+
+def leer_lista(url):
+    """Videos de un enlace: los de la lista de reproducción, o solo ese."""
+    mezcla = re.search(r"[?&]list=RD", url)  # los Mix de YouTube no terminan nunca
+    if "list=" not in url:
+        m = ID_VIDEO.search(url)
+        if not m:
+            raise RuntimeError("No reconozco ese enlace: " + url)
+        titulo = url
+        try:
+            consulta = "https://www.youtube.com/oembed?format=json&url=https://youtu.be/" + m[1]
+            with urllib.request.urlopen(consulta, timeout=15) as r:
+                titulo = json.load(r)["title"]
+        except Exception as e:
+            print("Sin título:", e)
+        return [{"url": "https://youtu.be/" + m[1], "titulo": titulo}]
+    import yt_dlp
+    with yt_dlp.YoutubeDL({"extract_flat": "in_playlist", "playlistend": 25 if mezcla else 200, "quiet": True}) as y:
+        datos = y.extract_info(url, download=False)
+    videos = [{"url": "https://youtu.be/" + e["id"], "titulo": e.get("title") or e["id"]}
+              for e in datos.get("entries") or []
+              if e and e.get("id") and e.get("title") not in ("[Private video]", "[Deleted video]")]
+    if not videos:
+        raise RuntimeError("Esa lista está vacía o es privada")
+    return videos
 
 
 def buscar_fuente(carpeta, info, fuente):

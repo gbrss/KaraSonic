@@ -142,6 +142,25 @@ def completar(job):
         return jsonify(error=str(e)), 400
 
 
+@app.post("/lista")
+def lista():
+    url = request.get_json()["url"].strip()
+    if not re.match(r"https://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/", url):
+        return jsonify(error="No es un enlace de YouTube: " + url), 400
+    try:
+        return jsonify(videos=motor.leer_lista(url))
+    except Exception as e:
+        return jsonify(error=str(e)), 400
+
+
+@app.post("/restaurar/<job>")
+def restaurar(job):
+    d = request.get_json()
+    info = motor.restaurar(carpeta_de(job), d["fuente"], d["letra"])
+    estados[job].update(letra=info["letra"], origen=info["origen"], letra_fuente=info["letra_fuente"])
+    return jsonify(info)
+
+
 @app.post("/borrar/<job>")
 def borrar(job):
     carpeta = guardada(job)

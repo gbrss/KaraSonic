@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.7-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.8-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![C#](https://img.shields.io/badge/C%23-Windows%20Forms-2dd4bf?style=for-the-badge)](#cómo-funciona)
 [![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
@@ -52,6 +52,10 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 | 🎼 | **Cambio de tono** | Sube o baja hasta 6 semitonos sin cambiar la velocidad. |
 | ⏱️ | **Sincronizar a mano** | Marca cada línea con la barra espaciadora mientras suena. |
 | ➕ | **Añadir frases** | Escribe la línea que falta sin tiempo, o márcala mientras suena con **+ Línea**. |
+| 🔁 | **Varias y listas** | Prepara varios enlaces o una lista de reproducción, uno tras otro. |
+| 🔢 | **Cuenta regresiva** | Tres puntos avisan cuándo entrar tras la introducción o un solo. |
+| ↩️ | **Deshacer** | Vuelve atrás tras cambiar la fuente, sincronizar, añadir o importar. |
+| 💾 | **Exportar e importar** | Guarda o carga la letra en `.lrc`. |
 | 👀 | **Vista previa del video** | 12 segundos desde la línea donde está el cursor. |
 | 🎨 | **Estilo de la letra** | Color, tamaño y posición. |
 | ⛔ | **Cancelar** | Detiene la preparación o la creación del video. |

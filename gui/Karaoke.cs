@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -201,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.7";
+    public const string Version = "1.8";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -247,7 +248,8 @@ class Ventana : Form
     readonly Label estado = new Label(), titulo = new Label(), origen = new Label();
     readonly Boton canciones = new Boton("Mis canciones"), archivoPc = new Boton("Archivo…"), cancelar = new Boton("Cancelar"),
         sincronizar = new Boton("Sincronizar"), anadir = new Boton("+ Línea"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
-        color = new Boton(""), fuenteLetra = new Boton("Fuente de la letra"), tamano = new Boton(""), posicion = new Boton("");
+        color = new Boton(""), fuenteLetra = new Boton("Fuente de la letra"), deshacer = new Boton("Deshacer"),
+        importar = new Boton("Importar .lrc"), exportar = new Boton("Exportar .lrc"), cola = new Boton("Varias…"), tamano = new Boton(""), posicion = new Boton("");
     readonly Label tonoTexto = new Label();
     static readonly string[] Colores = { "amarillo", "calipso", "violeta", "rosa", "verde" }, Tamanos = { "pequeña", "mediana", "grande" }, Posiciones = { "abajo", "centro", "arriba" };
     int tono, iColor, iTam = 1, iPos;
@@ -258,6 +260,9 @@ class Ventana : Form
     readonly TrackBar voz = new TrackBar();
     readonly NumericUpDown ajuste = new NumericUpDown();
     string fondo = "video", videoListo = "karaoke.mp4", letraFuente = "";
+    readonly Stack<Tuple<string, decimal, string>> pasos = new Stack<Tuple<string, decimal, string>>(); // letra, ajuste y fuente
+    bool detenerCola;
+    string prefijo = "";
 
     public Ventana()
     {
@@ -283,10 +288,13 @@ class Ventana : Form
         canciones.Click += async (s, e) => await Biblioteca();
         var arriba = Poner(this, new Tarjeta(), 24, 100 + Alto, 992, 74, A | AnchorStyles.Right);
         Estilo(enlace, 12); enlace.BorderStyle = BorderStyle.None;
-        var caja = Poner(arriba, new Panel { BackColor = T.Campo }, 16, 16, 636, 42, A | AnchorStyles.Right);
-        Poner(caja, enlace, 12, 9, 612, 24, A | AnchorStyles.Right);
+        var caja = Poner(arriba, new Panel { BackColor = T.Campo }, 16, 16, 538, 42, A | AnchorStyles.Right);
+        Poner(caja, enlace, 12, 9, 514, 24, A | AnchorStyles.Right);
         archivoPc.Principal = false; archivoPc.Font = T.F(9.5f, FontStyle.Bold);
         Poner(arriba, archivoPc, 666, 16, 104, 42, D);
+        cola.Principal = false; cola.Font = T.F(9.5f, FontStyle.Bold);
+        Poner(arriba, cola, 568, 16, 86, 42, D);
+        cola.Click += async (s, e) => await Varias();
         Poner(arriba, preparar, 784, 16, 192, 42, D);
 
         var izq = Poner(this, new Tarjeta(), 24, 190 + Alto, 660, 444, A | AnchorStyles.Right | AnchorStyles.Bottom);
@@ -294,12 +302,18 @@ class Ventana : Form
         Etiqueta(izq, origen, "Pega un enlace de YouTube para comenzar.", 18, 44, 624, 22, T.F(9.5f), T.Suave);
         Estilo(letra, 10.5f); letra.Multiline = true; letra.ScrollBars = ScrollBars.None;
         letra.Font = new Font("Consolas", 10.5f); letra.BorderStyle = BorderStyle.None;
-        Poner(izq, letra, 18, 74, 608, 352, A | AnchorStyles.Right | AnchorStyles.Bottom);
-        Poner(izq, new Desplazador(letra), 630, 74, 14, 352, D | AnchorStyles.Bottom);
+        Poner(izq, letra, 18, 74, 608, 316, A | AnchorStyles.Right | AnchorStyles.Bottom);
+        Poner(izq, new Desplazador(letra), 630, 74, 14, 316, D | AnchorStyles.Bottom);
         titulo.Anchor = origen.Anchor = A | AnchorStyles.Right; titulo.AutoEllipsis = origen.AutoEllipsis = true;
 
         fuenteLetra.Principal = false; fuenteLetra.Font = T.F(8.5f, FontStyle.Bold);
-        Poner(izq, fuenteLetra, 500, 14, 142, 30, D);
+        const AnchorStyles Abajo = AnchorStyles.Bottom | AnchorStyles.Left;
+        Poner(izq, fuenteLetra, 500, 400, 142, 30, AnchorStyles.Bottom | AnchorStyles.Right);
+        foreach (var b in new[] { deshacer, importar, exportar }) { b.Principal = false; b.Font = T.F(8.5f, FontStyle.Bold); }
+        Poner(izq, deshacer, 18, 400, 94, 30, Abajo); Poner(izq, importar, 118, 400, 112, 30, Abajo); Poner(izq, exportar, 236, 400, 112, 30, Abajo);
+        deshacer.Click += async (s, e) => await Deshacer();
+        importar.Click += async (s, e) => await Importar();
+        exportar.Click += (s, e) => Exportar();
         fuenteLetra.Click += async (s, e) => await CambiarFuente();
         Poner(izq, miniatura, 18, 74, 626, 352, A | AnchorStyles.Right | AnchorStyles.Bottom);
         miniatura.BringToFront();
@@ -339,7 +353,7 @@ class Ventana : Form
         cancelar.Click += async (s, e) =>
         {
             if (enCurso == null) return;
-            cancelar.Enabled = false;
+            cancelar.Enabled = false; detenerCola = true;
             try { await Pedir("/cancelar/" + enCurso, new { }); } catch (Exception ex) { Fallo(ex); }
         };
         menos.Click += (s, e) => { tono = Math.Max(-6, tono - 1); Rotular(); };
@@ -359,12 +373,12 @@ class Ventana : Form
 
         fVideo.Click += (s, e) => Elegir("video");
         fColores.Click += (s, e) => Elegir("colores");
-        preparar.Click += async (s, e) => { if (url0 == null || servidor == null || servidor.HasExited) await Iniciar(); else await Preparar(); };
+        preparar.Click += async (s, e) => { if (url0 == null || servidor == null || servidor.HasExited) await Iniciar(); else await Pedido(); };
         crear.Click += async (s, e) => await Crear(false);
         oir.Click += async (s, e) => await Escuchar();
         abrir.Click += (s, e) => Abrir(Path.Combine(motor, "trabajos", job, videoListo));
         carpeta.Click += (s, e) => Abrir(Path.Combine(motor, "trabajos", job));
-        enlace.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter && preparar.Enabled) { e.SuppressKeyPress = true; await Preparar(); } };
+        enlace.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter && preparar.Enabled) { e.SuppressKeyPress = true; await Pedido(); } };
         Shown += async (s, e) => await Iniciar();
         FormClosing += (s, e) => Cerrar();
         Ocupado(true); abrir.Enabled = carpeta.Enabled = false;
@@ -402,7 +416,7 @@ class Ventana : Form
     void Ocupado(bool si)
     {
         ocupado = si;
-        preparar.Enabled = actualizar.Enabled = archivoPc.Enabled = canciones.Enabled = !si;
+        preparar.Enabled = actualizar.Enabled = archivoPc.Enabled = canciones.Enabled = cola.Enabled = !si;
         barra.Mover(si);
         if (!si) { enCurso = null; cancelar.Visible = false; }
         estado.Width = ClientSize.Width - (si ? 172 : 48);
@@ -412,7 +426,10 @@ class Ventana : Form
     {
         crear.Enabled = vista.Enabled = sincronizar.Enabled = anadir.Enabled = !ocupado && job != null && letra.TextLength > 0;
         fuenteLetra.Enabled = !ocupado && job != null;
-        fuenteLetra.Visible = job != null;
+        fuenteLetra.Visible = deshacer.Visible = importar.Visible = exportar.Visible = job != null;
+        importar.Enabled = !ocupado && job != null;
+        exportar.Enabled = !ocupado && letra.TextLength > 0;
+        deshacer.Enabled = !ocupado && pasos.Count > 0;
         oir.Enabled = !ocupado && job != null;
     }
     void Cancelable(string id) { enCurso = id; cancelar.Enabled = true; cancelar.Visible = true; }
@@ -427,7 +444,7 @@ class Ventana : Form
     void Progreso(string texto, int pct)
     {
         if (InvokeRequired) { BeginInvoke((Action)(() => Progreso(texto, pct))); return; }
-        estado.Text = pct < 0 ? texto : texto + "  " + pct + " %";
+        estado.Text = prefijo + (pct < 0 ? texto : texto + "  " + pct + " %");
         barra.Avance(pct);
     }
     void Abrir(string ruta) { try { Process.Start(ruta); } catch (Exception ex) { Fallo(ex); } }
@@ -769,7 +786,7 @@ class Ventana : Form
             miniatura.SetBounds(18, 74, izq.Width - 34, izq.Height - 92);
         }
         int x = chica && miniatura.Visible ? 126 : 18;
-        titulo.SetBounds(x, titulo.Top, izq.Width - x - 170, titulo.Height);
+        titulo.SetBounds(x, titulo.Top, izq.Width - x - 18, titulo.Height);
         origen.SetBounds(x, origen.Top, izq.Width - x - 18, origen.Height);
     }
 
@@ -820,10 +837,164 @@ class Ventana : Form
         catch (ExternalException) { return; } // otro programa lo está usando
         if (t == ultimoCopiado) return;
         ultimoCopiado = t;
-        if (t.Length < 300 && t.IndexOf(' ') < 0 && IdDe(t) != null && enlace.Text.Trim() != t)
+        if (t.Length < 300 && t.IndexOf(' ') < 0 && (IdDe(t) != null || Regex.IsMatch(t, @"^https://(www\.|music\.|m\.)?youtube\.com/playlist\?list=")) && enlace.Text.Trim() != t)
         {
             enlace.Text = t; Decir("Enlace pegado desde el portapapeles.");
         }
+    }
+
+    void Anotar() { pasos.Push(Tuple.Create(letra.Text, ajuste.Value, letraFuente)); }
+
+    async Task Deshacer()
+    {
+        if (pasos.Count == 0) return;
+        var p = pasos.Pop();
+        Ocupado(true);
+        try
+        {
+            if (p.Item3 != letraFuente && p.Item3 != "")
+            {
+                var r = await Pedir("/restaurar/" + job, new { fuente = p.Item3, letra = p.Item1 });
+                letraFuente = p.Item3; origenListo = r["origen"] + ". Puedes editarla."; origen.Text = origenListo;
+            }
+            letra.Text = p.Item1; ajuste.Value = p.Item2; Decir("Cambio deshecho.");
+        }
+        catch (Exception ex) { Fallo(ex); }
+        Ocupado(false);
+    }
+
+    void Exportar()
+    {
+        var nombre = Regex.Replace(tituloListo ?? "letra", "[\\\\/:*?\"<>|]", "").Trim(' ', '.');
+        using (var d = new SaveFileDialog { Filter = "Letra sincronizada|*.lrc", FileName = (nombre == "" ? "letra" : nombre) + ".lrc" })
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            try { File.WriteAllText(d.FileName, letra.Text, new UTF8Encoding(true)); Decir("Letra guardada."); }
+            catch (Exception ex) { Fallo(ex); }
+        }
+    }
+
+    async Task Importar()
+    {
+        using (var d = new OpenFileDialog { Filter = "Letras|*.lrc;*.txt|Todos los archivos|*.*" })
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                if (new FileInfo(d.FileName).Length > 200000) throw new Exception("Ese archivo es demasiado grande para ser una letra.");
+                var filas = new List<string>();
+                foreach (var l in File.ReadAllLines(d.FileName, Encoding.UTF8))
+                {
+                    if (Regex.IsMatch(l, @"^\s*\[[A-Za-z#]+:.*\]\s*$")) continue; // datos del archivo, como [ar:…]
+                    var marcas = Regex.Match(l, @"^\s*((?:\[\d+:\d+(?:\.\d+)?\]\s*)+)(.*)$");
+                    if (!marcas.Success) filas.Add(l);
+                    else foreach (Match m in Regex.Matches(marcas.Groups[1].Value, @"\[\d+:\d+(?:\.\d+)?\]")) filas.Add(m.Value + " " + marcas.Groups[2].Value);
+                }
+                // Un coro con varios tiempos queda repetido: se ordena todo, y las líneas sin tiempo siguen a la anterior
+                double t = 0;
+                var orden = filas.ConvertAll(f =>
+                {
+                    var m = Regex.Match(f, @"^\s*\[(\d+):(\d+(?:\.\d+)?)\]");
+                    if (m.Success) t = int.Parse(m.Groups[1].Value) * 60 + double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    return Tuple.Create(t, f);
+                });
+                filas = Enumerable.ToList(Enumerable.Select(Enumerable.OrderBy(orden, o => o.Item1), o => o.Item2));
+                Anotar(); letra.Text = string.Join("\r\n", filas.ToArray()); ajuste.Value = 0;
+            }
+            catch (Exception ex) { Fallo(ex); return; }
+        }
+        int hechos = pasos.Count;
+        if (await Completar()) Decir("Letra importada. Revísala con Vista previa.");
+        while (pasos.Count > hechos) pasos.Pop(); // importar es un solo paso
+        Habilitar();
+    }
+
+    // Decide si el enlace es de un video o de una lista
+    async Task Pedido()
+    {
+        var url = enlace.Text.Trim();
+        if (url.Contains("list="))
+        {
+            if (IdDe(url) != null)
+                using (var d = new VideoOLista())
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    if (!d.Lista) { await Preparar(); return; }
+                }
+            await Cola(new[] { url });
+        }
+        else await Preparar();
+    }
+
+    async Task Varias()
+    {
+        string texto;
+        using (var d = new Enlaces(IdDe(enlace.Text.Trim()) != null || enlace.Text.Contains("list=") ? enlace.Text.Trim() + "\r\n" : ""))
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            texto = d.Caja.Text;
+        }
+        await Cola(texto.Split(new[] { '\r', '\n', ' ' }, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    // Lee los enlaces, deja elegir y prepara las canciones una tras otra
+    async Task Cola(string[] enlaces)
+    {
+        var videos = new List<Dictionary<string, object>>();
+        var fallas = new List<string>();
+        Ocupado(true);
+        for (int i = 0; i < enlaces.Length; i++)
+        {
+            Progreso("Leyendo enlace " + (i + 1) + " de " + enlaces.Length + "…", -1);
+            try
+            {
+                var r = await Pedir("/lista", new { url = enlaces[i] });
+                foreach (Dictionary<string, object> v in (System.Collections.IEnumerable)r["videos"]) videos.Add(v);
+            }
+            catch (Exception ex) { fallas.Add(ex.Message); }
+        }
+        Ocupado(false);
+        if (videos.Count == 0) { Fallo(new Exception(fallas.Count > 0 ? string.Join("\n", fallas.ToArray()) : "No encontré videos.")); return; }
+        var elegidos = new List<Dictionary<string, object>>();
+        using (var d = new Elegir(videos.ConvertAll(v => (string)v["titulo"])))
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) { Decir("Listo."); return; }
+            for (int i = 0; i < videos.Count; i++) if (d.Lista.Marcas[i]) elegidos.Add(videos[i]);
+        }
+
+        Ocupado(true); detenerCola = false;
+        string primera = null;
+        int listas = 0;
+        for (int i = 0; i < elegidos.Count && !detenerCola; i++)
+        {
+            prefijo = "Canción " + (i + 1) + " de " + elegidos.Count + " · ";
+            try
+            {
+                Progreso("Empezando…", -1);
+                var r = await Pedir("/preparar", new { url = (string)elegidos[i]["url"] });
+                var id = (string)r["job"];
+                Cancelable(id);
+                if (detenerCola) await Pedir("/cancelar/" + id, new { });
+                await Esperar(id);
+                listas++; if (primera == null) primera = id;
+            }
+            catch (Exception ex) { if (ex.Message != "cancelado") fallas.Add(elegidos[i]["titulo"] + ": " + ex.Message.Split('\n')[0]); }
+        }
+        prefijo = "";
+        if (primera != null)
+        {
+            try
+            {
+                var info = await Pedir("/abrir/" + primera, new { });
+                job = primera; preparado = null; video = null; miniatura.Imagen = null; enlace.Clear(); letra.Clear(); Acomodar();
+                Cargar(info); tituloListo = titulo.Text; origenListo = origen.Text;
+            }
+            catch (Exception ex) { fallas.Add(ex.Message); }
+        }
+        Ocupado(false);
+        var resumen = (detenerCola ? "Cola cancelada. " : "") + "Canciones listas: " + listas + " de " + elegidos.Count + ".";
+        Decir(resumen + " Están en Mis canciones.");
+        if (fallas.Count > 0) MessageBox.Show(this, resumen + "\n\nNo se pudo con:\n" + string.Join("\n", fallas.GetRange(0, Math.Min(8, fallas.Count)).ToArray()), "KaraSonic", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     async Task Preparar(string archivoLocal = null)
@@ -866,6 +1037,7 @@ class Ventana : Form
         iPos = Math.Max(0, Array.IndexOf(Posiciones, (string)dato("pos", Posiciones[iPos])));
         Rotular();
         letraFuente = (string)dato("letra_fuente", "");
+        pasos.Clear();
         videoListo = (string)dato("video", "karaoke.mp4");
         abrir.Enabled = File.Exists(Path.Combine(motor, "trabajos", job, videoListo)); carpeta.Enabled = true;
     }
@@ -929,7 +1101,7 @@ class Ventana : Form
         {
             Progreso("Cambiando la letra…", -1);
             var r = await Pedir("/fuente/" + job, new { fuente = elegida, texto = texto, letra = letra.Text });
-            letraFuente = (string)r["letra_fuente"];
+            Anotar(); letraFuente = (string)r["letra_fuente"];
             letra.Text = ((string)r["letra"]).Replace("\r", "").Replace("\n", "\r\n");
             origenListo = r["origen"] + ". Puedes editarla."; origen.Text = origenListo;
             ajuste.Value = 0; // cada fuente trae sus propios tiempos
@@ -949,7 +1121,7 @@ class Ventana : Form
         try
         {
             var r = await Pedir("/completar/" + job, new { letra = letra.Text });
-            letra.Text = ((string)r["letra"]).Replace("\r", "").Replace("\n", "\r\n");
+            Anotar(); letra.Text = ((string)r["letra"]).Replace("\r", "").Replace("\n", "\r\n");
             Decir("Se calculó el tiempo de las frases nuevas.");
             return true;
         }
@@ -967,8 +1139,8 @@ class Ventana : Form
             {
                 d.ShowDialog(this);
                 if (d.Agregadas == 0) return;
-                letra.Text = d.Letra;
-                Decir("Frases añadidas: " + d.Agregadas + ". Revísalas con Vista previa.");
+                Anotar(); letra.Text = d.Letra;
+                Habilitar(); Decir("Frases añadidas: " + d.Agregadas + ". Revísalas con Vista previa.");
             }
         }
         catch (Exception ex) { Fallo(ex); }
@@ -984,8 +1156,8 @@ class Ventana : Form
             {
                 if (d.Lineas == 0) { Decir("La letra no tiene líneas con marcas [mm:ss.xx]."); return; }
                 if (d.ShowDialog(this) != DialogResult.OK) return;
-                letra.Text = d.Resultado; ajuste.Value = 0;
-                Decir("Letra sincronizada. Revísala con Vista previa.");
+                Anotar(); letra.Text = d.Resultado; ajuste.Value = 0;
+                Habilitar(); Decir("Letra sincronizada. Revísala con Vista previa.");
             }
         }
         catch (Exception ex) { Fallo(ex); }

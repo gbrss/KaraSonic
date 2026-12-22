@@ -49,6 +49,8 @@ class Lista : Control
 {
     public readonly List<string[]> Filas = new List<string[]>(); // título y detalle
     public int Elegida = -1;
+    public List<bool> Marcas; // si existe, cada fila tiene casilla
+    public event Action Cambio;
     int arriba;
     const int Fila = 52;
     public event Action Abrir;
@@ -65,12 +67,17 @@ class Lista : Control
         if (Elegida >= arriba + Caben) arriba = Elegida - Caben + 1;
         Mover(0);
     }
+    public void Alternar(int i)
+    {
+        if (Marcas == null || i < 0 || i >= Marcas.Count) return;
+        Marcas[i] = !Marcas[i]; Invalidate(); if (Cambio != null) Cambio();
+    }
     protected override void OnMouseWheel(MouseEventArgs e) { Mover(-Math.Sign(e.Delta)); }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         Focus();
         int i = arriba + e.Y / Fila;
-        if (i < Filas.Count) Elegir(i);
+        if (i < Filas.Count) { Elegir(i); Alternar(i); }
     }
     protected override void OnMouseDoubleClick(MouseEventArgs e) { if (arriba + e.Y / Fila == Elegida && Abrir != null) Abrir(); }
     protected override void OnPaint(PaintEventArgs e)
@@ -83,8 +90,16 @@ class Lista : Control
                 using (var p = T.Redondo(r, 10))
                 using (var b = new LinearGradientBrush(r, T.Violeta, T.Rosa, 0f)) g.FillPath(b, p);
             const TextFormatFlags f = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-            TextRenderer.DrawText(g, Filas[i][0], T.F(10.5f, FontStyle.Bold), new Rectangle(12, r.Y + 5, r.Width - 20, 22), i == Elegida ? Color.White : T.Texto, f);
-            TextRenderer.DrawText(g, Filas[i][1], T.F(8.5f), new Rectangle(12, r.Y + 27, r.Width - 20, 18), i == Elegida ? Color.White : T.Suave, f);
+            int x = 12;
+            if (Marcas != null)
+            {
+                var c = new Rectangle(12, r.Y + 15, 18, 18); x = 42;
+                using (var b = new SolidBrush(Marcas[i] ? T.Texto : T.Campo)) g.FillRectangle(b, c);
+                using (var l = new Pen(Color.White)) g.DrawRectangle(l, c);
+                if (Marcas[i]) using (var l = new Pen(T.Titulo, 2.5f)) g.DrawLines(l, new[] { new Point(c.X + 4, c.Y + 9), new Point(c.X + 8, c.Y + 13), new Point(c.X + 14, c.Y + 5) });
+            }
+            TextRenderer.DrawText(g, Filas[i][0], T.F(10.5f, FontStyle.Bold), new Rectangle(x, r.Y + 5, r.Width - x - 8, 22), i == Elegida ? Color.White : T.Texto, f);
+            TextRenderer.DrawText(g, Filas[i][1], T.F(8.5f), new Rectangle(x, r.Y + 27, r.Width - x - 8, 18), i == Elegida ? Color.White : T.Suave, f);
         }
         if (Filas.Count > Caben)
         {
@@ -112,6 +127,68 @@ class MisCanciones : Dialogo
         if (k == Keys.Up || k == Keys.Down) { Lista.Elegir(Lista.Elegida + (k == Keys.Up ? -1 : 1)); return true; }
         if (k == Keys.Enter && Lista.Elegida >= 0) { DialogResult = DialogResult.OK; return true; }
         return base.ProcessCmdKey(ref m, k);
+    }
+}
+
+// Varios enlaces de una vez
+class Enlaces : Dialogo
+{
+    public readonly TextBox Caja = new TextBox { Multiline = true, BorderStyle = BorderStyle.None, BackColor = T.Campo, ForeColor = T.Texto, Font = T.F(10), AcceptsReturn = true, WordWrap = false, MaxLength = 20000 };
+    public Enlaces(string inicial) : base("Preparar varias canciones", 560, 330)
+    {
+        Caja.SetBounds(16, Alto + 44, 510, 220); Caja.Text = inicial; Controls.Add(Caja);
+        var barra = new Desplazador(Caja); barra.SetBounds(530, Alto + 44, 14, 220); Controls.Add(barra);
+        Agregar("Continuar", 374, 278, 170, true).Click += (s, e) => { if (Caja.Text.Trim() != "") DialogResult = DialogResult.OK; };
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        TextRenderer.DrawText(e.Graphics, "Pega enlaces de videos o de listas de reproducción, uno por línea.", T.F(9.5f), new Point(14, Alto + 14), T.Suave);
+    }
+}
+
+// Marcar qué canciones se preparan
+class Elegir : Dialogo
+{
+    public readonly Lista Lista = new Lista { Marcas = new List<bool>() };
+    readonly Boton preparar, todas;
+    public Elegir(IEnumerable<string> titulos) : base("Elige las canciones", 560, 460)
+    {
+        foreach (var t in titulos) { Lista.Filas.Add(new[] { t, "Canción " + (Lista.Filas.Count + 1) }); Lista.Marcas.Add(true); }
+        Lista.SetBounds(16, Alto + 14, 528, 374); Controls.Add(Lista);
+        todas = Agregar("Ninguna", 16, 404, 120, false);
+        preparar = Agregar("", 324, 404, 220, true);
+        todas.Click += (s, e) => { bool v = Lista.Marcas.Contains(false); for (int i = 0; i < Lista.Marcas.Count; i++) Lista.Marcas[i] = v; Lista.Invalidate(); Contar(); };
+        preparar.Click += (s, e) => DialogResult = DialogResult.OK;
+        Lista.Cambio += Contar; Contar();
+    }
+    void Contar()
+    {
+        int n = Lista.Marcas.FindAll(m => m).Count;
+        preparar.Text = n == 1 ? "Preparar 1 canción" : "Preparar " + n + " canciones"; preparar.Enabled = n > 0; preparar.Invalidate();
+        todas.Text = Lista.Marcas.Contains(false) ? "Todas" : "Ninguna"; todas.Invalidate();
+    }
+    protected override bool ProcessCmdKey(ref Message m, Keys k)
+    {
+        if (k == Keys.Up || k == Keys.Down) { Lista.Elegir(Lista.Elegida + (k == Keys.Up ? -1 : 1)); return true; }
+        if (k == Keys.Space) { Lista.Alternar(Lista.Elegida); return true; }
+        return base.ProcessCmdKey(ref m, k);
+    }
+}
+
+// Enlace de un video que además viene con lista
+class VideoOLista : Dialogo
+{
+    public bool Lista;
+    public VideoOLista() : base("Ese enlace trae una lista", 460, 120)
+    {
+        Agregar("Solo este video", 16, 62, 200, true).Click += (s, e) => DialogResult = DialogResult.OK;
+        Agregar("Elegir de la lista", 244, 62, 200, false).Click += (s, e) => { Lista = true; DialogResult = DialogResult.OK; };
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        TextRenderer.DrawText(e.Graphics, "¿Qué quieres preparar?", T.F(11), new Point(14, Alto + 22), T.Texto);
     }
 }
 

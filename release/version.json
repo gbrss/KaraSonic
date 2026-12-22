@@ -1,5 +1,5 @@
 {
-  "version": "1.7",
-  "sha256": "fff5a66599c93422fc83cc88169c72bf14fdc8aea6151d5552c084f6fc1fe5f3",
-  "notas": "Añade frases que faltan: escríbelas sin tiempo o márcalas mientras suena con + Línea."
+  "version": "1.8",
+  "sha256": "31bb2b5b4f5e4164907077af40323d231a255c27349c3afed39050deb5fb0dc3",
+  "notas": "Varias canciones y listas de YouTube en cola, cuenta regresiva, deshacer y exportar o importar .lrc"
 }

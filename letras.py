@@ -244,19 +244,26 @@ WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Canta,Arial,@G,&H00@C,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,@A,1
+Style: Cuenta,Arial,@N,&H00@C,&H00@C,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,60,60,@D,1
 Style: Sigue,Arial,@P,&H60FFFFFF,&H60FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,3,1,2,60,60,@B,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     for marca_, valor in (("@G", grande), ("@C", COLORES.get(color, COLORES["amarillo"])), ("@P", round(grande * 0.64)),
-                          ("@A", canta), ("@B", sigue)):
+                          ("@A", canta), ("@B", sigue),
+                          ("@N", round(grande * 0.7)), ("@D", canta + grande + 14)):
         cab = cab.replace(marca_, str(valor))
     limpia = lambda p: p.replace("{", "(").replace("}", ")").replace("\\", "/")
     ev, anterior = [], 0.0
     for n, l in enumerate(lineas):
         # La línea aparece hasta 2 s antes para alcanzar a leerla
         entra = max(anterior, l["ini"] - 2.0)
+        # Tras la introducción o un solo, tres puntos avisan cuándo entrar
+        if l["ini"] - (lineas[n - 1]["fin"] if n else 0.0) >= 5:
+            entra = max(anterior, l["ini"] - 3.0)
+            for quedan in (3, 2, 1):
+                ev.append(f"Dialogue: 2,{_t(l['ini'] - quedan)},{_t(l['ini'] - quedan + 1)},Cuenta,,0,0,0,,{' '.join('●' * quedan)}")
         cursor, txt = entra, ""
         for ini, fin, p in l["palabras"]:
             pausa = round((ini - cursor) * 100)
