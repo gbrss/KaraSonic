@@ -12,6 +12,9 @@ import urllib.request
 import letras
 
 
+OPCIONES_YT = {}  # ajustes de yt-dlp que dependen del equipo (los llena la app de Android)
+PRESET = "veryfast"  # equilibrio entre velocidad y tamaño al crear el video
+
 control = threading.local()  # cada tarea trae su propia señal de cancelar
 
 
@@ -123,6 +126,7 @@ def descargar(url, carpeta, aviso):
         "outtmpl": str(carpeta / "original.%(ext)s"),
         "noplaylist": True,
         "progress_hooks": [gancho],
+        **OPCIONES_YT,
     }
     try:
         with yt_dlp.YoutubeDL(op) as y:
@@ -219,7 +223,8 @@ def leer_lista(url):
             print("Sin título:", e)
         return [{"url": "https://youtu.be/" + m[1], "titulo": titulo}]
     import yt_dlp
-    with yt_dlp.YoutubeDL({"extract_flat": "in_playlist", "playlistend": 25 if mezcla else 200, "quiet": True}) as y:
+    with yt_dlp.YoutubeDL({"extract_flat": "in_playlist", "playlistend": 25 if mezcla else 200, "quiet": True,
+                            **OPCIONES_YT}) as y:
         datos = y.extract_info(url, download=False)
     videos = [{"url": "https://youtu.be/" + e["id"], "titulo": e.get("title") or e["id"]}
               for e in datos.get("entries") or []
@@ -244,7 +249,7 @@ def buscar_fuente(carpeta, info, fuente):
     if not url.startswith("http"):
         raise RuntimeError("Solo las canciones preparadas desde un enlace tienen subtítulos de YouTube")
     import yt_dlp
-    with yt_dlp.YoutubeDL({"noplaylist": True}) as y:
+    with yt_dlp.YoutubeDL({"noplaylist": True, **OPCIONES_YT}) as y:
         datos = y.extract_info(url, download=False)
     lrc = subtitulos(datos, fuente == "auto")
     if not lrc:
@@ -291,7 +296,7 @@ def importar(ruta, carpeta, aviso):
     else:
         titulo = os.path.splitext(os.path.basename(ruta))[0]
     video = ["-map", "0:V:0", "-vf", "scale=-2:'trunc(min(720,ih)/2)*2'", "-c:v", "libx264", "-preset",
-             "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"] if hay_video else ["-vn"]
+             PRESET, "-crf", "20", "-pix_fmt", "yuv420p"] if hay_video else ["-vn"]
     seguir(["ffmpeg", "-y", "-v", "error", "-nostats", "-progress", "pipe:1", "-i", ruta, *video,
             "-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "original.mp4"], carpeta,
            avance_ffmpeg(duracion, lambda p: etapa(aviso, 1, "Leyendo el archivo", p)))
@@ -474,7 +479,7 @@ def armar(carpeta, ajustes, aviso):
     try:
         seguir(["ffmpeg", "-y", "-v", "error", "-nostats", "-progress", "pipe:1", *entradas,
                 "-filter_complex", f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
-                "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                "-preset", PRESET, "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                 "-t", f"{largo:.2f}", "-shortest", temporal.name], carpeta, leer)
     except Exception:
         temporal.unlink(missing_ok=True)

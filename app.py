@@ -20,11 +20,12 @@ cancelaciones = {}
 turno = threading.Lock()  # una canción a la vez: la tarjeta no da para más
 
 
-def lanzar(job, funcion, al_cancelar=None):
+def lanzar(job, funcion, al_cancelar=None, prioridad=1):
     cancelar = threading.Event()
 
     def tarea():
         motor.control.cancelar = cancelar
+        motor.control.prioridad = prioridad  # solo la usa la cola del teléfono
         try:
             with turno:
                 motor.revisar()
@@ -111,7 +112,7 @@ def armado(job, d):
         return {"listo": True, "archivo": nombre}
 
     estados[job]["listo"] = False
-    lanzar(job, tarea)
+    lanzar(job, tarea, prioridad=0)
 
 
 @app.post("/cancelar/<job>")
