@@ -1,29 +1,81 @@
 """Descarga, separación de voz, transcripción y armado del video."""
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 
 import letras
 
 
-def correr(cmd, cwd=None):
-    r = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, errors="replace")
-    if r.returncode:
-        raise RuntimeError(r.stderr[-1500:])
+control = threading.local()  # cada tarea trae su propia señal de cancelar
 
 
-def seguir(cmd, cwd, leer):
-    """Como correr(), pero entrega la salida línea a línea para medir el avance."""
+class Cancelado(Exception):
+    pass
+
+
+def revisar():
+    e = getattr(control, "cancelar", None)
+    if e is not None and e.is_set():
+        raise Cancelado()
+
+
+def matar(p):
+    if os.name == "nt":  # /T también cierra los procesos hijos
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+    else:
+        p.kill()
+
+
+def vigilar(p, evento):
+    while p.poll() is None:
+        if evento.wait(0.3):
+            matar(p)
+            return
+
+
+def seguir(cmd, cwd, leer=lambda linea: None):
+    """Ejecuta un comando entregando su salida línea a línea; se puede cancelar."""
+    revisar()
     p = subprocess.Popen([str(c) for c in cmd], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, errors="replace")
+    evento = getattr(control, "cancelar", None)
+    if evento is not None:
+        threading.Thread(target=vigilar, args=(p, evento), daemon=True).start()
     cola = []
     for linea in p.stdout:  # en modo texto, \r también corta líneas
         cola = (cola + [linea])[-20:]
         leer(linea)
-    if p.wait():
+    codigo = p.wait()
+    revisar()
+    if codigo:
         raise RuntimeError("".join(cola)[-1500:])
+
+
+def sondear(ruta, cwd=None):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(ruta)],
+                       cwd=cwd, capture_output=True, text=True, errors="replace")
+    if r.returncode:
+        raise RuntimeError("No pude leer el archivo:\n" + r.stderr[-500:])
+    return json.loads(r.stdout)
+
+
+def leer_info(carpeta):
+    try:
+        return json.loads((carpeta / "info.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_info(carpeta, **datos):
+    info = leer_info(carpeta)
+    info.update(datos)
+    (carpeta / "info.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
+    return info
 
 
 # Tramo de la barra total que ocupa cada paso, según lo que suele tardar
@@ -40,6 +92,7 @@ def descargar(url, carpeta, aviso):
     import yt_dlp
 
     def gancho(d):
+        revisar()
         total = d.get("total_bytes") or d.get("total_bytes_estimate")
         if d["status"] == "downloading" and total:
             pct = d["downloaded_bytes"] * 100 / total
@@ -55,10 +108,36 @@ def descargar(url, carpeta, aviso):
         "noplaylist": True,
         "progress_hooks": [gancho],
     }
-    with yt_dlp.YoutubeDL(op) as y:
-        info = y.extract_info(url, download=True)
+    try:
+        with yt_dlp.YoutubeDL(op) as y:
+            info = y.extract_info(url, download=True)
+    except Exception:
+        revisar()  # yt-dlp puede envolver la cancelación en su propio error
+        raise
     titulo = f"{info['artist']} - {info['track']}" if info.get("artist") and info.get("track") else info["title"]
     return titulo, info.get("duration") or 0
+
+
+def importar(ruta, carpeta, aviso):
+    """Convierte un archivo del equipo (audio o video) al original.mp4 que usa el resto."""
+    datos = sondear(ruta)
+    pistas = datos.get("streams", [])
+    if not any(s["codec_type"] == "audio" for s in pistas):
+        raise RuntimeError("Ese archivo no tiene audio")
+    # La carátula de un MP3 figura como video, pero no lo es
+    hay_video = any(s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic") for s in pistas)
+    duracion = float(datos["format"].get("duration") or 0)
+    etiquetas = {k.lower(): v for k, v in datos["format"].get("tags", {}).items()}
+    if etiquetas.get("artist") and etiquetas.get("title"):
+        titulo = f"{etiquetas['artist']} - {etiquetas['title']}"
+    else:
+        titulo = os.path.splitext(os.path.basename(ruta))[0]
+    video = ["-map", "0:V:0", "-vf", "scale=-2:'trunc(min(720,ih)/2)*2'", "-c:v", "libx264", "-preset",
+             "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"] if hay_video else ["-vn"]
+    seguir(["ffmpeg", "-y", "-v", "error", "-nostats", "-progress", "pipe:1", "-i", ruta, *video,
+            "-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "original.mp4"], carpeta,
+           avance_ffmpeg(duracion, lambda p: etapa(aviso, 1, "Leyendo el archivo", p)))
+    return titulo, duracion, hay_video
 
 
 def avance_ffmpeg(total, informar):
@@ -87,6 +166,7 @@ def separar(carpeta, duracion, aviso):
         # Segmento corto para que quepa en una tarjeta de 2 GB
         seguir(base + ["-d", "cuda", "--segment", "5", "audio.wav"], carpeta, medir("Quitando la voz"))
     except RuntimeError as e:
+        revisar()
         print(e)
         etapa(aviso, 3, "Quitando la voz (con el procesador)")
         seguir(base + ["-d", "cpu", "audio.wav"], carpeta, medir("Quitando la voz (con el procesador)"))
@@ -103,14 +183,20 @@ def escuchar(carpeta, aviso):
                                 vad_filter=True, condition_on_previous_text=False)
     oidas = []
     for s in segs:
+        revisar()
         etapa(aviso, 4, "Analizando la voz", s.end * 100 / info.duration)
         oidas += [(w.start, w.end, w.word.strip()) for w in (s.words or [])]
     return oidas
 
 
-def preparar(url, carpeta, aviso):
-    etapa(aviso, 1, "Descargando el video")
-    titulo, duracion = descargar(url, carpeta, aviso)
+def preparar(origen_cancion, carpeta, aviso, es_archivo=False):
+    if es_archivo:
+        etapa(aviso, 1, "Leyendo el archivo")
+        titulo, duracion, hay_video = importar(origen_cancion, carpeta, aviso)
+    else:
+        etapa(aviso, 1, "Descargando el video")
+        titulo, duracion = descargar(origen_cancion, carpeta, aviso)
+        hay_video = True
     separar(carpeta, duracion, aviso)
     etapa(aviso, 4, "Analizando la voz")
     oidas = escuchar(carpeta, aviso)
@@ -125,35 +211,116 @@ def preparar(url, carpeta, aviso):
     else:
         lrc = letras.desde_whisper(oidas)
         origen = "Letra transcrita automáticamente: revísala bien"
-    return {"titulo": titulo, "letra": lrc, "origen": origen}
+    revisar()
+    return guardar_info(carpeta, titulo=titulo, letra=lrc, origen=origen, hay_video=hay_video,
+                        fuente=origen_cancion, fecha=time.time())
 
 
-def armar(carpeta, lrc, fondo, voz_guia, adelanto, aviso):
+def biblioteca(trabajos):
+    """Canciones ya preparadas, la más reciente primero."""
+    lista = []
+    for c in trabajos.glob("*"):
+        if not (c / "pista.wav").exists() or not (c / "oidas.json").exists():
+            continue
+        info = leer_info(c)
+        if not info:  # preparadas con una versión anterior
+            fecha = (c / "pista.wav").stat().st_mtime
+            oidas = json.loads((c / "oidas.json").read_text(encoding="utf-8"))
+            info = guardar_info(c, titulo="Canción del " + time.strftime("%d-%m %H:%M", time.localtime(fecha)),
+                                letra=letras.desde_whisper(oidas), origen="Letra transcrita automáticamente",
+                                hay_video=True, fecha=fecha)
+        lista.append({"job": c.name, "titulo": info["titulo"], "fecha": info.get("fecha", 0),
+                      "video": (c / info.get("video", "karaoke.mp4")).exists()})
+    return sorted(lista, key=lambda x: -x["fecha"])
+
+
+def filtro_tono(tono):
+    return f"rubberband=pitch={2 ** (tono / 12):.6f}" if tono else "anull"
+
+
+def pista_en_tono(carpeta, tono):
+    if not tono:
+        return "pista.wav"
+    nombre = f"pista_{tono:+d}.wav"
+    if not (carpeta / nombre).exists():
+        seguir(["ffmpeg", "-y", "-v", "error", "-i", "pista.wav", "-af", filtro_tono(tono), "tono.tmp.wav"], carpeta)
+        os.replace(carpeta / "tono.tmp.wav", carpeta / nombre)
+    return nombre
+
+
+DURA_VISTA = 12
+
+
+def armar(carpeta, ajustes, aviso):
+    """Crea el video completo, o unos segundos si ajustes["vista"] es verdadero."""
+    lrc, fondo = ajustes["letra"], ajustes["fondo"]
+    voz_guia = min(1.0, max(0.0, float(ajustes.get("voz", 0))))
+    adelanto = float(ajustes.get("adelanto", 0))
+    tono = max(-6, min(6, int(ajustes.get("tono", 0))))
+    estilo = {k: ajustes.get(k, v) for k, v in (("color", "amarillo"), ("tam", "mediana"), ("pos", "abajo"))}
+    vista = bool(ajustes.get("vista"))
+
+    info = guardar_info(carpeta, letra=lrc, fondo=fondo, voz=voz_guia, adelanto=adelanto, tono=tono, **estilo)
     oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
     filas = [(max(0, t + adelanto), x) for t, x in letras.leer_lrc(lrc)]
     if not any(x for _, x in filas):
         raise RuntimeError("La letra está vacía o le faltan las marcas [mm:ss.xx]")
     oidas = [(a + adelanto, b + adelanto, p) for a, b, p in oidas]
-    (carpeta / "letra.ass").write_text(letras.ass(letras.cronometrar(filas, oidas)), encoding="utf-8")
+    (carpeta / "letra.ass").write_text(letras.ass(letras.cronometrar(filas, oidas), **estilo), encoding="utf-8")
 
-    entradas = ["-i", "original.mp4", "-i", "pista.wav", "-i", "voz.wav"]
-    audio = f"[2:a]volume={voz_guia}[g];[1:a][g]amix=inputs=2:duration=first:normalize=0[a]"
-    if fondo == "video":
+    total = float(sondear("pista.wav", carpeta)["format"]["duration"])
+    inicio = 0.0
+    if vista:
+        primera = next(t for t, x in filas if x)
+        desde = ajustes.get("desde")
+        desde = primera if desde is None else float(desde) + adelanto
+        inicio = max(0.0, min(desde - 2, total - DURA_VISTA))
+    salto = ["-ss", f"{inicio:.2f}"] if inicio else []
+    entradas = [*salto, "-i", "original.mp4", *salto, "-i", "pista.wav", *salto, "-i", "voz.wav"]
+    # La letra se dibuja con los tiempos de la canción aunque la vista parta a la mitad
+    ass = f"setpts=PTS+{inicio:.2f}/TB,ass=letra.ass,setpts=PTS-{inicio:.2f}/TB"
+    audio = (f"[2:a]volume={voz_guia}[g];[1:a][g]amix=inputs=2:duration=first:normalize=0,"
+             f"{filtro_tono(tono)}[a]")
+    if fondo == "video" and info.get("hay_video", True):
         video = ("[0:v]scale=1280:720:force_original_aspect_ratio=decrease,"
-                 "pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,eq=brightness=-0.25,ass=letra.ass[v]")
+                 f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,eq=brightness=-0.25,{ass}[v]")
     else:
         video = ("gradients=s=1280x720:r=30:c0=0x1b0b3a:c1=0x7b1fa2:c2=0x006d77:c3=0x0b132b:n=4:speed=0.015[bg];"
                  "[1:a]showwaves=s=1280x200:mode=cline:colors=0xffffff@0.35:r=30,format=rgba,"
                  "colorkey=black:0.01[ondas];"
-                 "[bg][ondas]overlay=0:180:shortest=1,ass=letra.ass[v]")
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                        "pista.wav"], cwd=carpeta, capture_output=True, text=True, check=True)
-    total = float(r.stdout)
+                 f"[bg][ondas]overlay=0:180:shortest=1,{ass}[v]")
 
-    leer = avance_ffmpeg(total, lambda p: aviso("Armando el video", p))
-    aviso("Armando el video", 0)
+    nombre = "Creando la vista previa" if vista else "Armando el video"
+    largo = min(DURA_VISTA, total) if vista else total
+    leer = avance_ffmpeg(largo, lambda p: aviso(nombre, p))
+    aviso(nombre, 0)
+    temporal = carpeta / "armando.mp4"
+    try:
+        seguir(["ffmpeg", "-y", "-v", "error", "-nostats", "-progress", "pipe:1", *entradas,
+                "-filter_complex", f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
+                "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                "-t", f"{largo:.2f}", "-shortest", temporal.name], carpeta, leer)
+    except Exception:
+        temporal.unlink(missing_ok=True)
+        raise
+    return publicar_video(carpeta, temporal, vista)
 
-    seguir(["ffmpeg", "-y", "-v", "error", "-nostats", "-progress", "pipe:1", *entradas,
-            "-filter_complex", f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
-            "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
-            "-shortest", "karaoke.mp4"], carpeta, leer)
+
+def publicar_video(carpeta, temporal, vista):
+    """Deja el video terminado. Si el anterior está abierto en el reproductor, usa otro nombre."""
+    base = "vista" if vista else "karaoke"
+    for viejo in carpeta.glob("vista*.mp4"):
+        try:
+            viejo.unlink()
+        except OSError:
+            pass
+    for i in range(1, 100):
+        nombre = f"{base}.mp4" if i == 1 else f"{base}_{i}.mp4"
+        try:
+            os.replace(temporal, carpeta / nombre)
+        except PermissionError:
+            continue
+        if not vista:
+            guardar_info(carpeta, video=nombre)
+        return nombre
+    raise RuntimeError("Cierra el reproductor de video e inténtalo de nuevo")

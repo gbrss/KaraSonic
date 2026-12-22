@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+
+// Ventana secundaria con la misma barra de título oscura
+class Dialogo : Form
+{
+    protected const int Alto = 34;
+    readonly string nombre;
+    public Dialogo(string titulo, int ancho, int alto)
+    {
+        nombre = titulo; Text = titulo; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false;
+        StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(ancho, alto + Alto);
+        BackColor = T.Fondo; ForeColor = T.Texto; Font = T.F(10); DoubleBuffered = true; KeyPreview = true;
+        var x = new BotonVentana(2); x.SetBounds(ancho - 46, 0, 46, Alto); x.Click += (s, e) => Close(); Controls.Add(x);
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        using (var br = new SolidBrush(T.Titulo)) e.Graphics.FillRectangle(br, 0, 0, Width, Alto);
+        TextRenderer.DrawText(e.Graphics, nombre, T.F(9.5f), new Rectangle(14, 0, Width - 70, Alto), T.Suave, TextFormatFlags.VerticalCenter);
+        using (var p = new Pen(T.Campo)) e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+    }
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg != 0x84 || (int)m.Result != 1) return;
+        long l = m.LParam.ToInt64();
+        if (PointToClient(new Point((short)(l & 0xFFFF), (short)((l >> 16) & 0xFFFF))).Y < Alto) m.Result = (IntPtr)2;
+    }
+    protected override bool ProcessCmdKey(ref Message m, Keys k)
+    {
+        if (k == Keys.Escape) { Close(); return true; }
+        return base.ProcessCmdKey(ref m, k);
+    }
+    protected Boton Agregar(string texto, int x, int y, int w, bool principal)
+    {
+        var b = new Boton(texto) { Principal = principal }; b.SetBounds(x, y + Alto, w, 40); Controls.Add(b); return b;
+    }
+}
+
+// Lista propia: la de Windows trae una barra de desplazamiento clara
+class Lista : Control
+{
+    public readonly List<string[]> Filas = new List<string[]>(); // título y detalle
+    public int Elegida = -1;
+    int arriba;
+    const int Fila = 52;
+    public event Action Abrir;
+    public Lista()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable, true);
+    }
+    int Caben { get { return Math.Max(1, Height / Fila); } }
+    public void Mover(int pasos) { arriba = Math.Max(0, Math.Min(Filas.Count - Caben, arriba + pasos)); Invalidate(); }
+    public void Elegir(int i)
+    {
+        Elegida = Filas.Count == 0 ? -1 : Math.Max(0, Math.Min(Filas.Count - 1, i));
+        if (Elegida >= 0 && Elegida < arriba) arriba = Elegida;
+        if (Elegida >= arriba + Caben) arriba = Elegida - Caben + 1;
+        Mover(0);
+    }
+    protected override void OnMouseWheel(MouseEventArgs e) { Mover(-Math.Sign(e.Delta)); }
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        Focus();
+        int i = arriba + e.Y / Fila;
+        if (i < Filas.Count) Elegir(i);
+    }
+    protected override void OnMouseDoubleClick(MouseEventArgs e) { if (arriba + e.Y / Fila == Elegida && Abrir != null) Abrir(); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(T.Panel);
+        for (int i = arriba; i < Filas.Count && i <= arriba + Caben; i++)
+        {
+            var r = new Rectangle(0, (i - arriba) * Fila, Width - 14, Fila - 4);
+            if (i == Elegida)
+                using (var p = T.Redondo(r, 10))
+                using (var b = new LinearGradientBrush(r, T.Violeta, T.Rosa, 0f)) g.FillPath(b, p);
+            const TextFormatFlags f = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(g, Filas[i][0], T.F(10.5f, FontStyle.Bold), new Rectangle(12, r.Y + 5, r.Width - 20, 22), i == Elegida ? Color.White : T.Texto, f);
+            TextRenderer.DrawText(g, Filas[i][1], T.F(8.5f), new Rectangle(12, r.Y + 27, r.Width - 20, 18), i == Elegida ? Color.White : T.Suave, f);
+        }
+        if (Filas.Count > Caben)
+        {
+            int alto = Math.Max(30, Height * Caben / Filas.Count), y = (Height - alto) * arriba / (Filas.Count - Caben);
+            using (var b = new SolidBrush(T.Rosa)) g.FillRectangle(b, Width - 7, y, 5, alto);
+        }
+    }
+}
+
+class MisCanciones : Dialogo
+{
+    public readonly Lista Lista = new Lista();
+    public readonly Boton Abrir, Borrar;
+    public readonly List<string> Jobs = new List<string>();
+    public MisCanciones() : base("Mis canciones", 560, 460)
+    {
+        Lista.SetBounds(16, Alto + 14, 528, 374); Controls.Add(Lista);
+        Borrar = Agregar("Borrar", 16, 404, 120, false);
+        Abrir = Agregar("Abrir canción", 374, 404, 170, true);
+        Lista.Abrir += () => { if (Abrir.Enabled) DialogResult = DialogResult.OK; };
+        Abrir.Click += (s, e) => { if (Lista.Elegida >= 0) DialogResult = DialogResult.OK; };
+    }
+    protected override bool ProcessCmdKey(ref Message m, Keys k)
+    {
+        if (k == Keys.Up || k == Keys.Down) { Lista.Elegir(Lista.Elegida + (k == Keys.Up ? -1 : 1)); return true; }
+        if (k == Keys.Enter && Lista.Elegida >= 0) { DialogResult = DialogResult.OK; return true; }
+        return base.ProcessCmdKey(ref m, k);
+    }
+}
+
+// Reproduce el WAV con las funciones de Windows, que permiten saber por dónde va
+class Reproductor : IDisposable
+{
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern int mciSendString(string orden, StringBuilder respuesta, int largo, IntPtr aviso);
+    bool abierto;
+    static int Orden(string o, StringBuilder r = null) { return mciSendString(o, r, r == null ? 0 : r.Capacity, IntPtr.Zero); }
+    public Reproductor(string ruta)
+    {
+        Orden("close karasonic");
+        if (Orden("open \"" + ruta + "\" type waveaudio alias karasonic") != 0) throw new Exception("No pude reproducir el audio de la canción.");
+        abierto = true; Orden("set karasonic time format milliseconds");
+    }
+    public double Posicion
+    {
+        get { var r = new StringBuilder(32); Orden("status karasonic position", r); double ms; return double.TryParse(r.ToString(), out ms) ? ms / 1000 : 0; }
+    }
+    public void Tocar(double desde) { Orden("play karasonic from " + (int)(Math.Max(0, desde) * 1000)); }
+    public void Dispose() { if (abierto) Orden("close karasonic"); abierto = false; }
+}
+
+// Marca el inicio de cada línea con la barra espaciadora mientras suena la canción
+class Sincronizar : Dialogo
+{
+    readonly List<string> lineas = new List<string>();
+    readonly List<double> previos = new List<double>(), marcas = new List<double>();
+    readonly Reproductor audio;
+    readonly Timer reloj = new Timer { Interval = 100 };
+    public string Resultado;
+    public Sincronizar(string lrc, Reproductor reproductor) : base("Sincronizar la letra a mano", 640, 360)
+    {
+        audio = reproductor;
+        foreach (Match m in Regex.Matches(lrc, @"^\s*\[(\d+):(\d+(?:\.\d+)?)\][ \t]*([^\r\n]*)", RegexOptions.Multiline))
+            if (m.Groups[3].Value.Trim() != "")
+            {
+                previos.Add(int.Parse(m.Groups[1].Value) * 60 + double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture));
+                lineas.Add(m.Groups[3].Value.Trim());
+            }
+        Agregar("Marcar (espacio)", 16, 304, 200, true).Click += (s, e) => Marcar();
+        Agregar("Deshacer (retroceso)", 226, 304, 190, false).Click += (s, e) => Deshacer();
+        Agregar("Guardar (Enter)", 454, 304, 170, false).Click += (s, e) => Guardar();
+        reloj.Tick += (s, e) => Invalidate();
+        Shown += (s, e) => { audio.Tocar(0); reloj.Start(); };
+        FormClosed += (s, e) => { reloj.Stop(); audio.Dispose(); };
+    }
+    public int Lineas { get { return lineas.Count; } }
+    void Marcar() { if (marcas.Count < lineas.Count) { marcas.Add(Math.Max(0, audio.Posicion - 0.1)); Invalidate(); } }
+    void Deshacer()
+    {
+        if (marcas.Count == 0) { audio.Tocar(0); return; }
+        var t = marcas[marcas.Count - 1]; marcas.RemoveAt(marcas.Count - 1);
+        audio.Tocar(t - 3); Invalidate(); // vuelve un poco para marcarla de nuevo
+    }
+    void Guardar()
+    {
+        if (marcas.Count > 0)
+        {
+            var s = new StringBuilder();
+            // Las líneas sin marcar conservan su distancia respecto de la última marcada
+            double corrido = marcas[marcas.Count - 1] - previos[marcas.Count - 1];
+            for (int i = 0; i < lineas.Count; i++)
+            {
+                double t = i < marcas.Count ? marcas[i] : Math.Max(marcas[marcas.Count - 1], previos[i] + corrido);
+                int cs = (int)Math.Round(t * 100);
+                s.Append(string.Format(CultureInfo.InvariantCulture, "[{0:00}:{1:00.00}] {2}\r\n", cs / 6000, cs % 6000 / 100.0, lineas[i]));
+            }
+            Resultado = s.ToString().TrimEnd(); DialogResult = DialogResult.OK;
+        }
+        else Close();
+    }
+    protected override bool ProcessCmdKey(ref Message m, Keys k)
+    {
+        if (k == Keys.Space) { Marcar(); return true; }
+        if (k == Keys.Back) { Deshacer(); return true; }
+        if (k == Keys.Enter) { Guardar(); return true; }
+        return base.ProcessCmdKey(ref m, k);
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        var g = e.Graphics;
+        const TextFormatFlags f = TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+        double p = audio.Posicion;
+        TextRenderer.DrawText(g, "Pulsa espacio justo cuando empiece a cantarse la línea destacada.", T.F(9.5f), new Rectangle(16, Alto + 14, 608, 22), T.Suave, f);
+        TextRenderer.DrawText(g, string.Format("{0}:{1:00}   ·   línea {2} de {3}", (int)p / 60, (int)p % 60, Math.Min(marcas.Count + 1, lineas.Count), lineas.Count), T.F(9.5f), new Rectangle(16, Alto + 40, 608, 22), T.Suave, f);
+        int i = marcas.Count;
+        if (i > 0) TextRenderer.DrawText(g, lineas[i - 1], T.F(11), new Rectangle(16, Alto + 78, 608, 44), T.Suave, f);
+        TextRenderer.DrawText(g, i < lineas.Count ? lineas[i] : "Todas marcadas. Pulsa Enter para guardar.", T.F(19, FontStyle.Bold), new Rectangle(16, Alto + 130, 608, 90), T.Texto, f);
+        if (i + 1 < lineas.Count) TextRenderer.DrawText(g, lineas[i + 1], T.F(12), new Rectangle(16, Alto + 236, 608, 48), T.Suave, f);
+    }
+}

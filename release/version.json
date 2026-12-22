@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
-  "sha256": "0f9016cc3a83ac75f23ef9b486bc478c5eafd9bb49dd1a2da948bd5d38e8430b",
-  "notas": "Muestra la miniatura y el título del video al pegar el enlace."
+  "version": "1.3",
+  "sha256": "a1df2a7a6e411e4288eef31a8956427c87d5d19b03949a65e5c11ac035f27d52",
+  "notas": "Cancelar, Mis canciones, cambio de tono, sincronizar a mano, vista previa, estilo de letra, archivos propios y pegado automático del enlace."
 }

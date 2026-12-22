@@ -117,7 +117,15 @@ def _t(s):
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs % 6000 / 100:05.2f}"
 
 
-def ass(lineas):
+# Color de la sílaba cantada, en el orden azul-verde-rojo de ASS
+COLORES = {"amarillo": "00E5FF", "calipso": "BFD42D", "violeta": "F65C8B", "rosa": "B469FF", "verde": "66E64A"}
+TAMANOS = {"pequeña": 46, "mediana": 56, "grande": 68}
+ALTURAS = {"abajo": (150, 60), "centro": (370, 285), "arriba": (590, 515)}  # (línea actual, siguiente)
+
+
+def ass(lineas, color="amarillo", tam="mediana", pos="abajo"):
+    grande = TAMANOS.get(tam, 56)
+    canta, sigue = ALTURAS.get(pos, ALTURAS["abajo"])
     cab = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1280
@@ -126,12 +134,15 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Canta,Arial,56,&H0000E5FF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,150,1
-Style: Sigue,Arial,36,&H60FFFFFF,&H60FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,3,1,2,60,60,60,1
+Style: Canta,Arial,@G,&H00@C,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,@A,1
+Style: Sigue,Arial,@P,&H60FFFFFF,&H60FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,3,1,2,60,60,@B,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
+    for marca_, valor in (("@G", grande), ("@C", COLORES.get(color, COLORES["amarillo"])), ("@P", round(grande * 0.64)),
+                          ("@A", canta), ("@B", sigue)):
+        cab = cab.replace(marca_, str(valor))
     limpia = lambda p: p.replace("{", "(").replace("}", ")").replace("\\", "/")
     ev, anterior = [], 0.0
     for n, l in enumerate(lineas):

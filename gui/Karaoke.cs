@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -198,7 +199,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.2";
+    public const string Version = "1.3";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -242,10 +243,19 @@ class Ventana : Form
         fVideo = new Boton("Video original"), fColores = new Boton("Colores animados"),
         oir = new Boton("Escuchar pista"), abrir = new Boton("Ver video"), carpeta = new Boton("Abrir carpeta");
     readonly Label estado = new Label(), titulo = new Label(), origen = new Label();
+    readonly Boton canciones = new Boton("Mis canciones"), archivoPc = new Boton("Archivo…"), cancelar = new Boton("Cancelar"),
+        sincronizar = new Boton("Sincronizar a mano"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
+        color = new Boton(""), tamano = new Boton(""), posicion = new Boton("");
+    readonly Label tonoTexto = new Label();
+    static readonly string[] Colores = { "amarillo", "calipso", "violeta", "rosa", "verde" }, Tamanos = { "pequeña", "mediana", "grande" }, Posiciones = { "abajo", "centro", "arriba" };
+    int tono, iColor, iTam = 1, iPos;
+    bool ocupado = true;
+    string enCurso, ultimoCopiado; // tarea que se puede cancelar y último texto visto en el portapapeles
+    readonly Timer portapapeles = new Timer { Interval = 800 };
     readonly Barra barra = new Barra();
     readonly TrackBar voz = new TrackBar();
     readonly NumericUpDown ajuste = new NumericUpDown();
-    string fondo = "video";
+    string fondo = "video", videoListo = "karaoke.mp4";
 
     public Ventana()
     {
@@ -266,10 +276,15 @@ class Ventana : Form
         actualizar.Principal = false; actualizar.Font = T.F(9, FontStyle.Bold);
         Poner(this, actualizar, 796, 30 + Alto, 220, 38, D);
         actualizar.Click += async (s, e) => await Actualizar();
+        canciones.Principal = false; canciones.Font = T.F(9, FontStyle.Bold);
+        Poner(this, canciones, 636, 30 + Alto, 150, 38, D);
+        canciones.Click += async (s, e) => await Biblioteca();
         var arriba = Poner(this, new Tarjeta(), 24, 100 + Alto, 992, 74, A | AnchorStyles.Right);
         Estilo(enlace, 12); enlace.BorderStyle = BorderStyle.None;
-        var caja = Poner(arriba, new Panel { BackColor = T.Campo }, 16, 16, 752, 42, A | AnchorStyles.Right);
-        Poner(caja, enlace, 12, 9, 728, 24, A | AnchorStyles.Right);
+        var caja = Poner(arriba, new Panel { BackColor = T.Campo }, 16, 16, 636, 42, A | AnchorStyles.Right);
+        Poner(caja, enlace, 12, 9, 612, 24, A | AnchorStyles.Right);
+        archivoPc.Principal = false; archivoPc.Font = T.F(9.5f, FontStyle.Bold);
+        Poner(arriba, archivoPc, 666, 16, 104, 42, D);
         Poner(arriba, preparar, 784, 16, 192, 42, D);
 
         var izq = Poner(this, new Tarjeta(), 24, 190 + Alto, 660, 444, A | AnchorStyles.Right | AnchorStyles.Bottom);
@@ -285,38 +300,67 @@ class Ventana : Form
         miniatura.BringToFront();
         enlace.TextChanged += async (s, e) => await Previsualizar();
         var der = Poner(this, new Tarjeta(), 700, 190 + Alto, 316, 444, D | AnchorStyles.Bottom);
-        Etiqueta(der, new Label(), "Fondo del video", 18, 10, 280, 22, T.F(10, FontStyle.Bold), T.Texto);
         fVideo.Principal = fColores.Principal = oir.Principal = abrir.Principal = carpeta.Principal = false;
         fVideo.Elegido = true;
-        Poner(der, fVideo, 18, 36, 134, 38, A); Poner(der, fColores, 160, 36, 138, 38, A);
+        Poner(der, fVideo, 18, 10, 134, 30, A); Poner(der, fColores, 160, 10, 138, 30, A);
         fVideo.Font = fColores.Font = T.F(9, FontStyle.Bold);
-        Etiqueta(der, new Label(), "Voz guía (0 = sin voz)", 18, 84, 280, 22, T.F(10, FontStyle.Bold), T.Texto);
+        Etiqueta(der, new Label(), "Voz guía", 18, 50, 80, 22, T.F(9.5f, FontStyle.Bold), T.Texto);
         voz.Maximum = 12; voz.TickStyle = TickStyle.None; voz.BackColor = T.Panel; voz.AutoSize = false;
-        Poner(der, voz, 12, 108, 292, 30, A);
-        Etiqueta(der, new Label(), "Ajuste de la letra (segundos)", 18, 144, 280, 22, T.F(10, FontStyle.Bold), T.Texto);
+        Poner(der, voz, 102, 48, 202, 26, A);
+        Etiqueta(der, new Label(), "Tono", 18, 82, 80, 22, T.F(9.5f, FontStyle.Bold), T.Texto);
+        menos.Principal = mas.Principal = false;
+        Poner(der, menos, 108, 78, 40, 28, A); Poner(der, mas, 258, 78, 40, 28, A);
+        Etiqueta(der, tonoTexto, "Original", 152, 82, 102, 22, T.F(9.5f), T.Texto); tonoTexto.TextAlign = ContentAlignment.TopCenter;
+        Etiqueta(der, new Label(), "Ajuste (s)", 18, 114, 86, 22, T.F(9.5f, FontStyle.Bold), T.Texto);
         ajuste.DecimalPlaces = 1; ajuste.Increment = 0.1m; ajuste.Minimum = -60; ajuste.Maximum = 60;
-        ajuste.BackColor = T.Campo; ajuste.ForeColor = T.Texto; ajuste.BorderStyle = BorderStyle.None; ajuste.Font = T.F(12);
-        Poner(der, ajuste, 18, 168, 120, 28, A);
-        Poner(der, oir, 18, 206, 280, 36, A);
-        Poner(der, crear, 18, 250, 280, 46, A);
-        Poner(der, abrir, 18, 306, 134, 38, A); Poner(der, carpeta, 160, 306, 138, 38, A);
+        ajuste.BackColor = T.Campo; ajuste.ForeColor = T.Texto; ajuste.BorderStyle = BorderStyle.None; ajuste.Font = T.F(11);
+        Poner(der, ajuste, 108, 111, 190, 26, A);
+        foreach (var b in new[] { color, tamano, posicion }) { b.Principal = false; b.Font = T.F(8.5f, FontStyle.Bold); }
+        Poner(der, color, 18, 144, 90, 30, A); Poner(der, tamano, 112, 144, 100, 30, A); Poner(der, posicion, 216, 144, 82, 30, A);
+        sincronizar.Principal = false; sincronizar.Font = oir.Font = vista.Font = T.F(9, FontStyle.Bold); vista.Principal = false;
+        Poner(der, sincronizar, 18, 180, 148, 32, A); Poner(der, oir, 172, 180, 126, 32, A);
+        Poner(der, vista, 18, 218, 280, 32, A);
+        Poner(der, crear, 18, 256, 280, 44, A);
+        Poner(der, abrir, 18, 308, 134, 34, A); Poner(der, carpeta, 160, 308, 138, 34, A);
         abrir.Font = carpeta.Font = T.F(9, FontStyle.Bold);
+        Rotular();
 
         Etiqueta(this, estado, "Iniciando…", 24, 646 + Alto, 992, 22, T.F(9.5f), T.Suave);
         estado.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; estado.AutoEllipsis = true;
         Poner(this, barra, 24, 674 + Alto, 992, 6, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
+        cancelar.Principal = false; cancelar.Font = T.F(9, FontStyle.Bold); cancelar.Visible = false;
+        Poner(this, cancelar, 906, 640 + Alto, 110, 28, AnchorStyles.Bottom | AnchorStyles.Right);
+        cancelar.Click += async (s, e) =>
+        {
+            if (enCurso == null) return;
+            cancelar.Enabled = false;
+            try { await Pedir("/cancelar/" + enCurso, new { }); } catch (Exception ex) { Fallo(ex); }
+        };
+        menos.Click += (s, e) => { tono = Math.Max(-6, tono - 1); Rotular(); };
+        mas.Click += (s, e) => { tono = Math.Min(6, tono + 1); Rotular(); };
+        color.Click += (s, e) => { iColor = (iColor + 1) % Colores.Length; Rotular(); };
+        tamano.Click += (s, e) => { iTam = (iTam + 1) % Tamanos.Length; Rotular(); };
+        posicion.Click += (s, e) => { iPos = (iPos + 1) % Posiciones.Length; Rotular(); };
+        sincronizar.Click += (s, e) => AMano();
+        vista.Click += async (s, e) => await Crear(true);
+        archivoPc.Click += async (s, e) =>
+        {
+            using (var d = new OpenFileDialog { Filter = "Audio y video|*.mp3;*.mp4;*.m4a;*.wav;*.flac;*.ogg;*.opus;*.aac;*.wma;*.mkv;*.webm;*.avi;*.mov|Todos los archivos|*.*" })
+                if (d.ShowDialog(this) == DialogResult.OK) await Preparar(d.FileName);
+        };
+        portapapeles.Tick += (s, e) => Pegar(); portapapeles.Start();
 
         fVideo.Click += (s, e) => Elegir("video");
         fColores.Click += (s, e) => Elegir("colores");
         preparar.Click += async (s, e) => { if (url0 == null || servidor == null || servidor.HasExited) await Iniciar(); else await Preparar(); };
-        crear.Click += async (s, e) => await Crear();
-        oir.Click += (s, e) => Abrir(Path.Combine(motor, "trabajos", job, "pista.wav"));
-        abrir.Click += (s, e) => Abrir(Path.Combine(motor, "trabajos", job, "karaoke.mp4"));
+        crear.Click += async (s, e) => await Crear(false);
+        oir.Click += async (s, e) => await Escuchar();
+        abrir.Click += (s, e) => Abrir(Path.Combine(motor, "trabajos", job, videoListo));
         carpeta.Click += (s, e) => Abrir(Path.Combine(motor, "trabajos", job));
         enlace.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter && preparar.Enabled) { e.SuppressKeyPress = true; await Preparar(); } };
         Shown += async (s, e) => await Iniciar();
         FormClosing += (s, e) => Cerrar();
-        Ocupado(true); crear.Enabled = oir.Enabled = abrir.Enabled = carpeta.Enabled = false;
+        Ocupado(true); abrir.Enabled = carpeta.Enabled = false;
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -348,7 +392,28 @@ class Ventana : Form
     }
     static void Estilo(TextBox t, float tam) { t.BackColor = T.Campo; t.ForeColor = T.Texto; t.Font = T.F(tam); }
     void Elegir(string f) { fondo = f; fVideo.Elegido = f == "video"; fColores.Elegido = f == "colores"; fVideo.Invalidate(); fColores.Invalidate(); }
-    void Ocupado(bool si) { preparar.Enabled = actualizar.Enabled = !si; barra.Mover(si); if (si) crear.Enabled = false; }
+    void Ocupado(bool si)
+    {
+        ocupado = si;
+        preparar.Enabled = actualizar.Enabled = archivoPc.Enabled = canciones.Enabled = !si;
+        barra.Mover(si);
+        if (!si) { enCurso = null; cancelar.Visible = false; }
+        estado.Width = ClientSize.Width - (si ? 172 : 48);
+        Habilitar();
+    }
+    void Habilitar()
+    {
+        crear.Enabled = vista.Enabled = sincronizar.Enabled = !ocupado && job != null && letra.TextLength > 0;
+        oir.Enabled = !ocupado && job != null;
+    }
+    void Cancelable(string id) { enCurso = id; cancelar.Enabled = true; cancelar.Visible = true; }
+    void Rotular()
+    {
+        tonoTexto.Text = tono == 0 ? "Original" : (tono > 0 ? "+" : "") + tono + (Math.Abs(tono) == 1 ? " semitono" : " semitonos");
+        Func<string, string> mayus = t => char.ToUpper(t[0]) + t.Substring(1);
+        color.Text = mayus(Colores[iColor]); tamano.Text = mayus(Tamanos[iTam]); posicion.Text = mayus(Posiciones[iPos]);
+        color.Invalidate(); tamano.Invalidate(); posicion.Invalidate();
+    }
     void Decir(string s) { if (InvokeRequired) BeginInvoke((Action)(() => estado.Text = s)); else estado.Text = s; }
     void Progreso(string texto, int pct)
     {
@@ -437,7 +502,6 @@ class Ventana : Form
             }
         }
         catch (Exception ex) { Ocupado(false); Fallo(ex); }
-        crear.Enabled = job != null && letra.TextLength > 0;
     }
 
     // YouTube cambia seguido: se renueva yt-dlp y se reinicia el motor
@@ -447,7 +511,7 @@ class Ventana : Form
         await Task.Run(() => Pip("-m pip install --upgrade --no-warn-script-location \"yt-dlp[default]\""));
         Cerrar();
         if (servidor != null) servidor.WaitForExit(10000);
-        job = null; oir.Enabled = abrir.Enabled = carpeta.Enabled = false; letra.Clear();
+        job = null; abrir.Enabled = carpeta.Enabled = false; letra.Clear();
         preparado = null; Acomodar();
         await Arrancar();
     }
@@ -687,7 +751,7 @@ class Ventana : Form
     void Acomodar()
     {
         var izq = miniatura.Parent;
-        bool chica = video != null && video == preparado;
+        bool chica = letra.TextLength > 0 || video != null && video == preparado; // no tapa la letra cargada
         miniatura.Visible = miniatura.Imagen != null;
         if (chica) { miniatura.Anchor = AnchorStyles.Top | AnchorStyles.Left; miniatura.SetBounds(18, 12, 96, 54); }
         else
@@ -705,8 +769,8 @@ class Ventana : Form
         var id = IdDe(enlace.Text.Trim());
         if (id == video) return;
         video = id; miniatura.Imagen = null;
-        titulo.Text = preparado != null ? tituloListo : "Tu canción aparecerá aquí";
-        origen.Text = preparado != null ? origenListo : "Pega un enlace de YouTube para comenzar.";
+        titulo.Text = letra.TextLength > 0 ? tituloListo : "Tu canción aparecerá aquí";
+        origen.Text = letra.TextLength > 0 ? origenListo : "Pega un enlace de YouTube para comenzar.";
         Acomodar();
         if (id == null) return;
         foreach (var tam in new[] { "maxresdefault", "mqdefault" }) // no todos los videos tienen la grande
@@ -738,38 +802,165 @@ class Ventana : Form
         catch (Exception) { }
     }
 
-    async Task Preparar()
+    // Si se copia un enlace de YouTube, se pega solo
+    void Pegar()
     {
-        Ocupado(true); oir.Enabled = abrir.Enabled = carpeta.Enabled = false; letra.Clear();
+        if (ocupado || Form.ActiveForm != null && Form.ActiveForm != this) return;
+        string t;
+        try { t = Clipboard.ContainsText() ? Clipboard.GetText().Trim() : ""; }
+        catch (ExternalException) { return; } // otro programa lo está usando
+        if (t == ultimoCopiado) return;
+        ultimoCopiado = t;
+        if (t.Length < 300 && t.IndexOf(' ') < 0 && IdDe(t) != null && enlace.Text.Trim() != t)
+        {
+            enlace.Text = t; Decir("Enlace pegado desde el portapapeles.");
+        }
+    }
+
+    async Task Preparar(string archivoLocal = null)
+    {
+        var anterior_ = job; var texto = letra.Text;
+        Ocupado(true); abrir.Enabled = carpeta.Enabled = false; letra.Clear();
         preparado = null; Acomodar();
         try
         {
-            var pedido = IdDe(enlace.Text.Trim());
-            var r = await Pedir("/preparar", new { url = enlace.Text.Trim() });
+            var pedido = archivoLocal == null ? IdDe(enlace.Text.Trim()) : null;
+            var r = await Pedir("/preparar", archivoLocal == null ? (object)new { url = enlace.Text.Trim() } : new { archivo = archivoLocal });
             var id = (string)r["job"];
+            Cancelable(id);
             var e = await Esperar(id);
             job = id;
-            titulo.Text = (string)e["titulo"]; origen.Text = e["origen"] + ". Puedes editarla.";
-            letra.Text = ((string)e["letra"]).Replace("\n", "\r\n");
-            preparado = pedido; tituloListo = titulo.Text; origenListo = origen.Text; Acomodar();
-            oir.Enabled = carpeta.Enabled = true;
+            if (archivoLocal != null) { enlace.Clear(); video = null; miniatura.Imagen = null; }
+            Cargar(e); preparado = pedido; tituloListo = titulo.Text; origenListo = origen.Text; Acomodar();
             Decir("Revisa la letra y pulsa Crear video.");
         }
-        catch (Exception ex) { Fallo(ex); }
-        Ocupado(false); crear.Enabled = job != null && letra.TextLength > 0;
+        catch (Exception ex)
+        {
+            if (anterior_ != null) { letra.Text = texto; carpeta.Enabled = true; } // se conserva la canción que había
+            if (ex.Message == "cancelado") Decir("Cancelado."); else Fallo(ex);
+        }
+        Ocupado(false);
     }
 
-    async Task Crear()
+    // Muestra una canción preparada con los ajustes que se usaron la última vez
+    void Cargar(Dictionary<string, object> e)
     {
+        titulo.Text = (string)e["titulo"]; origen.Text = e["origen"] + ". Puedes editarla.";
+        letra.Text = ((string)e["letra"]).Replace("\r", "").Replace("\n", "\r\n");
+        Func<string, object, object> dato = (k, v) => e.ContainsKey(k) && e[k] != null ? e[k] : v;
+        Elegir((string)dato("fondo", fondo));
+        voz.Value = Math.Max(0, Math.Min(voz.Maximum, (int)Math.Round(Convert.ToDouble(dato("voz", 0), CultureInfo.InvariantCulture) / 0.05)));
+        ajuste.Value = Math.Max(ajuste.Minimum, Math.Min(ajuste.Maximum, Convert.ToDecimal(dato("adelanto", 0), CultureInfo.InvariantCulture)));
+        tono = Convert.ToInt32(dato("tono", 0));
+        iColor = Math.Max(0, Array.IndexOf(Colores, (string)dato("color", Colores[iColor])));
+        iTam = Math.Max(0, Array.IndexOf(Tamanos, (string)dato("tam", Tamanos[iTam])));
+        iPos = Math.Max(0, Array.IndexOf(Posiciones, (string)dato("pos", Posiciones[iPos])));
+        Rotular();
+        videoListo = (string)dato("video", "karaoke.mp4");
+        abrir.Enabled = File.Exists(Path.Combine(motor, "trabajos", job, videoListo)); carpeta.Enabled = true;
+    }
+
+    // Segundo de la línea donde está el cursor, para que la vista previa parta ahí
+    double? LineaActual()
+    {
+        var texto = letra.Text;
+        int fin = texto.IndexOf('\n', Math.Min(letra.SelectionStart, texto.Length));
+        var hasta = fin < 0 ? texto : texto.Substring(0, fin);
+        var m = Regex.Match(hasta.Substring(hasta.LastIndexOf('\n') + 1), @"^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*\S");
+        if (!m.Success || letra.SelectionStart == 0) return null; // sin elegir: desde la primera línea
+        return int.Parse(m.Groups[1].Value) * 60 + double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+    }
+
+    async Task Crear(bool muestra)
+    {
+        var desde = LineaActual();
         Ocupado(true); abrir.Enabled = false;
         try
         {
-            await Pedir("/armar/" + job, new { letra = letra.Text, fondo = fondo, voz = voz.Value * 0.05, adelanto = (double)ajuste.Value });
-            await Esperar(job);
-            abrir.Enabled = true; Decir("¡Video listo!");
+            await Pedir("/armar/" + job, new { letra = letra.Text, fondo = fondo, voz = voz.Value * 0.05, adelanto = (double)ajuste.Value,
+                tono = tono, color = Colores[iColor], tam = Tamanos[iTam], pos = Posiciones[iPos], vista = muestra, desde = desde });
+            Cancelable(job);
+            var e = await Esperar(job);
+            var nombre = (string)e["archivo"];
+            if (muestra) { Decir("Vista previa lista."); Abrir(Path.Combine(motor, "trabajos", job, nombre)); }
+            else { videoListo = nombre; Decir("¡Video listo!"); }
+        }
+        catch (Exception ex) { if (ex.Message == "cancelado") Decir("Cancelado."); else Fallo(ex); }
+        abrir.Enabled = File.Exists(Path.Combine(motor, "trabajos", job, videoListo));
+        Ocupado(false);
+    }
+
+    async Task Escuchar()
+    {
+        Ocupado(true);
+        try
+        {
+            Progreso(tono == 0 ? "Abriendo la pista…" : "Cambiando el tono…", -1);
+            var r = await Pedir("/pista/" + job, new { tono = tono });
+            Abrir(Path.Combine(motor, "trabajos", job, (string)r["archivo"]));
+            Decir("Listo.");
         }
         catch (Exception ex) { Fallo(ex); }
-        Ocupado(false); crear.Enabled = true;
+        Ocupado(false);
+    }
+
+    void AMano()
+    {
+        try
+        {
+            using (var r = new Reproductor(Path.Combine(motor, "trabajos", job, "audio.wav")))
+            using (var d = new Sincronizar(letra.Text, r))
+            {
+                if (d.Lineas == 0) { Decir("La letra no tiene líneas con marcas [mm:ss.xx]."); return; }
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                letra.Text = d.Resultado; ajuste.Value = 0;
+                Decir("Letra sincronizada. Revísala con Vista previa.");
+            }
+        }
+        catch (Exception ex) { Fallo(ex); }
+    }
+
+    async Task Biblioteca()
+    {
+        try
+        {
+            using (var d = new MisCanciones())
+            {
+                Func<Task> llenar = async () =>
+                {
+                    var r = await Pedir("/biblioteca", null);
+                    d.Lista.Filas.Clear(); d.Jobs.Clear();
+                    foreach (Dictionary<string, object> x in (System.Collections.IEnumerable)r["canciones"])
+                    {
+                        var fecha = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(Convert.ToDouble(x["fecha"])).ToLocalTime();
+                        d.Jobs.Add((string)x["job"]);
+                        d.Lista.Filas.Add(new[] { (string)x["titulo"], fecha.ToString("dd-MM-yyyy HH:mm") + ((bool)x["video"] ? "  ·  con video" : "  ·  sin video") });
+                    }
+                    d.Lista.Elegir(d.Lista.Elegida);
+                    d.Abrir.Enabled = d.Borrar.Enabled = d.Jobs.Count > 0;
+                };
+                await llenar();
+                d.Borrar.Click += async (s, e) =>
+                {
+                    int i = d.Lista.Elegida;
+                    if (i < 0 || MessageBox.Show(d, "¿Borrar \"" + d.Lista.Filas[i][0] + "\" y sus videos? No se puede deshacer.", "KaraSonic", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                    try
+                    {
+                        await Pedir("/borrar/" + d.Jobs[i], new { });
+                        if (d.Jobs[i] == job) { job = null; preparado = null; letra.Clear(); abrir.Enabled = carpeta.Enabled = false; titulo.Text = "Tu canción aparecerá aquí"; origen.Text = "Pega un enlace de YouTube para comenzar."; Acomodar(); Habilitar(); }
+                        await llenar();
+                    }
+                    catch (Exception ex) { Fallo(ex); }
+                };
+                if (d.ShowDialog(this) != DialogResult.OK || d.Lista.Elegida < 0) return;
+                var id = d.Jobs[d.Lista.Elegida];
+                var info = await Pedir("/abrir/" + id, new { });
+                job = id; preparado = null; video = null; miniatura.Imagen = null; enlace.Clear(); Acomodar();
+                Cargar(info); tituloListo = titulo.Text; origenListo = origen.Text; Habilitar();
+                Decir("Canción abierta.");
+            }
+        }
+        catch (Exception ex) { Fallo(ex); }
     }
 
     void Cerrar()

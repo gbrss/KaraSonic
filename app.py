@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import threading
 import uuid
 import webbrowser
@@ -12,18 +13,28 @@ import motor
 app = Flask(__name__, static_folder="static")
 TRABAJOS = Path(__file__).parent / "trabajos"
 estados = {}
+cancelaciones = {}
 turno = threading.Lock()  # una canción a la vez: la tarjeta no da para más
 
 
-def lanzar(job, funcion):
+def lanzar(job, funcion, al_cancelar=None):
+    cancelar = threading.Event()
+
     def tarea():
+        motor.control.cancelar = cancelar
         try:
             with turno:
-                estados[job].update(funcion() or {})
-            estados[job]["ocupado"] = False
+                motor.revisar()
+                resultado = funcion() or {}
+            estados[job].update(resultado, ocupado=False)
+        except motor.Cancelado:
+            if al_cancelar:
+                al_cancelar()
+            estados[job].update(ocupado=False, error="cancelado")
         except Exception as e:
             estados[job].update(ocupado=False, error=str(e))
 
+    cancelaciones[job] = cancelar
     estados[job].update(ocupado=True, error=None, paso="En espera", pct=0)
     threading.Thread(target=tarea, daemon=True).start()
 
@@ -34,6 +45,12 @@ def aviso(job):
 
 def carpeta_de(job):
     if job not in estados:
+        abort(404)
+    return TRABAJOS / job
+
+
+def guardada(job):
+    if not re.fullmatch(r"[0-9a-f]{10}", job) or not (TRABAJOS / job).is_dir():
         abort(404)
     return TRABAJOS / job
 
@@ -51,14 +68,22 @@ def inicio():
 
 @app.post("/preparar")
 def preparar():
-    url = request.get_json()["url"].strip()
-    if not re.match(r"https://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/", url):
-        return jsonify(error="Pega un enlace de YouTube que empiece con https://"), 400
+    d = request.get_json()
+    archivo = d.get("archivo")
+    if archivo:
+        fuente = archivo
+        if not os.path.isfile(fuente):
+            return jsonify(error="No encuentro ese archivo"), 400
+    else:
+        fuente = d.get("url", "").strip()
+        if not re.match(r"https://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/", fuente):
+            return jsonify(error="Pega un enlace de YouTube que empiece con https://"), 400
     job = uuid.uuid4().hex[:10]
     carpeta = TRABAJOS / job
     carpeta.mkdir(parents=True)
     estados[job] = {}
-    lanzar(job, lambda: motor.preparar(url, carpeta, aviso(job)))
+    lanzar(job, lambda: motor.preparar(fuente, carpeta, aviso(job), bool(archivo)),
+           lambda: shutil.rmtree(carpeta, ignore_errors=True))
     return jsonify(job=job)
 
 
@@ -69,12 +94,52 @@ def armar(job):
 
     def tarea():
         aviso(job)("Armando el video", 0)
-        motor.armar(carpeta, d["letra"], d["fondo"], min(1, max(0, float(d["voz"]))), float(d["adelanto"]), aviso(job))
-        return {"listo": True}
+        nombre = motor.armar(carpeta, d, aviso(job))
+        return {"listo": True, "archivo": nombre}
 
     estados[job]["listo"] = False
     lanzar(job, tarea)
     return jsonify(job=job)
+
+
+@app.post("/cancelar/<job>")
+def cancelar(job):
+    carpeta_de(job)
+    if job in cancelaciones:
+        cancelaciones[job].set()
+    return jsonify(ok=True)
+
+
+@app.get("/biblioteca")
+def biblioteca():
+    return jsonify(canciones=motor.biblioteca(TRABAJOS))
+
+
+@app.post("/abrir/<job>")
+def abrir(job):
+    info = motor.leer_info(guardada(job))
+    estados[job] = {"ocupado": False, "error": None, **info}
+    return jsonify(estados[job])
+
+
+@app.post("/borrar/<job>")
+def borrar(job):
+    carpeta = guardada(job)
+    try:
+        shutil.rmtree(carpeta)
+    except OSError:
+        return jsonify(error="No pude borrarla: cierra el reproductor e inténtalo de nuevo"), 400
+    estados.pop(job, None)
+    return jsonify(ok=True)
+
+
+@app.post("/pista/<job>")
+def pista(job):
+    tono = max(-6, min(6, int(request.get_json().get("tono", 0))))
+    try:
+        return jsonify(archivo=motor.pista_en_tono(carpeta_de(job), tono))
+    except RuntimeError as e:
+        return jsonify(error=str(e)), 400
 
 
 @app.get("/estado/<job>")
@@ -91,7 +156,8 @@ def audio(job):
 @app.get("/video/<job>")
 def video(job):
     nombre = re.sub(r'[\\/:*?"<>|]', "", estados.get(job, {}).get("titulo", "karaoke"))
-    return send_file(carpeta_de(job) / "karaoke.mp4", download_name=f"{nombre} (karaoke).mp4")
+    return send_file(carpeta_de(job) / estados[job].get("archivo", "karaoke.mp4"),
+                     download_name=f"{nombre} (karaoke).mp4")
 
 
 if __name__ == "__main__":
