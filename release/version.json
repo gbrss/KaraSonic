@@ -1,5 +1,5 @@
 {
-  "version": "1.13",
-  "sha256": "6bba103f1f2a45bcae40d510d75e9ed4841f97c99544b6e5b26e94150b11cca8",
-  "notas": "Control desde el celular: botón Celular en el PC y app para Android"
+  "version": "1.14",
+  "sha256": "4967577a3f22a722369e3f96a1731da95715817a14c15d0412204244363fd778",
+  "notas": "Botón Abrir firewall en la ventana Celular"
 }

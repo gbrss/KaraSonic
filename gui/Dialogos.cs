@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
@@ -134,22 +136,51 @@ class MisCanciones : Dialogo
 class Telefono : Dialogo
 {
     readonly string direcciones, clave;
-    public Telefono(List<string> ips, string clave) : base("Conectar el celular", 500, 372)
+    public Telefono(List<string> ips, string clave, string python) : base("Conectar el celular", 500, 372)
     {
         direcciones = ips.Count == 0 ? "No encontré una red. Conecta este PC al Wi-Fi." : string.Join("\n", ips.ToArray()); this.clave = clave;
         Agregar("Desactivar", 16, 318, 150, false).Click += (s, e) => DialogResult = DialogResult.Abort;
+        var firewall = Agregar("Abrir firewall", 176, 318, 148, false);
+        firewall.Click += (s, e) => { if (PermitirFirewall(python)) { firewall.Text = "Firewall listo"; firewall.Enabled = false; firewall.Invalidate(); } };
         Agregar("Listo", 334, 318, 150, true).Click += (s, e) => DialogResult = DialogResult.OK;
+    }
+    // Permite entrar al puerto 8765 solo desde la red local. Windows pide confirmar como administrador.
+    static bool PermitirFirewall(string python)
+    {
+        string netsh = "\"" + Path.Combine(Environment.SystemDirectory, "netsh.exe") + "\" advfirewall firewall ";
+        string regla = " dir=in action=allow localport=8765 remoteip=localsubnet profile=any";
+        // Se quitan las reglas anteriores, incluido el bloqueo que deja Windows si se cancela su aviso
+        string ordenes = netsh + "delete rule name=all dir=in program=\"" + python + "\" & "
+            + netsh + "delete rule name=\"KaraSonic TCP\" & " + netsh + "delete rule name=\"KaraSonic UDP\" & "
+            + netsh + "add rule name=\"KaraSonic TCP\" protocol=TCP" + regla + " && "
+            + netsh + "add rule name=\"KaraSonic UDP\" protocol=UDP" + regla;
+        try
+        {
+            var inicio = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/s /c \"" + ordenes + "\"")
+            { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
+            using (var p = Process.Start(inicio))
+            {
+                p.WaitForExit();
+                if (p.ExitCode == 0) return true;
+            }
+            MessageBox.Show("Windows no pudo crear el permiso en el firewall.", "KaraSonic", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // se canceló la confirmación de administrador: no se cambia nada
+        }
+        return false;
     }
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
         var g = e.Graphics;
-        TextRenderer.DrawText(g, "1. El celular debe estar en el mismo Wi-Fi que este PC.\n2. Abre la app KaraSonic (o escribe la dirección en el navegador).\n3. Escribe la clave.", T.F(9.5f), new Point(14, Alto + 14), T.Texto);
+        TextRenderer.DrawText(g, "1. El celular y este PC deben estar en la misma red.\n2. Abre la app KaraSonic (o escribe la dirección en el navegador).\n3. Escribe la clave.", T.F(9.5f), new Point(14, Alto + 14), T.Texto);
         TextRenderer.DrawText(g, "Dirección", T.F(9, FontStyle.Bold), new Point(14, Alto + 80), T.Suave);
         TextRenderer.DrawText(g, direcciones, T.F(13, FontStyle.Bold), new Point(12, Alto + 100), T.Texto);
         TextRenderer.DrawText(g, "Clave", T.F(9, FontStyle.Bold), new Point(14, Alto + 158), T.Suave);
         TextRenderer.DrawText(g, clave.Substring(0, 3) + " " + clave.Substring(3), T.F(26, FontStyle.Bold), new Point(10, Alto + 174), T.Texto);
-        TextRenderer.DrawText(g, "Si Windows pregunta, permite el acceso en redes privadas.\nÚsalo solo en tu casa, no en redes públicas.", T.F(9), new Point(14, Alto + 226), T.Suave);
+        TextRenderer.DrawText(g, "Si el celular no carga la página, pulsa Abrir firewall.\nÚsalo solo en tu casa, no en redes públicas.", T.F(9), new Point(14, Alto + 226), T.Suave);
     }
 }
 

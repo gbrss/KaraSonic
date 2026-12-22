@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.13";
+    public const string Version = "1.14";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -580,7 +580,7 @@ class Ventana : Form
             var r = await Pedir("/celular", new { activo = true });
             var direcciones = new List<string>();
             foreach (var d in (System.Collections.IEnumerable)r["direcciones"]) direcciones.Add((string)d);
-            using (var v = new Telefono(direcciones, (string)r["clave"]))
+            using (var v = new Telefono(direcciones, (string)r["clave"], py))
                 if (v.ShowDialog(this) == DialogResult.Abort) { await Pedir("/celular", new { activo = false }); Decir("Conexión con el celular desactivada."); }
                 else Decir("El celular puede conectarse mientras KaraSonic esté abierto.");
         }
