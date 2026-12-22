@@ -1,5 +1,5 @@
 {
-  "version": "1.11",
-  "sha256": "ce5c4051813ca04e16d92c71c7a225de7d7198d29deac2ce2375ad676a782a94",
-  "notas": "Menos memoria al separar la voz sin NVIDIA y un mensaje claro si falla"
+  "version": "1.12",
+  "sha256": "8d7b58ddc2492a573080c791514375563893636d84a2e59b3fc2a5a7115dd49d",
+  "notas": "Al abrir se cierran los procesos del motor que hayan quedado colgados"
 }

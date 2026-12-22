@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.11";
+    public const string Version = "1.12";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -264,11 +264,31 @@ class Ventana : Form
     bool detenerCola, sinNvidia, avisado;
     string prefijo = "";
 
+    // Si la app se cerró mal pueden quedar procesos del motor abiertos, que bloquean la carpeta.
+    // Solo se cierran los que se ejecutan desde nuestras carpetas; como hay una sola ventana abierta, sobran.
+    static void CerrarRestos(params string[] carpetas)
+    {
+        foreach (var nombre in new[] { "python", "ffmpeg", "ffprobe", "deno" })
+            foreach (var p in Process.GetProcessesByName(nombre))
+                try
+                {
+                    var ruta = p.MainModule.FileName;
+                    foreach (var c in carpetas)
+                        if (ruta.StartsWith(Path.GetFullPath(c) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                        {
+                            p.Kill(); p.WaitForExit(5000);
+                            break;
+                        }
+                }
+                catch (Exception) { } // de otro usuario o ya terminado
+    }
+
     // Desde la 1.9 la carpeta se llama KaraSonic; la de versiones anteriores se renombra sin volver a descargar nada
     static string CarpetaDatos(string junto)
     {
         var nueva_ = Path.Combine(junto, "KaraSonic");
         var vieja = Path.Combine(junto, "herramientas");
+        CerrarRestos(vieja, nueva_);
         bool nuestra = File.Exists(Path.Combine(vieja, "instalado.txt")) || Directory.Exists(Path.Combine(vieja, "motor"));
         if (!nuestra || File.Exists(Path.Combine(nueva_, "instalado.txt")) || Directory.Exists(Path.Combine(nueva_, "motor"))) return nueva_;
         // justo después de actualizar, el motor anterior puede tardar unos segundos en soltar la carpeta
