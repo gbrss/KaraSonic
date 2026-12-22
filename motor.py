@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 
 import letras
 
@@ -115,7 +116,103 @@ def descargar(url, carpeta, aviso):
         revisar()  # yt-dlp puede envolver la cancelación en su propio error
         raise
     titulo = f"{info['artist']} - {info['track']}" if info.get("artist") and info.get("track") else info["title"]
-    return titulo, info.get("duration") or 0
+    return titulo, info.get("duration") or 0, info
+
+
+ORIGENES = {
+    "canal": "Subtítulos del canal",
+    "lrclib": "Letra de LRCLIB",
+    "whisper": "Letra transcrita automáticamente: revísala bien",
+    "auto": "Subtítulos automáticos de YouTube: revísalos bien",
+    "propia": "Tu letra, sincronizada con la voz",
+}
+
+
+def pista_youtube(info, automaticos):
+    """URL json3 de los subtítulos en el idioma de la canción, o None. Nunca traducciones."""
+    idioma = (info.get("language") or "").split("-")[0]
+    subs = info.get("automatic_captions" if automaticos else "subtitles") or {}
+    claves = [k for k in subs if k != "live_chat"]
+    if automaticos:  # YouTube ofrece traducciones a todo: solo sirve la original
+        elegidas = [k for k in claves if k.endswith("-orig")] + [k for k in claves if k == idioma]
+    elif idioma:
+        elegidas = [k for k in claves if k.split("-")[0] == idioma]
+    else:
+        elegidas = sorted(claves, key=lambda k: (k.split("-")[0] != "es", k.split("-")[0] != "en"))
+    for k in elegidas:
+        for formato in subs[k]:
+            if formato.get("ext") == "json3":
+                return formato["url"]
+    return None
+
+
+def subtitulos(info, automaticos):
+    url = pista_youtube(info, automaticos)
+    if not url:
+        return None
+    try:
+        req = urllib.request.Request(url, headers=info.get("http_headers") or {})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return letras.desde_youtube(json.load(r)) or None
+    except Exception as e:  # sin subtítulos la canción se prepara igual
+        print("Subtítulos no disponibles:", e)
+        return None
+
+
+def de_lrclib(titulo, duracion, oidas):
+    lrc = letras.buscar(titulo, duracion)
+    if not lrc:
+        return None
+    filas = letras.leer_lrc(lrc)
+    d = letras.desfase(filas, oidas)
+    return "\n".join(f"{letras.marca(t + d)} {x}" for t, x in filas)
+
+
+def buscar_fuente(carpeta, info, fuente):
+    """Obtiene una fuente que no se guardó al preparar la canción."""
+    oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
+    if fuente == "whisper":
+        return letras.desde_whisper(oidas)
+    duracion = float(sondear("pista.wav", carpeta)["format"]["duration"])
+    if fuente == "lrclib":
+        lrc = de_lrclib(info["titulo"], duracion, oidas)
+        if not lrc:
+            raise RuntimeError("LRCLIB no tiene la letra de esta canción")
+        return lrc
+    url = info.get("fuente", "")
+    if not url.startswith("http"):
+        raise RuntimeError("Solo las canciones preparadas desde un enlace tienen subtítulos de YouTube")
+    import yt_dlp
+    with yt_dlp.YoutubeDL({"noplaylist": True}) as y:
+        datos = y.extract_info(url, download=False)
+    lrc = subtitulos(datos, fuente == "auto")
+    if not lrc:
+        tipo = "automáticos" if fuente == "auto" else "del canal en el idioma de la canción"
+        raise RuntimeError(f"Este video no tiene subtítulos {tipo}")
+    return lrc
+
+
+def cambiar_fuente(carpeta, fuente, actual="", texto=""):
+    """Cambia la letra de fuente sin perder lo que se haya corregido en la anterior."""
+    info = leer_info(carpeta)
+    fuentes = info.get("fuentes", {})
+    if actual:
+        fuentes[info.get("letra_fuente", "propia")] = actual
+        info = guardar_info(carpeta, fuentes=fuentes, letra=actual)
+    if fuente == "propia" and texto.strip():
+        oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
+        if letras.leer_lrc(texto):  # ya trae marcas de tiempo
+            lrc = texto.strip()
+        else:
+            lrc = letras.sincronizar_texto(texto, oidas, float(sondear("pista.wav", carpeta)["format"]["duration"]))
+    elif fuente in fuentes:
+        lrc = fuentes[fuente]
+    elif fuente in ("canal", "lrclib", "whisper", "auto"):
+        lrc = buscar_fuente(carpeta, info, fuente)
+    else:
+        raise RuntimeError("Pega primero tu letra")
+    fuentes[fuente] = lrc
+    return guardar_info(carpeta, fuentes=fuentes, letra=lrc, letra_fuente=fuente, origen=ORIGENES[fuente])
 
 
 def importar(ruta, carpeta, aviso):
@@ -193,27 +290,28 @@ def preparar(origen_cancion, carpeta, aviso, es_archivo=False):
     if es_archivo:
         etapa(aviso, 1, "Leyendo el archivo")
         titulo, duracion, hay_video = importar(origen_cancion, carpeta, aviso)
+        datos = {}
     else:
         etapa(aviso, 1, "Descargando el video")
-        titulo, duracion = descargar(origen_cancion, carpeta, aviso)
+        titulo, duracion, datos = descargar(origen_cancion, carpeta, aviso)
         hay_video = True
     separar(carpeta, duracion, aviso)
     etapa(aviso, 4, "Analizando la voz")
     oidas = escuchar(carpeta, aviso)
     (carpeta / "oidas.json").write_text(json.dumps(oidas), encoding="utf-8")
     etapa(aviso, 5, "Buscando la letra")
-    lrc = letras.buscar(titulo, duracion)
-    if lrc:
-        filas = letras.leer_lrc(lrc)
-        d = letras.desfase(filas, oidas)
-        lrc = "\n".join(f"{letras.marca(t + d)} {x}" for t, x in filas)
-        origen = "Letra de LRCLIB"
+    fuentes = {"canal": subtitulos(datos, False), "lrclib": de_lrclib(titulo, duracion, oidas),
+               "whisper": letras.desde_whisper(oidas), "auto": subtitulos(datos, True)}
+    fuentes = {k: v for k, v in fuentes.items() if v}
+    # Los subtítulos del canal solo mandan si de verdad coinciden con lo que se canta
+    if "canal" in fuentes and (len(oidas) < 10 or letras.coincidencia(fuentes["canal"], oidas) >= 0.2):
+        elegida = "canal"
     else:
-        lrc = letras.desde_whisper(oidas)
-        origen = "Letra transcrita automáticamente: revísala bien"
+        elegida = "lrclib" if "lrclib" in fuentes else "whisper"
     revisar()
-    return guardar_info(carpeta, titulo=titulo, letra=lrc, origen=origen, hay_video=hay_video,
-                        fuente=origen_cancion, fecha=time.time())
+    return guardar_info(carpeta, titulo=titulo, letra=fuentes.get(elegida, ""), origen=ORIGENES[elegida],
+                        letra_fuente=elegida, fuentes=fuentes, hay_video=hay_video, fuente=origen_cancion,
+                        fecha=time.time())
 
 
 def biblioteca(trabajos):
@@ -227,8 +325,8 @@ def biblioteca(trabajos):
             fecha = (c / "pista.wav").stat().st_mtime
             oidas = json.loads((c / "oidas.json").read_text(encoding="utf-8"))
             info = guardar_info(c, titulo="Canción del " + time.strftime("%d-%m %H:%M", time.localtime(fecha)),
-                                letra=letras.desde_whisper(oidas), origen="Letra transcrita automáticamente",
-                                hay_video=True, fecha=fecha)
+                                letra=letras.desde_whisper(oidas), origen=ORIGENES["whisper"],
+                                letra_fuente="whisper", hay_video=True, fecha=fecha)
         lista.append({"job": c.name, "titulo": info["titulo"], "fecha": info.get("fecha", 0),
                       "video": (c / info.get("video", "karaoke.mp4")).exists()})
     return sorted(lista, key=lambda x: -x["fecha"])
@@ -260,7 +358,9 @@ def armar(carpeta, ajustes, aviso):
     estilo = {k: ajustes.get(k, v) for k, v in (("color", "amarillo"), ("tam", "mediana"), ("pos", "abajo"))}
     vista = bool(ajustes.get("vista"))
 
-    info = guardar_info(carpeta, letra=lrc, fondo=fondo, voz=voz_guia, adelanto=adelanto, tono=tono, **estilo)
+    fuentes = leer_info(carpeta).get("fuentes", {})
+    fuentes[leer_info(carpeta).get("letra_fuente", "propia")] = lrc
+    info = guardar_info(carpeta, fuentes=fuentes, letra=lrc, fondo=fondo, voz=voz_guia, adelanto=adelanto, tono=tono, **estilo)
     oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
     filas = [(max(0, t + adelanto), x) for t, x in letras.leer_lrc(lrc)]
     if not any(x for _, x in filas):

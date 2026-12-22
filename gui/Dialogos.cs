@@ -115,6 +115,36 @@ class MisCanciones : Dialogo
     }
 }
 
+// Elegir de dónde sale la letra, o pegar una propia
+class FuenteLetra : Dialogo
+{
+    public string Fuente, Texto = "";
+    static readonly string[] Claves = { "canal", "lrclib", "whisper", "auto" },
+        Nombres = { "Subtítulos del canal", "LRCLIB", "Transcripción (Whisper)", "Automáticos de YouTube" };
+    readonly TextBox caja = new TextBox { Multiline = true, BorderStyle = BorderStyle.None, BackColor = T.Campo, ForeColor = T.Texto, Font = T.F(10), AcceptsReturn = true, MaxLength = 20000 };
+    public FuenteLetra(string actual) : base("Fuente de la letra", 560, 470)
+    {
+        for (int i = 0; i < Claves.Length; i++)
+        {
+            var clave = Claves[i];
+            Agregar(Nombres[i], 16 + i % 2 * 268, 14 + i / 2 * 48, 260, clave == actual).Click += (s, e) => { Fuente = clave; DialogResult = DialogResult.OK; };
+        }
+        caja.SetBounds(16, Alto + 144, 510, 264); Controls.Add(caja);
+        var barra = new Desplazador(caja); barra.SetBounds(530, Alto + 144, 14, 264); Controls.Add(barra);
+        Agregar("Usar mi letra", 374, 420, 170, true).Click += (s, e) =>
+        {
+            if (caja.Text.Trim() == "") { caja.Focus(); return; }
+            Fuente = "propia"; Texto = caja.Text; DialogResult = DialogResult.OK;
+        };
+        Agregar("La última que pegué", 16, 420, 200, actual == "propia").Click += (s, e) => { Fuente = "propia"; DialogResult = DialogResult.OK; };
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        TextRenderer.DrawText(e.Graphics, "O pega aquí tu letra, una línea por verso. Los tiempos se calculan solos.", T.F(9.5f), new Point(14, Alto + 118), T.Suave);
+    }
+}
+
 // Reproduce el WAV con las funciones de Windows, que permiten saber por dónde va
 class Reproductor : IDisposable
 {

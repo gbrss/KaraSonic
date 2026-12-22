@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
-  "sha256": "cadfa5801840b2f20e382b8a22a793e6b30e8698a070d456180f19a267370407",
-  "notas": "El video original ya no se oscurece y las líneas transcritas se cortan por frase."
+  "version": "1.5",
+  "sha256": "d83bd6272f04e94e3f79bcc68616f38d4ecce76fd25e77a65ad10937248d27d1",
+  "notas": "Nuevo botón Fuente de la letra: subtítulos del canal, LRCLIB, transcripción, automáticos de YouTube o tu propia letra pegada."
 }

@@ -103,6 +103,7 @@ class Desplazador : Control
         caja = t; DoubleBuffered = true; Cursor = Cursors.Hand;
         caja.MouseWheel += (s, e) => Saltar(-e.Delta / 40);
         reloj.Tick += (s, e) => Leer(); reloj.Start();
+        caja.Disposed += (s, e) => reloj.Dispose(); // en ventanas que se cierran, el reloj no puede seguir
     }
     int Pedir(int msg, int w, int l)
     {
@@ -111,6 +112,7 @@ class Desplazador : Control
     }
     void Leer()
     {
+        if (caja.IsDisposed || IsDisposed) { reloj.Stop(); return; }
         int t = Math.Max(1, Pedir(0x00BA, 0, 0)), p = Pedir(0x00CE, 0, 0);
         int v = Math.Max(1, caja.ClientSize.Height / TextRenderer.MeasureText("Ay", caja.Font).Height);
         if (t != total || p != primera || v != visibles) { total = t; primera = p; visibles = v; Invalidate(); }
@@ -199,7 +201,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.4";
+    public const string Version = "1.5";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -245,7 +247,7 @@ class Ventana : Form
     readonly Label estado = new Label(), titulo = new Label(), origen = new Label();
     readonly Boton canciones = new Boton("Mis canciones"), archivoPc = new Boton("Archivo…"), cancelar = new Boton("Cancelar"),
         sincronizar = new Boton("Sincronizar a mano"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
-        color = new Boton(""), tamano = new Boton(""), posicion = new Boton("");
+        color = new Boton(""), fuenteLetra = new Boton("Fuente de la letra"), tamano = new Boton(""), posicion = new Boton("");
     readonly Label tonoTexto = new Label();
     static readonly string[] Colores = { "amarillo", "calipso", "violeta", "rosa", "verde" }, Tamanos = { "pequeña", "mediana", "grande" }, Posiciones = { "abajo", "centro", "arriba" };
     int tono, iColor, iTam = 1, iPos;
@@ -255,7 +257,7 @@ class Ventana : Form
     readonly Barra barra = new Barra();
     readonly TrackBar voz = new TrackBar();
     readonly NumericUpDown ajuste = new NumericUpDown();
-    string fondo = "video", videoListo = "karaoke.mp4";
+    string fondo = "video", videoListo = "karaoke.mp4", letraFuente = "";
 
     public Ventana()
     {
@@ -296,6 +298,9 @@ class Ventana : Form
         Poner(izq, new Desplazador(letra), 630, 74, 14, 352, D | AnchorStyles.Bottom);
         titulo.Anchor = origen.Anchor = A | AnchorStyles.Right; titulo.AutoEllipsis = origen.AutoEllipsis = true;
 
+        fuenteLetra.Principal = false; fuenteLetra.Font = T.F(8.5f, FontStyle.Bold);
+        Poner(izq, fuenteLetra, 500, 14, 142, 30, D);
+        fuenteLetra.Click += async (s, e) => await CambiarFuente();
         Poner(izq, miniatura, 18, 74, 626, 352, A | AnchorStyles.Right | AnchorStyles.Bottom);
         miniatura.BringToFront();
         enlace.TextChanged += async (s, e) => await Previsualizar();
@@ -404,6 +409,8 @@ class Ventana : Form
     void Habilitar()
     {
         crear.Enabled = vista.Enabled = sincronizar.Enabled = !ocupado && job != null && letra.TextLength > 0;
+        fuenteLetra.Enabled = !ocupado && job != null;
+        fuenteLetra.Visible = job != null;
         oir.Enabled = !ocupado && job != null;
     }
     void Cancelable(string id) { enCurso = id; cancelar.Enabled = true; cancelar.Visible = true; }
@@ -760,7 +767,7 @@ class Ventana : Form
             miniatura.SetBounds(18, 74, izq.Width - 34, izq.Height - 92);
         }
         int x = chica && miniatura.Visible ? 126 : 18;
-        titulo.SetBounds(x, titulo.Top, izq.Width - x - 18, titulo.Height);
+        titulo.SetBounds(x, titulo.Top, izq.Width - x - 170, titulo.Height);
         origen.SetBounds(x, origen.Top, izq.Width - x - 18, origen.Height);
     }
 
@@ -856,6 +863,7 @@ class Ventana : Form
         iTam = Math.Max(0, Array.IndexOf(Tamanos, (string)dato("tam", Tamanos[iTam])));
         iPos = Math.Max(0, Array.IndexOf(Posiciones, (string)dato("pos", Posiciones[iPos])));
         Rotular();
+        letraFuente = (string)dato("letra_fuente", "");
         videoListo = (string)dato("video", "karaoke.mp4");
         abrir.Enabled = File.Exists(Path.Combine(motor, "trabajos", job, videoListo)); carpeta.Enabled = true;
     }
@@ -901,6 +909,29 @@ class Ventana : Form
             Decir("Listo.");
         }
         catch (Exception ex) { Fallo(ex); }
+        Ocupado(false);
+    }
+
+    async Task CambiarFuente()
+    {
+        string elegida, texto;
+        using (var d = new FuenteLetra(letraFuente))
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            elegida = d.Fuente; texto = d.Texto;
+        }
+        Ocupado(true);
+        try
+        {
+            Progreso("Cambiando la letra…", -1);
+            var r = await Pedir("/fuente/" + job, new { fuente = elegida, texto = texto, letra = letra.Text });
+            letraFuente = (string)r["letra_fuente"];
+            letra.Text = ((string)r["letra"]).Replace("\r", "").Replace("\n", "\r\n");
+            origenListo = r["origen"] + ". Puedes editarla."; origen.Text = origenListo;
+            ajuste.Value = 0; // cada fuente trae sus propios tiempos
+            Decir("Letra cambiada. Revísala con Vista previa.");
+        }
+        catch (Exception ex) { Decir("No se cambió la letra."); MessageBox.Show(this, ex.Message, "KaraSonic", MessageBoxButtons.OK, MessageBoxIcon.Information); }
         Ocupado(false);
     }
 

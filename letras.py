@@ -99,6 +99,66 @@ def cronometrar(filas, oidas):
     return lineas
 
 
+def coincidencia(lrc, oidas):
+    """Qué parte de las palabras de la letra se escuchan en la canción (0 a 1)."""
+    filas = leer_lrc(lrc)
+    total = sum(len(t.split()) for _, t in filas)
+    return len(emparejar(filas, oidas)) / total if total else 0.0
+
+
+def desde_youtube(datos):
+    """Convierte subtítulos json3 de YouTube en líneas con tiempo."""
+    filas = []
+    for e in datos.get("events", []):
+        texto = "".join(s.get("utf8", "") for s in e.get("segs") or [])
+        texto = " ".join(re.sub(r"\[[^\]]*\]|\([^)]*\)|[♪♫]|>>", " ", texto).split())
+        if texto:
+            ini = e.get("tStartMs", 0) / 1000
+            filas.append((ini, ini + e.get("dDurationMs", 0) / 1000, texto))
+    salida = []
+    for n, (ini, fin, texto) in enumerate(filas):
+        salida.append(f"{marca(ini)} {texto}")
+        if n + 1 == len(filas) or filas[n + 1][0] - fin > 1.5:  # silencio: la línea termina aquí
+            salida.append(marca(fin))
+    return "\n".join(salida)
+
+
+def sincronizar_texto(texto, oidas, duracion):
+    """Pone tiempos a una letra pegada, guiándose por las palabras que se escuchan."""
+    lineas = [" ".join(l.split()) for l in texto.splitlines() if l.strip()]
+    if not lineas:
+        return ""
+    pares = emparejar([(0, l) for l in lineas], oidas)
+    anclas, previo = {}, -1.0
+    for n, l in enumerate(lineas):
+        hallados = sorted(i for linea, i in pares if linea == n)
+        # Una sola palabra suelta puede ser casualidad
+        if len(hallados) >= min(2, len(l.split())):
+            t = max(0.0, pares[(n, hallados[0])][0] - 0.35 * hallados[0])
+            if t > previo:
+                anclas[n] = previo = t
+    # Las líneas sin coincidencia se reparten entre las conocidas según su largo
+    pesos = [len(l) + 5 for l in lineas]
+    if not anclas:
+        anclas[0] = oidas[0][0] if oidas else 0.0
+    primera, ultima = min(anclas), max(anclas)
+    paso = 0.12  # segundos por letra, para los extremos
+    for n in range(primera - 1, -1, -1):
+        anclas[n] = max(0.0, anclas[n + 1] - pesos[n] * paso)
+    fin = max(duracion, anclas[ultima] + 1)
+    if ultima + 1 < len(lineas):
+        paso = min(0.25, (fin - anclas[ultima]) / sum(pesos[ultima:]))
+        for n in range(ultima + 1, len(lineas)):
+            anclas[n] = anclas[n - 1] + pesos[n - 1] * paso
+    conocidas = sorted(anclas)
+    for a, b in zip(conocidas, conocidas[1:]):
+        total, t = sum(pesos[a:b]), anclas[a]
+        for n in range(a + 1, b):
+            t += pesos[n - 1] * (anclas[b] - anclas[a]) / total
+            anclas[n] = t
+    return "\n".join(f"{marca(anclas[n])} {l}" for n, l in enumerate(lineas))
+
+
 def desde_whisper(segmentos):
     """Arma un LRC editable cuando no hay letra publicada."""
     filas, actual = [], []

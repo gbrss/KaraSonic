@@ -122,6 +122,18 @@ def abrir(job):
     return jsonify(estados[job])
 
 
+@app.post("/fuente/<job>")
+def fuente(job):
+    carpeta = carpeta_de(job)
+    d = request.get_json()
+    try:
+        info = motor.cambiar_fuente(carpeta, d["fuente"], d.get("letra", ""), d.get("texto", ""))
+    except Exception as e:
+        return jsonify(error=str(e)), 400
+    estados[job].update(letra=info["letra"], origen=info["origen"], letra_fuente=info["letra_fuente"])
+    return jsonify(info)
+
+
 @app.post("/borrar/<job>")
 def borrar(job):
     carpeta = guardada(job)
