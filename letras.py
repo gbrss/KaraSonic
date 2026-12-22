@@ -1,0 +1,155 @@
+"""Letra: LRCLIB, sincronización por palabra y subtítulos ASS."""
+import difflib
+import json
+import re
+import statistics
+import unicodedata
+import urllib.parse
+import urllib.request
+
+LINEA = re.compile(r"^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$")
+
+
+def norm(p):
+    p = unicodedata.normalize("NFD", p.lower())
+    return "".join(c for c in p if c.isalnum() and not unicodedata.combining(c))
+
+
+def leer_lrc(texto):
+    """Devuelve [(segundos, texto)]. Las líneas vacías marcan el fin de la anterior."""
+    filas = []
+    for l in (texto or "").splitlines():
+        m = LINEA.match(l)
+        if m:
+            filas.append((int(m[1]) * 60 + float(m[2]), m[3].strip()))
+    return sorted(filas, key=lambda f: f[0])
+
+
+def marca(t):
+    cs = max(0, round(t * 100))
+    return f"[{cs // 6000:02d}:{cs % 6000 / 100:05.2f}]"
+
+
+def buscar(titulo, duracion):
+    limpio = re.sub(r"[\(\[].*?[\)\]]", "", titulo)
+    limpio = re.sub(r"(?i)official|video|oficial|lyrics?|letra|\|.*$", "", limpio).strip(" -")
+    url = "https://lrclib.net/api/search?q=" + urllib.parse.quote(limpio.replace(" - ", " "))
+    req = urllib.request.Request(url, headers={"User-Agent": "karaoke-local/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            res = [x for x in json.load(r) if x.get("syncedLyrics")]
+    except Exception as e:
+        print("LRCLIB no disponible:", e)
+        return None
+    if not res:
+        return None
+    return min(res, key=lambda x: abs((x.get("duration") or 0) - duracion))["syncedLyrics"]
+
+
+def emparejar(filas, oidas):
+    """Cruza las palabras de la letra con las que escuchó Whisper: {(línea, i): (ini, fin)}."""
+    letra = [(n, i, norm(p)) for n, (_, t) in enumerate(filas) for i, p in enumerate(t.split())]
+    sm = difflib.SequenceMatcher(None, [x[2] for x in letra], [norm(o[2]) for o in oidas], autojunk=False)
+    res = {}
+    for a, b, k in sm.get_matching_blocks():
+        for j in range(k):
+            n, i, _ = letra[a + j]
+            res[(n, i)] = (oidas[b + j][0], oidas[b + j][1])
+    return res
+
+
+def desfase(filas, oidas):
+    """Los videos suelen tener introducción: calcula cuánto correr la letra."""
+    pares = emparejar(filas, oidas)
+    difs = [ini - filas[n][0] for (n, i), (ini, _) in pares.items() if i == 0]
+    return statistics.median(difs) if len(difs) >= 3 else 0.0
+
+
+def cronometrar(filas, oidas):
+    """Devuelve líneas [{ini, fin, palabras: [(ini, fin, texto)]}]."""
+    pares = emparejar(filas, oidas)
+    lineas = []
+    for n, (ini, texto) in enumerate(filas):
+        ps = texto.split()
+        if not ps:
+            continue
+        tope = filas[n + 1][0] if n + 1 < len(filas) else ini + 6
+        fin = min(tope, ini + max(2.0, len(texto) * 0.18))
+        oido = [pares.get((n, i)) for i in range(len(ps))]
+        validos = [o for o in oido if o and ini - 1 <= o[0] < tope + 0.5]
+        if validos:
+            fin = min(tope, max(o[1] for o in validos) + (0 if oido[-1] else 1.0))
+        fin = max(fin, ini + 0.3)
+        # Puntos de partida conocidos; el resto se reparte según el largo de cada palabra
+        anclas = {0: ini}
+        previo = ini
+        for i in range(1, len(ps)):
+            if oido[i] and previo < oido[i][0] < fin:
+                previo = anclas[i] = oido[i][0]
+        anclas[len(ps)] = fin
+        idx = sorted(anclas)
+        palabras = []
+        for a, b in zip(idx, idx[1:]):
+            t, total = anclas[a], sum(len(p) for p in ps[a:b])
+            for p in ps[a:b]:
+                d = (anclas[b] - anclas[a]) * len(p) / total
+                palabras.append((t, t + d, p))
+                t += d
+        lineas.append({"ini": ini, "fin": fin, "palabras": palabras})
+    return lineas
+
+
+def desde_whisper(segmentos):
+    """Arma un LRC editable cuando no hay letra publicada."""
+    filas, actual = [], []
+    for o in segmentos:
+        if actual and (o[0] - actual[-1][1] > 0.8 or len(actual) >= 8):
+            filas.append(actual)
+            actual = []
+        actual.append(o)
+    if actual:
+        filas.append(actual)
+    return "\n".join(f"{marca(f[0][0])} {' '.join(x[2] for x in f)}" for f in filas)
+
+
+def _t(s):
+    cs = max(0, round(s * 100))
+    return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs % 6000 / 100:05.2f}"
+
+
+def ass(lineas):
+    cab = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Canta,Arial,56,&H0000E5FF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,150,1
+Style: Sigue,Arial,36,&H60FFFFFF,&H60FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,3,1,2,60,60,60,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    limpia = lambda p: p.replace("{", "(").replace("}", ")").replace("\\", "/")
+    ev, anterior = [], 0.0
+    for n, l in enumerate(lineas):
+        # La línea aparece hasta 2 s antes para alcanzar a leerla
+        entra = max(anterior, l["ini"] - 2.0)
+        cursor, txt = entra, ""
+        for ini, fin, p in l["palabras"]:
+            pausa = round((ini - cursor) * 100)
+            if pausa > 0:
+                txt += f"{{\\k{pausa}}}"
+            txt += f"{{\\kf{max(1, round((fin - ini) * 100))}}}{limpia(p)} "
+            cursor = fin
+        sale = l["fin"] + 0.2
+        if n + 1 < len(lineas):
+            sig = lineas[n + 1]
+            sale = min(sale, sig["ini"])
+            frase = " ".join(limpia(p[2]) for p in sig["palabras"])
+            ev.append(f"Dialogue: 0,{_t(entra)},{_t(sale)},Sigue,,0,0,0,,{frase}")
+        ev.append(f"Dialogue: 1,{_t(entra)},{_t(sale)},Canta,,0,0,0,,{txt.strip()}")
+        anterior = sale
+    return cab + "\n".join(ev) + "\n"

@@ -1,0 +1,152 @@
+<div align="center">
+
+<img src="docs/icon.png" alt="KaraSonic" width="128" height="128" />
+
+# KaraSonic
+
+**Tu karaoke, hecho en tu PC.**
+Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
+
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.0-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
+[![C#](https://img.shields.io/badge/C%23-Windows%20Forms-2dd4bf?style=for-the-badge)](#cómo-funciona)
+[![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
+[![Licencia](https://img.shields.io/badge/licencia-MIT-64748b?style=for-the-badge)](LICENSE)
+
+**[Descargar](release/KaraSonic.exe)** · **[Funciones](#funciones)** · **[Instalación](#instalación)** · **[Cómo funciona](#cómo-funciona)** · **[Compilar](#compilar)**
+
+<img src="docs/banner.png" alt="KaraSonic" width="720" />
+
+</div>
+
+---
+
+## Tabla de contenidos
+
+- [Funciones](#funciones)
+- [Capturas](#capturas)
+- [Requisitos](#requisitos)
+- [Instalación](#instalación)
+- [Uso](#uso)
+- [Cómo funciona](#cómo-funciona)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Compilar](#compilar)
+- [Preguntas frecuentes](#preguntas-frecuentes)
+- [Aviso legal](#aviso-legal)
+- [Créditos](#créditos)
+
+## Funciones
+
+| | Función | Detalle |
+|---|---|---|
+| 🎤 | **Quita la voz** | Separación con IA (Demucs), usando la tarjeta NVIDIA o el procesador. |
+| 📝 | **Letra sincronizada** | La busca en LRCLIB; si no la encuentra, la transcribe (Whisper). |
+| ✏️ | **Editor de letra** | Corrige el texto y los tiempos antes de crear el video. |
+| 🌈 | **Dos fondos** | El video original oscurecido o colores animados con ondas. |
+| 🎚️ | **Voz guía y ajuste** | Deja la voz a bajo volumen y adelanta o atrasa la letra. |
+| 📊 | **Avance visible** | Paso actual y porcentaje mientras procesa. |
+| 📦 | **Portátil** | Un solo `.exe`; todo lo demás se descarga dentro de su carpeta. |
+
+## Capturas
+
+<div align="center">
+
+<img src="docs/interfaz.png" alt="Interfaz de KaraSonic" width="720" />
+
+<img src="docs/video.png" alt="Video karaoke con fondo animado" width="720" />
+
+<sub>Capturas de ejemplo con letra inventada.</sub>
+
+</div>
+
+## Requisitos
+
+- Windows 10 u 11 de 64 bits, con .NET Framework 4 (ya viene incluido).
+- Varios GB libres e internet.
+- Opcional: tarjeta NVIDIA con su driver. Pensado para una GTX 750 Ti; sin memoria suficiente, usa el procesador.
+
+## Instalación
+
+1. Descarga [`KaraSonic.exe`](release/KaraSonic.exe) y ponlo en su propia carpeta, por ejemplo `C:\KaraSonic`.
+2. Ábrelo. La primera vez descarga Python, FFmpeg, Deno, las librerías y los modelos de IA dentro de `herramientas`.
+3. Cuando diga **Listo**, ya puedes usarlo.
+
+> Como el ejecutable no está firmado, Windows puede mostrar una advertencia: *Más información → Ejecutar de todas formas*.
+
+Para llevarlo a otro PC, copia la carpeta completa. Para desinstalarlo, bórrala.
+
+## Uso
+
+1. Pega el enlace y pulsa **Preparar canción**.
+2. Revisa la letra. Cada línea tiene el formato `[mm:ss.cc] texto`.
+3. Elige el fondo, la voz guía y el ajuste.
+4. Pulsa **Crear video** y luego **Ver video** o **Abrir carpeta**.
+
+Los videos quedan en `herramientas\motor\trabajos`.
+
+## Cómo funciona
+
+```
+Enlace ─► yt-dlp (video) ─► FFmpeg (audio) ─► Demucs (voz / pista)
+      ─► Whisper (tiempos por palabra) + LRCLIB (letra)
+      ─► subtítulos ASS ─► FFmpeg ─► karaoke.mp4
+```
+
+La ventana está hecha en C# (Windows Forms) y se comunica con un motor en Python que corre solo en tu equipo (`127.0.0.1`).
+
+## Estructura del repositorio
+
+```
+.
+├── gui/Karaoke.cs    Interfaz e instalador
+├── app.py            Servidor local
+├── motor.py          Descarga, voz, transcripción y video
+├── letras.py         LRCLIB, sincronización y subtítulos
+├── static/           Interfaz web alternativa
+├── icono.py          Genera el ícono
+├── compilar.sh       Compilación
+├── docs/             Imágenes
+└── release/          Ejecutable
+```
+
+## Compilar
+
+Con [Mono](https://www.mono-project.com/) (`mcs`) y los ensamblados de referencia de .NET Framework 4.8:
+
+```bash
+git clone https://github.com/mono/reference-assemblies refs
+REFS="$PWD/refs/v4.8" sh compilar.sh
+```
+
+El ícono se regenera con `python icono.py` (requiere `cairocffi` y `Pillow`).
+
+## Preguntas frecuentes
+
+**La letra salió con errores.**
+Si dice *transcrita automáticamente*, no había letra publicada. En grabaciones en vivo conviene revisarla.
+
+**Falla la descarga de YouTube.**
+YouTube cambia seguido. Actualiza yt-dlp:
+
+```bat
+herramientas\python\tools\python.exe -m pip install -U "yt-dlp[default]"
+```
+
+**Algo se rompió.**
+Revisa `error.txt` y `herramientas\registro.txt`, y abre un *issue*.
+
+## Aviso legal
+
+KaraSonic es para uso personal. Las condiciones de YouTube no permiten descargar contenido, y las canciones, letras y videos pertenecen a sus titulares. No publiques ni vendas los videos sin autorización. La licencia MIT cubre solo el código de este repositorio.
+
+## Créditos
+
+[Demucs](https://github.com/facebookresearch/demucs) · [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [FFmpeg](https://ffmpeg.org/) · [Deno](https://deno.com/) · [LRCLIB](https://lrclib.net/)
+
+---
+
+<div align="center">
+
+Hecho en Chile 🇨🇱 por **[Kadmiel](https://kadmiel.cl)**
+
+</div>

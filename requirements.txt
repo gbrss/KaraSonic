@@ -1,0 +1,5 @@
+flask
+yt-dlp[default]
+demucs==4.0.1
+soundfile
+faster-whisper

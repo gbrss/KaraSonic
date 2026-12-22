@@ -1,0 +1,6 @@
+herramientas/
+trabajos/
+__pycache__/
+*.exe
+!release/KaraSonic.exe
+error.txt
