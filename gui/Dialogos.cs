@@ -175,7 +175,7 @@ class Telefono : Dialogo
     {
         base.OnPaint(e);
         var g = e.Graphics;
-        TextRenderer.DrawText(g, "1. El celular y este PC deben estar en la misma red.\n2. Abre la app KaraSonic (o escribe la dirección en el navegador).\n3. Escribe la clave.", T.F(9.5f), new Point(14, Alto + 14), T.Texto);
+        TextRenderer.DrawText(g, "1. El celular y este PC deben estar en la misma red.\n2. Abre KaraSonic Remoto (o escribe la dirección en el navegador).\n3. Escribe la clave.", T.F(9.5f), new Point(14, Alto + 14), T.Texto);
         TextRenderer.DrawText(g, "Dirección", T.F(9, FontStyle.Bold), new Point(14, Alto + 80), T.Suave);
         TextRenderer.DrawText(g, direcciones, T.F(13, FontStyle.Bold), new Point(12, Alto + 100), T.Texto);
         TextRenderer.DrawText(g, "Clave", T.F(9, FontStyle.Bold), new Point(14, Alto + 158), T.Suave);
