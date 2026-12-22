@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -28,6 +29,11 @@ import android.widget.Toast;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -113,7 +119,13 @@ public class Principal extends Activity {
                     s.setSoTimeout(1500);
                     byte[] pregunta = "KARASONIC?".getBytes("UTF-8");
                     for (int i = 0; i < 3 && hallada == null; i++) {
-                        s.send(new DatagramPacket(pregunta, pregunta.length, InetAddress.getByName("255.255.255.255"), PUERTO));
+                        for (InetAddress destino : difusiones()) {
+                            try {
+                                s.send(new DatagramPacket(pregunta, pregunta.length, destino, PUERTO));
+                            } catch (java.io.IOException sinRuta) {
+                                // esa red no admite difusión: se sigue con las demás
+                            }
+                        }
                         DatagramPacket r = new DatagramPacket(new byte[64], 64);
                         try {
                             s.receive(r);
@@ -136,6 +148,19 @@ public class Principal extends Activity {
                 });
             }
         }).start();
+    }
+
+    /** Al compartir internet, la difusión general no sale hacia el PC: se pregunta en cada red. */
+    private List<InetAddress> difusiones() throws java.io.IOException {
+        List<InetAddress> destinos = new ArrayList<>();
+        destinos.add(InetAddress.getByName("255.255.255.255"));
+        for (NetworkInterface red : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            if (!red.isUp() || red.isLoopback()) continue;
+            for (InterfaceAddress d : red.getInterfaceAddresses()) {
+                if (d.getBroadcast() != null) destinos.add(d.getBroadcast());
+            }
+        }
+        return destinos;
     }
 
     private void preguntar() {
@@ -178,6 +203,10 @@ public class Principal extends Activity {
             if (!pedido.isForMainFrame()) return;
             Uri u = pedido.getUrl();
             if (u.getQueryParameter("url") != null) enlace = u.getQueryParameter("url"); // no perder lo compartido
+            // la página de error de Android no se lee sobre el fondo oscuro: se muestra una propia
+            v.loadDataWithBaseURL(null, "<body style='background:#05040a;color:#e8e6f5;font:18px sans-serif;padding:24px'>"
+                    + "<h3>No pude conectar con el PC</h3><p>" + TextUtils.htmlEncode(u.getAuthority()) + "</p><p>"
+                    + TextUtils.htmlEncode(String.valueOf(error.getDescription())) + "</p>", "text/html", "UTF-8", null);
             preguntar();
         }
     }
