@@ -54,7 +54,7 @@ def seguir(cmd, cwd, leer=lambda linea: None):
     codigo = p.wait()
     revisar()
     if codigo:
-        raise RuntimeError("".join(cola)[-1500:])
+        raise RuntimeError(f"Código de salida {codigo}\n" + "".join(cola)[-1500:])
 
 
 def sondear(ruta, cwd=None):
@@ -329,7 +329,17 @@ def separar(carpeta, duracion, aviso):
         revisar()
         print(e)
         etapa(aviso, 3, "Quitando la voz (con el procesador)")
-        seguir(base + ["-d", "cpu", "audio.wav"], carpeta, medir("Quitando la voz (con el procesador)"))
+        try:
+            # Segmento corto también aquí: gasta menos memoria en equipos modestos
+            seguir(base + ["-d", "cpu", "--segment", "5", "audio.wav"], carpeta, medir("Quitando la voz (con el procesador)"))
+        except RuntimeError as fallo:
+            revisar()
+            print(fallo)  # el detalle completo queda en registro.txt
+            lineas = [x for x in str(fallo).splitlines() if x.strip()]
+            causa = lineas[-1] if "Error" in lineas[-1] else lineas[0]
+            raise RuntimeError("No se pudo separar la voz: el proceso se cerró antes de terminar. "
+                               "Suele ser por falta de memoria; cierra el navegador y otros programas y reintenta."
+                               f"\n\nDetalle: {causa}") from None
     salida = carpeta / "sep" / "htdemucs" / "audio"
     shutil.move(salida / "no_vocals.wav", carpeta / "pista.wav")
     shutil.move(salida / "vocals.wav", carpeta / "voz.wav")
