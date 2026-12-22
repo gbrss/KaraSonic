@@ -87,10 +87,11 @@ Para llevarlo a otro PC, copia la carpeta completa. Para desinstalarlo, bórrala
 
 ## Uso
 
-1. Pega el enlace y pulsa **Preparar canción**.
-2. Revisa la letra. Cada línea tiene el formato `[mm:ss.cc] texto`.
-3. Elige el fondo, la voz guía y el ajuste.
-4. Pulsa **Crear video** y luego **Ver video** o **Abrir carpeta**.
+1. Copia un enlace de YouTube (se pega solo) o elige un **Archivo…**, y pulsa **Preparar canción**.
+2. Revisa la letra. Cada línea tiene el formato `[mm:ss.cc] texto`. Si va corrida, usa **Sincronizar a mano**.
+3. Elige fondo, voz guía, tono, ajuste y estilo de la letra.
+4. Comprueba con **Vista previa**, pulsa **Crear video** y luego **Ver video** o **Abrir carpeta**.
+5. En **Mis canciones** puedes reabrir o borrar lo que ya preparaste.
 
 Los videos quedan en `herramientas\motor\trabajos`.
 
