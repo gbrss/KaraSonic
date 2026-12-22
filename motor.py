@@ -4,7 +4,6 @@ import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
 import letras
 
@@ -38,6 +37,8 @@ def etapa(aviso, n, nombre, pct=0):
 
 
 def descargar(url, carpeta, aviso):
+    import yt_dlp
+
     def gancho(d):
         total = d.get("total_bytes") or d.get("total_bytes_estimate")
         if d["status"] == "downloading" and total:

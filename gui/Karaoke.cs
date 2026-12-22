@@ -175,6 +175,11 @@ class BotonVentana : Control
 
 class Ventana : Form
 {
+    public const string Version = "1.1";
+    const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
+    public static string Reabrir; // exe que se abre después de actualizar
+    readonly Boton actualizar = new Boton("Buscar actualizaciones");
+    Dictionary<string, object> nueva;
     const int Alto = 34; // alto de la barra de título
     protected override CreateParams CreateParams
     {
@@ -235,6 +240,9 @@ class Ventana : Form
         StartPosition = FormStartPosition.CenterScreen; DoubleBuffered = true; ResizeRedraw = true;
         const AnchorStyles A = AnchorStyles.Top | AnchorStyles.Left, D = AnchorStyles.Top | AnchorStyles.Right;
 
+        actualizar.Principal = false; actualizar.Font = T.F(9, FontStyle.Bold);
+        Poner(this, actualizar, 796, 30 + Alto, 220, 38, D);
+        actualizar.Click += async (s, e) => await Actualizar();
         var arriba = Poner(this, new Tarjeta(), 24, 100 + Alto, 992, 74, A | AnchorStyles.Right);
         Estilo(enlace, 12); enlace.BorderStyle = BorderStyle.None;
         var caja = Poner(arriba, new Panel { BackColor = T.Campo }, 16, 16, 752, 42, A | AnchorStyles.Right);
@@ -289,7 +297,7 @@ class Ventana : Form
     {
         var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
         using (var br = new SolidBrush(T.Titulo)) g.FillRectangle(br, 0, 0, Width, Alto);
-        TextRenderer.DrawText(g, "KaraSonic", T.F(9.5f), new Rectangle(36, 0, 300, Alto), T.Suave, TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(g, "KaraSonic " + Version, T.F(9.5f), new Rectangle(36, 0, 300, Alto), T.Suave, TextFormatFlags.VerticalCenter);
         g.DrawIcon(Icon, new Rectangle(12, 9, 16, 16));
         g.TranslateTransform(0, Alto);
         using (var logo = Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("icono.png")))
@@ -314,7 +322,7 @@ class Ventana : Form
     }
     static void Estilo(TextBox t, float tam) { t.BackColor = T.Campo; t.ForeColor = T.Texto; t.Font = T.F(tam); }
     void Elegir(string f) { fondo = f; fVideo.Elegido = f == "video"; fColores.Elegido = f == "colores"; fVideo.Invalidate(); fColores.Invalidate(); }
-    void Ocupado(bool si) { preparar.Enabled = !si; barra.Mover(si); if (si) crear.Enabled = false; }
+    void Ocupado(bool si) { preparar.Enabled = actualizar.Enabled = !si; barra.Mover(si); if (si) crear.Enabled = false; }
     void Decir(string s) { if (InvokeRequired) BeginInvoke((Action)(() => estado.Text = s)); else estado.Text = s; }
     void Progreso(string texto, int pct)
     {
@@ -337,8 +345,110 @@ class Ventana : Form
             await Task.Run(() => { Extraer(); if (!File.Exists(Path.Combine(H, "instalado.txt"))) Instalar(); });
             await Arrancar();
             Ocupado(false); Decir("Listo. Pega un enlace de YouTube.");
+            var aparte = Revisar(); // sin esperar: no retrasa el uso
         }
         catch (Exception ex) { url0 = null; Ocupado(false); preparar.Text = "Reintentar"; preparar.Invalidate(); Fallo(ex); }
+    }
+
+    static WebClient Web()
+    {
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        var w = new WebClient { Encoding = Encoding.UTF8 };
+        w.Headers[HttpRequestHeader.UserAgent] = "KaraSonic/" + Version;
+        return w;
+    }
+
+    // Devuelve los datos de la versión publicada solo si es más nueva que esta
+    async Task<Dictionary<string, object>> Publicada()
+    {
+        using (var w = Web())
+        {
+            var json = await w.DownloadStringTaskAsync(Fuente + "version.json?t=" + DateTime.Now.Ticks);
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+            return new System.Version((string)d["version"]) > new System.Version(Version) ? d : null;
+        }
+    }
+
+    void Ofrecer()
+    {
+        actualizar.Text = "Actualizar a la " + nueva["version"];
+        actualizar.Principal = true; actualizar.Invalidate();
+    }
+
+    async Task Revisar()
+    {
+        try
+        {
+            File.Delete(Assembly.GetExecutingAssembly().Location + ".anterior");
+        }
+        catch (Exception) { }
+        try { nueva = await Publicada(); if (nueva != null) Ofrecer(); }
+        catch (Exception) { } // sin internet no se molesta al usuario
+    }
+
+    async Task Actualizar()
+    {
+        Ocupado(true);
+        try
+        {
+            Progreso("Buscando actualizaciones…", -1);
+            nueva = await Publicada();
+            if (nueva == null)
+            {
+                await ActualizarDescargador();
+                Ocupado(false); Decir("Ya tienes la última versión (" + Version + "). El descargador de YouTube quedó al día.");
+            }
+            else
+            {
+                Ofrecer();
+                var pregunta = "Hay una versión nueva: " + nueva["version"] + "\n\n" + nueva["notas"] + "\n\n¿Actualizar ahora? La app se vuelve a abrir sola.";
+                if (MessageBox.Show(this, pregunta, "KaraSonic", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                {
+                    await Reemplazar();
+                    return;
+                }
+                Ocupado(false); Decir("Actualización pendiente.");
+            }
+        }
+        catch (Exception ex) { Ocupado(false); Fallo(ex); }
+        crear.Enabled = job != null && letra.TextLength > 0;
+    }
+
+    // YouTube cambia seguido: se renueva yt-dlp y se reinicia el motor
+    async Task ActualizarDescargador()
+    {
+        Progreso("Actualizando el descargador de YouTube…", -1);
+        await Task.Run(() => Pip("-m pip install --upgrade --no-warn-script-location \"yt-dlp[default]\""));
+        Cerrar();
+        if (servidor != null) servidor.WaitForExit(10000);
+        job = null; oir.Enabled = abrir.Enabled = carpeta.Enabled = false; letra.Clear();
+        await Arrancar();
+    }
+
+    async Task Reemplazar()
+    {
+        var actual = Assembly.GetExecutingAssembly().Location;
+        var bajada = actual + ".nueva";
+        using (var w = Web())
+        {
+            w.DownloadProgressChanged += (s, e) => Progreso("Descargando la versión " + nueva["version"], e.ProgressPercentage);
+            await w.DownloadFileTaskAsync(new Uri(Fuente + "KaraSonic.exe?t=" + DateTime.Now.Ticks), bajada);
+        }
+        string huella;
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+        using (var f = File.OpenRead(bajada)) huella = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+        if (huella != (string)nueva["sha256"])
+        {
+            File.Delete(bajada);
+            throw new Exception("La descarga no coincide con la versión publicada. Intenta de nuevo en unos minutos.");
+        }
+        // Windows permite renombrar un .exe abierto, pero no sobrescribirlo
+        File.Delete(actual + ".anterior");
+        File.Move(actual, actual + ".anterior");
+        try { File.Move(bajada, actual); }
+        catch (Exception) { File.Move(actual + ".anterior", actual); throw; }
+        Reabrir = actual;
+        Close();
     }
 
     // El motor viaja dentro del .exe
@@ -598,7 +708,9 @@ class Ventana : Form
             Application.EnableVisualStyles();
             try { Application.Run(new Ventana()); }
             catch (Exception ex) { Anotar(ex); }
+            candado.ReleaseMutex();
         }
+        if (Ventana.Reabrir != null) Process.Start(Ventana.Reabrir);
     }
 
     static void Anotar(object error)

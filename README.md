@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.0-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.1-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![C#](https://img.shields.io/badge/C%23-Windows%20Forms-2dd4bf?style=for-the-badge)](#cómo-funciona)
 [![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
@@ -45,6 +45,7 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 | 🌈 | **Dos fondos** | El video original oscurecido o colores animados con ondas. |
 | 🎚️ | **Voz guía y ajuste** | Deja la voz a bajo volumen y adelanta o atrasa la letra. |
 | 📊 | **Avance visible** | Paso actual y porcentaje mientras procesa. |
+| 🔄 | **Actualizaciones** | Un botón instala la versión nueva de la app y renueva el descargador de YouTube. |
 | 📦 | **Portátil** | Un solo `.exe`; todo lo demás se descarga dentro de su carpeta. |
 
 ## Capturas
@@ -120,17 +121,20 @@ REFS="$PWD/refs/v4.8" sh compilar.sh
 
 El ícono se regenera con `python icono.py` (requiere `cairocffi` y `Pillow`).
 
+## Publicar una versión
+
+1. Sube el número en `Version` (`gui/Karaoke.cs`).
+2. Ejecuta `sh publicar.sh "Qué cambió"` y haz `git push`.
+
+**Buscar actualizaciones** lee `release/version.json` y verifica la descarga con SHA-256.
+
 ## Preguntas frecuentes
 
 **La letra salió con errores.**
 Si dice *transcrita automáticamente*, no había letra publicada. En grabaciones en vivo conviene revisarla.
 
 **Falla la descarga de YouTube.**
-YouTube cambia seguido. Actualiza yt-dlp:
-
-```bat
-herramientas\python\tools\python.exe -m pip install -U "yt-dlp[default]"
-```
+YouTube cambia seguido. Pulsa **Buscar actualizaciones** y vuelve a intentarlo.
 
 **Algo se rompió.**
 Revisa `error.txt` y `herramientas\registro.txt`, y abre un *issue*.
