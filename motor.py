@@ -337,12 +337,14 @@ def filtro_tono(tono):
 
 
 def pista_en_tono(carpeta, tono):
-    if not tono:
-        return "pista.wav"
-    nombre = f"pista_{tono:+d}.wav"
+    """MP3 sin voz, con el nombre de la canción. El WAV se conserva para armar el video sin perder calidad."""
+    titulo = leer_info(carpeta).get("titulo", "Canción")
+    limpio = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", titulo)[:80].strip(" .") or "Canción"
+    nombre = f"{limpio} (pista{f' {tono:+d}' if tono else ''}).mp3"
     if not (carpeta / nombre).exists():
-        seguir(["ffmpeg", "-y", "-v", "error", "-i", "pista.wav", "-af", filtro_tono(tono), "tono.tmp.wav"], carpeta)
-        os.replace(carpeta / "tono.tmp.wav", carpeta / nombre)
+        seguir(["ffmpeg", "-y", "-v", "error", "-i", "pista.wav", "-af", filtro_tono(tono), "-metadata",
+                f"title={titulo} (pista)", "-c:a", "libmp3lame", "-b:a", "320k", "tono.tmp.mp3"], carpeta)
+        os.replace(carpeta / "tono.tmp.mp3", carpeta / nombre)
     return nombre
 
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
-  "sha256": "d83bd6272f04e94e3f79bcc68616f38d4ecce76fd25e77a65ad10937248d27d1",
-  "notas": "Nuevo botón Fuente de la letra: subtítulos del canal, LRCLIB, transcripción, automáticos de YouTube o tu propia letra pegada."
+  "version": "1.6",
+  "sha256": "f818e6e36732955e76d3f859015cc2de1fc80e86fea31ebb19b0a5b4c56ba62c",
+  "notas": "La pista sin voz ahora se guarda en MP3, con el nombre de la canción."
 }

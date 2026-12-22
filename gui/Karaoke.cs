@@ -201,7 +201,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.5";
+    public const string Version = "1.6";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -243,7 +243,7 @@ class Ventana : Form
     readonly TextBox enlace = new TextBox(), letra = new TextBox();
     readonly Boton preparar = new Boton("Preparar canción"), crear = new Boton("Crear video"),
         fVideo = new Boton("Video original"), fColores = new Boton("Colores animados"),
-        oir = new Boton("Escuchar pista"), abrir = new Boton("Ver video"), carpeta = new Boton("Abrir carpeta");
+        oir = new Boton("Pista MP3"), abrir = new Boton("Ver video"), carpeta = new Boton("Abrir carpeta");
     readonly Label estado = new Label(), titulo = new Label(), origen = new Label();
     readonly Boton canciones = new Boton("Mis canciones"), archivoPc = new Boton("Archivo…"), cancelar = new Boton("Cancelar"),
         sincronizar = new Boton("Sincronizar a mano"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
@@ -903,10 +903,10 @@ class Ventana : Form
         Ocupado(true);
         try
         {
-            Progreso(tono == 0 ? "Abriendo la pista…" : "Cambiando el tono…", -1);
+            Progreso("Creando el MP3…", -1);
             var r = await Pedir("/pista/" + job, new { tono = tono });
             Abrir(Path.Combine(motor, "trabajos", job, (string)r["archivo"]));
-            Decir("Listo.");
+            carpeta.Enabled = true; Decir("MP3 listo. Lo encuentras con Abrir carpeta.");
         }
         catch (Exception ex) { Fallo(ex); }
         Ocupado(false);
