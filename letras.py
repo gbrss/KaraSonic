@@ -103,7 +103,9 @@ def desde_whisper(segmentos):
     """Arma un LRC editable cuando no hay letra publicada."""
     filas, actual = [], []
     for o in segmentos:
-        if actual and (o[0] - actual[-1][1] > 0.8 or len(actual) >= 8):
+        # Whisper pone mayúscula o puntuación donde parte una frase: ahí también se corta la línea
+        frase = len(actual) >= 3 and (o[2][:1].isupper() or actual[-1][2].endswith((".", "?", "!", ",")))
+        if actual and (o[0] - actual[-1][1] > 0.8 or len(actual) >= 8 or frase):
             filas.append(actual)
             actual = []
         actual.append(o)

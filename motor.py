@@ -283,7 +283,7 @@ def armar(carpeta, ajustes, aviso):
              f"{filtro_tono(tono)}[a]")
     if fondo == "video" and info.get("hay_video", True):
         video = ("[0:v]scale=1280:720:force_original_aspect_ratio=decrease,"
-                 f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,eq=brightness=-0.25,{ass}[v]")
+                 f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,{ass}[v]")
     else:
         video = ("gradients=s=1280x720:r=30:c0=0x1b0b3a:c1=0x7b1fa2:c2=0x006d77:c3=0x0b132b:n=4:speed=0.015[bg];"
                  "[1:a]showwaves=s=1280x200:mode=cline:colors=0xffffff@0.35:r=30,format=rgba,"

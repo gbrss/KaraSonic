@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.3-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![C#](https://img.shields.io/badge/C%23-Windows%20Forms-2dd4bf?style=for-the-badge)](#cómo-funciona)
 [![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
@@ -43,7 +43,7 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 | 📝 | **Letra sincronizada** | La busca en LRCLIB; si no la encuentra, la transcribe (Whisper). |
 | 🖼️ | **Miniatura** | Al pegar el enlace muestra la miniatura y el título del video. |
 | ✏️ | **Editor de letra** | Corrige el texto y los tiempos antes de crear el video. |
-| 🌈 | **Dos fondos** | El video original oscurecido o colores animados con ondas. |
+| 🌈 | **Dos fondos** | El video original o colores animados con ondas. |
 | 🎚️ | **Voz guía y ajuste** | Deja la voz a bajo volumen y adelanta o atrasa la letra. |
 | 📋 | **Portapapeles** | Si copias un enlace de YouTube, se pega solo. |
 | 📁 | **Archivos propios** | También acepta audio y video de tu PC. |
