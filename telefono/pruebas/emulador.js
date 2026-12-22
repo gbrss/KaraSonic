@@ -1,11 +1,24 @@
-const {chromium} = require("playwright-core"), {execSync} = require("child_process");
+const {execSync} = require("child_process");
 const foto = n => execSync(`adb exec-out screencap -p > r/${n}.png`);
 const dormir = s => new Promise(r => setTimeout(r, s * 1000));
 (async () => {
-  const b = await chromium.connectOverCDP("http://localhost:9222");
-  const p = b.contexts()[0].pages()[0];
-  p.on("pageerror", e => console.log("ERROR DE PÁGINA", e.message));
-  await p.waitForFunction(() => window.atras, null, {timeout: 120000});
+  const paginas = await (await fetch("http://localhost:9222/json")).json();
+  const ws = new WebSocket(paginas.find(x => x.url.startsWith("http://127.0.0.1")).webSocketDebuggerUrl), espera = {};
+  await new Promise(r => ws.onopen = r);
+  let n = 0;
+  ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) espera[d.id](d); else if (d.method === "Runtime.exceptionThrown") console.log("ERROR DE PÁGINA", JSON.stringify(d.params.exceptionDetails).slice(0, 400)); };
+  const cdp = (method, params = {}) => new Promise(r => { espera[++n] = r; ws.send(JSON.stringify({id: n, method, params})); });
+  await cdp("Runtime.enable");
+  const p = {
+    async evaluate(f, x) {
+      const r = (await cdp("Runtime.evaluate", {expression: `(${f})(${JSON.stringify(x === undefined ? null : x)})`, awaitPromise: true, returnByValue: true, userGesture: true})).result;
+      if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    },
+    async waitForFunction(f, x, o) { const t = Date.now(); while (!await p.evaluate(f, x)) { if (Date.now() - t > o.timeout) throw Error("tardó demasiado: " + f); await dormir(1); } },
+    click: q => p.evaluate(q => document.querySelector(q).click(), q),
+  };
+  await p.waitForFunction(() => !!window.atras, null, {timeout: 120000});
   const pedir = (r, d) => p.evaluate(([r, d]) => pedir(r, d).catch(e => ({fallo: e.message})), [r, d]);
   await dormir(3); foto("02-inicio");
   console.log("ajustes", JSON.stringify(await pedir("/ajustes")));

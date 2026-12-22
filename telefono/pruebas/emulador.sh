@@ -10,9 +10,9 @@ adb shell run-as $P mkdir -p files/datos/importar
 adb shell "cat /data/local/tmp/Prueba.mp4 | run-as $P sh -c 'cat > files/datos/importar/Prueba.mp4'"
 sleep 5
 adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r')
-NODE_PATH=r-node/node_modules timeout 2400 node telefono/pruebas/emulador.js 2>&1 | tee r/salida.txt
+timeout 2400 node telefono/pruebas/emulador.js 2>&1 | tee r/salida.txt
 adb exec-out screencap -p > r/99-final.png
 adb shell run-as $P cat files/registro.txt > r/registro.txt
 adb shell dumpsys notification --noredact | grep -A12 $P | head -60 > r/notificaciones.txt
-adb logcat -d | grep -iE "karasonic|AndroidRuntime|avc.*denied|lowmemory|python|ffmpeg" | tail -300 > r/logcat.txt
+adb logcat -d | grep -v AppsFilter | grep -iE "karasonic|AndroidRuntime|lowmemorykiller|avc.*denied.*untrusted_app" | tail -300 > r/logcat.txt
 true
