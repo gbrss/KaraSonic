@@ -173,9 +173,32 @@ class BotonVentana : Control
     }
 }
 
+// Miniatura del video, centrada y sin deformar
+class Miniatura : Control
+{
+    Image imagen;
+    public Miniatura() { DoubleBuffered = true; ResizeRedraw = true; Visible = false; }
+    public Image Imagen { get { return imagen; } set { if (imagen != null) imagen.Dispose(); imagen = value; Invalidate(); } }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.Clear(T.Panel);
+        if (imagen == null) return;
+        double k = Math.Min((double)Width / imagen.Width, (double)Height / imagen.Height);
+        int w = (int)(imagen.Width * k), h = (int)(imagen.Height * k);
+        var r = new Rectangle((Width - w) / 2, (Height - h) / 2, w, h);
+        using (var p = T.Redondo(r, Math.Min(14, h / 6)))
+        {
+            g.SetClip(p); g.DrawImage(imagen, r); g.ResetClip();
+        }
+    }
+}
+
 class Ventana : Form
 {
-    public const string Version = "1.1";
+    readonly Miniatura miniatura = new Miniatura();
+    string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
+    public const string Version = "1.2";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -258,6 +281,9 @@ class Ventana : Form
         Poner(izq, new Desplazador(letra), 630, 74, 14, 352, D | AnchorStyles.Bottom);
         titulo.Anchor = origen.Anchor = A | AnchorStyles.Right; titulo.AutoEllipsis = origen.AutoEllipsis = true;
 
+        Poner(izq, miniatura, 18, 74, 626, 352, A | AnchorStyles.Right | AnchorStyles.Bottom);
+        miniatura.BringToFront();
+        enlace.TextChanged += async (s, e) => await Previsualizar();
         var der = Poner(this, new Tarjeta(), 700, 190 + Alto, 316, 444, D | AnchorStyles.Bottom);
         Etiqueta(der, new Label(), "Fondo del video", 18, 10, 280, 22, T.F(10, FontStyle.Bold), T.Texto);
         fVideo.Principal = fColores.Principal = oir.Principal = abrir.Principal = carpeta.Principal = false;
@@ -345,7 +371,7 @@ class Ventana : Form
             await Task.Run(() => { Extraer(); if (!File.Exists(Path.Combine(H, "instalado.txt"))) Instalar(); });
             await Arrancar();
             Ocupado(false); Decir("Listo. Pega un enlace de YouTube.");
-            var aparte = Revisar(); // sin esperar: no retrasa el uso
+            Revisar(); // sin esperar: no retrasa el uso
         }
         catch (Exception ex) { url0 = null; Ocupado(false); preparar.Text = "Reintentar"; preparar.Invalidate(); Fallo(ex); }
     }
@@ -375,7 +401,7 @@ class Ventana : Form
         actualizar.Principal = true; actualizar.Invalidate();
     }
 
-    async Task Revisar()
+    async void Revisar()
     {
         try
         {
@@ -422,6 +448,7 @@ class Ventana : Form
         Cerrar();
         if (servidor != null) servidor.WaitForExit(10000);
         job = null; oir.Enabled = abrir.Enabled = carpeta.Enabled = false; letra.Clear();
+        preparado = null; Acomodar();
         await Arrancar();
     }
 
@@ -650,17 +677,81 @@ class Ventana : Form
         }
     }
 
+    static string IdDe(string url)
+    {
+        var m = Regex.Match(url, @"^https?://(?:www\.|m\.|music\.)?(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/|embed/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
+    // Grande mientras no hay letra; pequeña junto al título cuando ya está preparada
+    void Acomodar()
+    {
+        var izq = miniatura.Parent;
+        bool chica = video != null && video == preparado;
+        miniatura.Visible = miniatura.Imagen != null;
+        if (chica) { miniatura.Anchor = AnchorStyles.Top | AnchorStyles.Left; miniatura.SetBounds(18, 12, 96, 54); }
+        else
+        {
+            miniatura.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            miniatura.SetBounds(18, 74, izq.Width - 34, izq.Height - 92);
+        }
+        int x = chica && miniatura.Visible ? 126 : 18;
+        titulo.SetBounds(x, titulo.Top, izq.Width - x - 18, titulo.Height);
+        origen.SetBounds(x, origen.Top, izq.Width - x - 18, origen.Height);
+    }
+
+    async Task Previsualizar()
+    {
+        var id = IdDe(enlace.Text.Trim());
+        if (id == video) return;
+        video = id; miniatura.Imagen = null;
+        titulo.Text = preparado != null ? tituloListo : "Tu canción aparecerá aquí";
+        origen.Text = preparado != null ? origenListo : "Pega un enlace de YouTube para comenzar.";
+        Acomodar();
+        if (id == null) return;
+        foreach (var tam in new[] { "maxresdefault", "mqdefault" }) // no todos los videos tienen la grande
+        {
+            try
+            {
+                byte[] datos;
+                using (var w = Web()) datos = await w.DownloadDataTaskAsync("https://i.ytimg.com/vi/" + id + "/" + tam + ".jpg");
+                if (video != id) return; // ya se pegó otro enlace
+                using (var m = new MemoryStream(datos))
+                using (var img = Image.FromStream(m)) miniatura.Imagen = new Bitmap(img);
+                break;
+            }
+            catch (Exception) { } // sin miniatura la app funciona igual
+        }
+        if (video != id) return;
+        Acomodar();
+        if (id == preparado) return;
+        try
+        {
+            using (var w = Web())
+            {
+                var json = await w.DownloadStringTaskAsync("https://www.youtube.com/oembed?format=json&url=https://youtu.be/" + id);
+                if (video != id || id == preparado) return;
+                titulo.Text = (string)new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json)["title"];
+                origen.Text = "Pulsa Preparar canción.";
+            }
+        }
+        catch (Exception) { }
+    }
+
     async Task Preparar()
     {
         Ocupado(true); oir.Enabled = abrir.Enabled = carpeta.Enabled = false; letra.Clear();
+        preparado = null; Acomodar();
         try
         {
+            var pedido = IdDe(enlace.Text.Trim());
             var r = await Pedir("/preparar", new { url = enlace.Text.Trim() });
             var id = (string)r["job"];
             var e = await Esperar(id);
             job = id;
             titulo.Text = (string)e["titulo"]; origen.Text = e["origen"] + ". Puedes editarla.";
             letra.Text = ((string)e["letra"]).Replace("\n", "\r\n");
+            preparado = pedido; tituloListo = titulo.Text; origenListo = origen.Text; Acomodar();
             oir.Enabled = carpeta.Enabled = true;
             Decir("Revisa la letra y pulsa Crear video.");
         }

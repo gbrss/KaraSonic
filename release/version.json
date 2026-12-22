@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
-  "sha256": "2151dd6f1e29460d320f23a913c0f4d7ff19d04ebf60b023c7f99960be32b74d",
-  "notas": "Corrige el error al preparar canciones y agrega actualizaciones dentro de la app."
+  "version": "1.2",
+  "sha256": "0f9016cc3a83ac75f23ef9b486bc478c5eafd9bb49dd1a2da948bd5d38e8430b",
+  "notas": "Muestra la miniatura y el título del video al pegar el enlace."
 }
