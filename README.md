@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.8-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.9-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![C#](https://img.shields.io/badge/C%23-Windows%20Forms-2dd4bf?style=for-the-badge)](#cómo-funciona)
 [![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
@@ -84,7 +84,7 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 ## Instalación
 
 1. Descarga [`KaraSonic.exe`](release/KaraSonic.exe) y ponlo en su propia carpeta, por ejemplo `C:\KaraSonic`.
-2. Ábrelo. La primera vez descarga Python, FFmpeg, Deno, las librerías y los modelos de IA dentro de `herramientas`.
+2. Ábrelo. La primera vez descarga Python, FFmpeg, Deno, las librerías y los modelos de IA dentro de `KaraSonic`.
 3. Cuando diga **Listo**, ya puedes usarlo.
 
 > Como el ejecutable no está firmado, Windows puede mostrar una advertencia: *Más información → Ejecutar de todas formas*.
@@ -99,7 +99,7 @@ Para llevarlo a otro PC, copia la carpeta completa. Para desinstalarlo, bórrala
 4. Comprueba con **Vista previa**, pulsa **Crear video** y luego **Ver video** o **Abrir carpeta**.
 5. En **Mis canciones** puedes reabrir o borrar lo que ya preparaste.
 
-Los videos quedan en `herramientas\motor\trabajos`.
+Los videos quedan en `KaraSonic\motor\trabajos`.
 
 ## Cómo funciona
 
@@ -154,7 +154,7 @@ Si dice *transcrita automáticamente*, no había letra publicada. En grabaciones
 YouTube cambia seguido. Pulsa **Buscar actualizaciones** y vuelve a intentarlo.
 
 **Algo se rompió.**
-Revisa `error.txt` y `herramientas\registro.txt`, y abre un *issue*.
+Revisa `error.txt` y `KaraSonic\registro.txt`, y abre un *issue*.
 
 ## Aviso legal
 

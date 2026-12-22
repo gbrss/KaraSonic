@@ -1,5 +1,5 @@
 {
-  "version": "1.8",
-  "sha256": "31bb2b5b4f5e4164907077af40323d231a255c27349c3afed39050deb5fb0dc3",
-  "notas": "Varias canciones y listas de YouTube en cola, cuenta regresiva, deshacer y exportar o importar .lrc"
+  "version": "1.9",
+  "sha256": "a4c969bc3b88fee6444d7565f1dfcd553e0a4b3c5c6270d6d873d2d43f32113f",
+  "notas": "Datos de editor en el .exe y la carpeta herramientas pasa a llamarse KaraSonic"
 }

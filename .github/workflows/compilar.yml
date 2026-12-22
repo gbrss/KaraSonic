@@ -1,0 +1,32 @@
+# Compila KaraSonic.exe desde el código en un equipo limpio de GitHub
+name: Compilar
+
+on:
+  push:
+    paths: ['gui/**', '*.py', 'static/**', 'requirements.txt', 'icono.*', '.github/workflows/compilar.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $csc = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find 'MSBuild\**\Bin\Roslyn\csc.exe' | Select-Object -First 1
+          $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          $dlls = 'mscorlib','System','System.Core','System.Windows.Forms','System.Drawing','System.Web.Extensions','System.IO.Compression','System.IO.Compression.FileSystem'
+          $recursos = @{ 'icono.png'='icono.png'; 'app.py'='app.py'; 'motor.py'='motor.py'; 'letras.py'='letras.py'; 'requirements.txt'='requirements.txt'; 'static/index.html'='index.html' }
+          $opciones = @('-nologo', '-noconfig', '-nostdlib+', '-target:winexe', '-optimize+', '-win32icon:icono.ico', '-out:KaraSonic.exe')
+          $opciones += $dlls | ForEach-Object { "-r:$fw\$_.dll" }
+          $opciones += $recursos.GetEnumerator() | ForEach-Object { "-resource:$($_.Key),$($_.Value)" }
+          & $csc @opciones gui/Karaoke.cs gui/Dialogos.cs gui/Datos.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KaraSonic
+          path: KaraSonic.exe

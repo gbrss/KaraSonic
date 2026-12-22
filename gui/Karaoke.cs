@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.8";
+    public const string Version = "1.9";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -264,9 +264,30 @@ class Ventana : Form
     bool detenerCola;
     string prefijo = "";
 
+    // Desde la 1.9 la carpeta se llama KaraSonic; la de versiones anteriores se renombra sin volver a descargar nada
+    static string CarpetaDatos(string junto)
+    {
+        var nueva_ = Path.Combine(junto, "KaraSonic");
+        var vieja = Path.Combine(junto, "herramientas");
+        bool nuestra = File.Exists(Path.Combine(vieja, "instalado.txt")) || Directory.Exists(Path.Combine(vieja, "motor"));
+        if (!nuestra || File.Exists(Path.Combine(nueva_, "instalado.txt")) || Directory.Exists(Path.Combine(nueva_, "motor"))) return nueva_;
+        // justo después de actualizar, el motor anterior puede tardar unos segundos en soltar la carpeta
+        for (int i = 0; i < 20; i++)
+        {
+            try
+            {
+                if (Directory.Exists(nueva_)) Directory.Delete(nueva_); // solo si está vacía
+                Directory.Move(vieja, nueva_);
+                return nueva_;
+            }
+            catch (Exception) { System.Threading.Thread.Sleep(500); }
+        }
+        return vieja; // se sigue usando la anterior y se reintenta la próxima vez
+    }
+
     public Ventana()
     {
-        H = Path.Combine(baseDir, "herramientas"); motor = Path.Combine(H, "motor");
+        H = CarpetaDatos(baseDir); motor = Path.Combine(H, "motor");
         py = Path.Combine(H, "python", "tools", "python.exe");
         Text = "KaraSonic"; Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); BackColor = T.Fondo; ForeColor = T.Texto; Font = T.F(10);
         FormBorderStyle = FormBorderStyle.None;
@@ -731,7 +752,7 @@ class Ventana : Form
             catch (WebException) { }
             await Task.Delay(500);
         }
-        throw new Exception("El motor no respondió. Revisa herramientas\\registro.txt");
+        throw new Exception("El motor no respondió. Revisa " + Path.GetFileName(H) + "\\registro.txt");
     }
 
     async Task<Dictionary<string, object>> Pedir(string ruta, object datos)
