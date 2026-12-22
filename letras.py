@@ -159,6 +159,53 @@ def sincronizar_texto(texto, oidas, duracion):
     return "\n".join(f"{marca(anclas[n])} {l}" for n, l in enumerate(lineas))
 
 
+def completar(lrc, oidas, duracion):
+    """Pone tiempo a las líneas escritas sin él, usando la voz y las líneas vecinas."""
+    filas = []  # [tiempo o None, texto]
+    for l in (lrc or "").splitlines():
+        m = LINEA.match(l)
+        if m:
+            filas.append([int(m[1]) * 60 + float(m[2]), m[3].strip()])
+        elif l.strip():
+            filas.append([None, " ".join(l.split())])
+    n = 0
+    while n < len(filas):
+        if filas[n][0] is not None:
+            n += 1
+            continue
+        fin = n
+        while fin < len(filas) and filas[fin][0] is None:
+            fin += 1
+        previa = filas[n - 1] if n else None
+        desde = previa[0] if previa else 0.0
+        hasta = filas[fin][0] if fin < len(filas) else max(duracion, desde + 1)
+        hasta = max(hasta, desde)
+        nuevas = filas[n:fin]
+        # Si la voz se reconoce en ese tramo, manda lo que se oye
+        tramo = [o for o in oidas if desde + 0.5 <= o[0] < hasta]
+        pares = emparejar([(0, t) for _, t in nuevas], tramo)
+        pesos = [len(t) + 5 for _, t in nuevas]
+        antes = len(previa[1]) + 5 if previa and previa[1] else 0
+        if previa is None:  # al comienzo: justo antes de la primera línea conocida
+            t = max(0.0, hasta - sum(pesos) * 0.12)
+            paso = (hasta - t) / sum(pesos)
+        else:
+            paso = min(0.25, (hasta - desde) / (antes + sum(pesos)))
+            t = desde + antes * paso
+        ultimo = desde
+        for k, fila in enumerate(nuevas):
+            hallados = sorted(i for linea, i in pares if linea == k)
+            if len(hallados) >= min(2, len(fila[1].split())):
+                oido = pares[(k, hallados[0])][0] - 0.35 * hallados[0]
+                if ultimo < oido < hasta:
+                    t = oido
+            t = min(max(t, ultimo + 0.01 if previa or k else 0.0), max(desde, hasta - 0.01))
+            fila[0] = ultimo = t
+            t += pesos[k] * paso
+        n = fin
+    return "\n".join(f"{marca(t)} {x}".rstrip() for t, x in filas)
+
+
 def desde_whisper(segmentos):
     """Arma un LRC editable cuando no hay letra publicada."""
     filas, actual = [], []

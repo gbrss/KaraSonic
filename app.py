@@ -134,6 +134,14 @@ def fuente(job):
     return jsonify(info)
 
 
+@app.post("/completar/<job>")
+def completar(job):
+    try:
+        return jsonify(letra=motor.completar(carpeta_de(job), request.get_json()["letra"]))
+    except RuntimeError as e:
+        return jsonify(error=str(e)), 400
+
+
 @app.post("/borrar/<job>")
 def borrar(job):
     carpeta = guardada(job)

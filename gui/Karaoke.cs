@@ -201,7 +201,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.6";
+    public const string Version = "1.7";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -246,7 +246,7 @@ class Ventana : Form
         oir = new Boton("Pista MP3"), abrir = new Boton("Ver video"), carpeta = new Boton("Abrir carpeta");
     readonly Label estado = new Label(), titulo = new Label(), origen = new Label();
     readonly Boton canciones = new Boton("Mis canciones"), archivoPc = new Boton("Archivo…"), cancelar = new Boton("Cancelar"),
-        sincronizar = new Boton("Sincronizar a mano"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
+        sincronizar = new Boton("Sincronizar"), anadir = new Boton("+ Línea"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
         color = new Boton(""), fuenteLetra = new Boton("Fuente de la letra"), tamano = new Boton(""), posicion = new Boton("");
     readonly Label tonoTexto = new Label();
     static readonly string[] Colores = { "amarillo", "calipso", "violeta", "rosa", "verde" }, Tamanos = { "pequeña", "mediana", "grande" }, Posiciones = { "abajo", "centro", "arriba" };
@@ -322,8 +322,9 @@ class Ventana : Form
         Poner(der, ajuste, 108, 111, 190, 26, A);
         foreach (var b in new[] { color, tamano, posicion }) { b.Principal = false; b.Font = T.F(8.5f, FontStyle.Bold); }
         Poner(der, color, 18, 144, 90, 30, A); Poner(der, tamano, 112, 144, 100, 30, A); Poner(der, posicion, 216, 144, 82, 30, A);
+        anadir.Principal = false; anadir.Font = T.F(9, FontStyle.Bold);
         sincronizar.Principal = false; sincronizar.Font = oir.Font = vista.Font = T.F(9, FontStyle.Bold); vista.Principal = false;
-        Poner(der, sincronizar, 18, 180, 148, 32, A); Poner(der, oir, 172, 180, 126, 32, A);
+        Poner(der, sincronizar, 18, 180, 104, 32, A); Poner(der, anadir, 126, 180, 76, 32, A); Poner(der, oir, 206, 180, 92, 32, A);
         Poner(der, vista, 18, 218, 280, 32, A);
         Poner(der, crear, 18, 256, 280, 44, A);
         Poner(der, abrir, 18, 308, 134, 34, A); Poner(der, carpeta, 160, 308, 138, 34, A);
@@ -346,7 +347,8 @@ class Ventana : Form
         color.Click += (s, e) => { iColor = (iColor + 1) % Colores.Length; Rotular(); };
         tamano.Click += (s, e) => { iTam = (iTam + 1) % Tamanos.Length; Rotular(); };
         posicion.Click += (s, e) => { iPos = (iPos + 1) % Posiciones.Length; Rotular(); };
-        sincronizar.Click += (s, e) => AMano();
+        sincronizar.Click += async (s, e) => await AMano();
+        anadir.Click += async (s, e) => await Anadir();
         vista.Click += async (s, e) => await Crear(true);
         archivoPc.Click += async (s, e) =>
         {
@@ -408,7 +410,7 @@ class Ventana : Form
     }
     void Habilitar()
     {
-        crear.Enabled = vista.Enabled = sincronizar.Enabled = !ocupado && job != null && letra.TextLength > 0;
+        crear.Enabled = vista.Enabled = sincronizar.Enabled = anadir.Enabled = !ocupado && job != null && letra.TextLength > 0;
         fuenteLetra.Enabled = !ocupado && job != null;
         fuenteLetra.Visible = job != null;
         oir.Enabled = !ocupado && job != null;
@@ -881,6 +883,7 @@ class Ventana : Form
 
     async Task Crear(bool muestra)
     {
+        if (!await Completar()) return;
         var desde = LineaActual();
         Ocupado(true); abrir.Enabled = false;
         try
@@ -914,6 +917,7 @@ class Ventana : Form
 
     async Task CambiarFuente()
     {
+        if (!await Completar()) return;
         string elegida, texto;
         using (var d = new FuenteLetra(letraFuente))
         {
@@ -935,8 +939,44 @@ class Ventana : Form
         Ocupado(false);
     }
 
-    void AMano()
+    // Calcula el tiempo de las frases escritas sin él, para que se vea dónde quedaron
+    async Task<bool> Completar()
     {
+        var sueltas = false;
+        foreach (var l in letra.Lines)
+            if (l.Trim() != "" && !Regex.IsMatch(l, @"^\s*\[\d+:\d+(\.\d+)?\]")) sueltas = true;
+        if (!sueltas) return true;
+        try
+        {
+            var r = await Pedir("/completar/" + job, new { letra = letra.Text });
+            letra.Text = ((string)r["letra"]).Replace("\r", "").Replace("\n", "\r\n");
+            Decir("Se calculó el tiempo de las frases nuevas.");
+            return true;
+        }
+        catch (Exception ex) { Fallo(ex); return false; }
+    }
+
+    async Task Anadir()
+    {
+        if (!await Completar()) return;
+        try
+        {
+            var desde = LineaActual();
+            using (var r = new Reproductor(Path.Combine(motor, "trabajos", job, "audio.wav")))
+            using (var d = new AnadirLinea(letra.Text, Math.Max(0, (desde ?? 0) - 1), r))
+            {
+                d.ShowDialog(this);
+                if (d.Agregadas == 0) return;
+                letra.Text = d.Letra;
+                Decir("Frases añadidas: " + d.Agregadas + ". Revísalas con Vista previa.");
+            }
+        }
+        catch (Exception ex) { Fallo(ex); }
+    }
+
+    async Task AMano()
+    {
+        if (!await Completar()) return;
         try
         {
             using (var r = new Reproductor(Path.Combine(motor, "trabajos", job, "audio.wav")))

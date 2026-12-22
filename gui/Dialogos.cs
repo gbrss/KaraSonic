@@ -162,7 +162,90 @@ class Reproductor : IDisposable
         get { var r = new StringBuilder(32); Orden("status karasonic position", r); double ms; return double.TryParse(r.ToString(), out ms) ? ms / 1000 : 0; }
     }
     public void Tocar(double desde) { Orden("play karasonic from " + (int)(Math.Max(0, desde) * 1000)); }
+    public void Pausar() { Orden("pause karasonic"); }
     public void Dispose() { if (abierto) Orden("close karasonic"); abierto = false; }
+}
+
+// Escucha la canción y agrega, donde suena, una frase que falta
+class AnadirLinea : Dialogo
+{
+    readonly Reproductor audio;
+    readonly Timer reloj = new Timer { Interval = 100 };
+    readonly TextBox caja = new TextBox { BorderStyle = BorderStyle.None, BackColor = T.Campo, ForeColor = T.Texto, Font = T.F(13), Enabled = false, MaxLength = 200 };
+    readonly Boton marcar, seguir;
+    readonly double inicio;
+    double marcada = -1;
+    bool sonando = true;
+    public string Letra;
+    public int Agregadas;
+    public AnadirLinea(string lrc, double desde, Reproductor reproductor) : base("Añadir una frase", 640, 330)
+    {
+        audio = reproductor; Letra = lrc; inicio = desde;
+        Agregar("« 5 s", 16, 214, 90, false).Click += (s, e) => Saltar(-5);
+        seguir = Agregar("Pausa", 114, 214, 120, false);
+        seguir.Click += (s, e) => { if (sonando) Pausar(); else Sonar(audio.Posicion); };
+        Agregar("5 s »", 242, 214, 90, false).Click += (s, e) => Saltar(5);
+        marcar = Agregar("Empieza aquí (espacio)", 372, 214, 252, true);
+        marcar.Click += (s, e) => Marcar();
+        caja.SetBounds(28, Alto + 171, 584, 26); Controls.Add(caja);
+        Agregar("Listo", 454, 272, 170, false).Click += (s, e) => Close();
+        reloj.Tick += (s, e) => Invalidate();
+        Shown += (s, e) => { Sonar(inicio); reloj.Start(); };
+        FormClosed += (s, e) => { reloj.Dispose(); audio.Dispose(); };
+    }
+    void Sonar(double t) { audio.Tocar(t); sonando = true; seguir.Text = "Pausa"; seguir.Invalidate(); }
+    void Pausar() { audio.Pausar(); sonando = false; seguir.Text = "Seguir"; seguir.Invalidate(); }
+    void Saltar(double s) { double t = Math.Max(0, audio.Posicion + s); Sonar(t); if (!sonando) Pausar(); }
+    void Marcar()
+    {
+        marcada = Math.Max(0, audio.Posicion - 0.3); // descuenta lo que se tarda en reaccionar
+        Pausar(); caja.Enabled = true; caja.Focus(); Invalidate();
+    }
+    static double Tiempo(Match m) { return int.Parse(m.Groups[1].Value) * 60 + double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); }
+    static readonly Regex Linea = new Regex(@"^\s*\[(\d+):(\d+(?:\.\d+)?)\][ \t]*(.*)$");
+    void Insertar()
+    {
+        var texto = caja.Text.Trim();
+        if (texto == "" || marcada < 0) return;
+        var filas = new List<string>(Letra.Replace("\r", "").Split(new[] { '\n' }));
+        int i = filas.FindIndex(f => { var m = Linea.Match(f); return m.Success && Tiempo(m) > marcada; });
+        int cs = (int)Math.Round(marcada * 100);
+        filas.Insert(i < 0 ? filas.Count : i, string.Format(CultureInfo.InvariantCulture, "[{0:00}:{1:00.00}] {2}", cs / 6000, cs % 6000 / 100.0, texto));
+        Letra = string.Join("\r\n", filas.ToArray()); Agregadas++;
+        caja.Clear(); caja.Enabled = false; var t = marcada; marcada = -1; Sonar(t);
+    }
+    protected override bool ProcessCmdKey(ref Message m, Keys k)
+    {
+        if (caja.Enabled)
+        {
+            if (k == Keys.Enter) { Insertar(); return true; }
+            if (k == Keys.Escape) { caja.Clear(); caja.Enabled = false; marcada = -1; Sonar(audio.Posicion); Invalidate(); return true; }
+            return false; // el espacio y las demás teclas escriben
+        }
+        if (k == Keys.Space) { Marcar(); return true; }
+        return base.ProcessCmdKey(ref m, k);
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        var g = e.Graphics;
+        const TextFormatFlags f = TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+        double p = audio.Posicion;
+        string antes = "", despues = "";
+        foreach (var fila in Letra.Split(new[] { '\n' }))
+        {
+            var m = Linea.Match(fila.TrimEnd('\r'));
+            if (!m.Success || m.Groups[3].Value == "") continue;
+            if (Tiempo(m) <= p) antes = m.Groups[3].Value; else { despues = m.Groups[3].Value; break; }
+        }
+        TextRenderer.DrawText(g, "Cuando empiece la frase que falta, pulsa espacio, escríbela y pulsa Enter.", T.F(9.5f), new Rectangle(16, Alto + 12, 608, 22), T.Suave, f);
+        TextRenderer.DrawText(g, string.Format("{0}:{1:00}", (int)p / 60, (int)p % 60), T.F(11, FontStyle.Bold), new Rectangle(16, Alto + 38, 608, 24), T.Texto, f);
+        TextRenderer.DrawText(g, antes, T.F(13, FontStyle.Bold), new Rectangle(16, Alto + 68, 608, 46), T.Texto, f);
+        TextRenderer.DrawText(g, despues, T.F(10.5f), new Rectangle(16, Alto + 116, 608, 30), T.Suave, f);
+        using (var path = T.Redondo(new Rectangle(16, Alto + 162, 608, 42), 10))
+        using (var b = new SolidBrush(T.Campo)) g.FillPath(b, path);
+        if (!caja.Enabled) TextRenderer.DrawText(g, Agregadas == 0 ? "" : "Frases añadidas: " + Agregadas, T.F(9.5f), new Point(16, Alto + 282), T.Suave);
+    }
 }
 
 // Marca el inicio de cada línea con la barra espaciadora mientras suena la canción

@@ -168,6 +168,11 @@ def de_lrclib(titulo, duracion, oidas):
     return "\n".join(f"{letras.marca(t + d)} {x}" for t, x in filas)
 
 
+def completar(carpeta, lrc):
+    oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
+    return letras.completar(lrc, oidas, float(sondear("pista.wav", carpeta)["format"]["duration"]))
+
+
 def buscar_fuente(carpeta, info, fuente):
     """Obtiene una fuente que no se guardó al preparar la canción."""
     oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
@@ -359,6 +364,7 @@ def armar(carpeta, ajustes, aviso):
     tono = max(-6, min(6, int(ajustes.get("tono", 0))))
     estilo = {k: ajustes.get(k, v) for k, v in (("color", "amarillo"), ("tam", "mediana"), ("pos", "abajo"))}
     vista = bool(ajustes.get("vista"))
+    lrc = completar(carpeta, lrc)
 
     fuentes = leer_info(carpeta).get("fuentes", {})
     fuentes[leer_info(carpeta).get("letra_fuente", "propia")] = lrc

@@ -1,5 +1,5 @@
 {
-  "version": "1.6",
-  "sha256": "f818e6e36732955e76d3f859015cc2de1fc80e86fea31ebb19b0a5b4c56ba62c",
-  "notas": "La pista sin voz ahora se guarda en MP3, con el nombre de la canción."
+  "version": "1.7",
+  "sha256": "fff5a66599c93422fc83cc88169c72bf14fdc8aea6151d5552c084f6fc1fe5f3",
+  "notas": "Añade frases que faltan: escríbelas sin tiempo o márcalas mientras suena con + Línea."
 }
