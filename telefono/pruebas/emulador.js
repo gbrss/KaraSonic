@@ -23,11 +23,11 @@ const dormir = s => new Promise(r => setTimeout(r, s * 1000));
   await dormir(3); foto("02-inicio");
   console.log("ajustes", JSON.stringify(await pedir("/ajustes")));
   // YouTube de verdad
-  for (const url of ["https://www.youtube.com/playlist?list=PLzH6n4zXuckpfMu_4Ff8E7Z1behQks5ba", "https://youtu.be/BaW_jenozKc"]) {
+  for (const url of ["https://www.youtube.com/playlist?list=PLzH6n4zXuckpfMu_4Ff8E7Z1behQks5ba", "https://youtu.be/jNQXAc9IVRw"]) {
     const t = Date.now(), r = await pedir("/lista", {url});
     console.log("lista", url, (Date.now() - t) / 1000 + " s", JSON.stringify(r).slice(0, 500));
   }
-  await p.evaluate(() => { encolar([{url: "https://youtu.be/BaW_jenozKc", titulo: "Video de YouTube"}]); });
+  await p.evaluate(() => { encolar([{url: "https://youtu.be/jNQXAc9IVRw", titulo: "Video de YouTube"}]); });
   await dormir(3); foto("03-youtube");
   await p.evaluate(() => alElegir("Prueba.mp4"));
   await dormir(40); foto("04-cola"); console.log("cola", JSON.stringify(await pedir("/cola")));
@@ -59,6 +59,6 @@ const dormir = s => new Promise(r => setTimeout(r, s * 1000));
   console.log("galería", execSync("adb shell ls -l /sdcard/Movies/KaraSonic; adb shell content query --uri content://media/external/video/media --projection _display_name:is_pending").toString());
   await p.evaluate(() => $("compartir").click()); await dormir(4); foto("10-compartir"); execSync("adb shell input keyevent BACK"); await dormir(2);
   console.log("mp3", JSON.stringify(await pedir("/pista/" + canciones.at(-1).job, {tono: 0})));
-  execSync(`adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://youtu.be/BaW_jenozKc" cl.kadmiel.karasonic.app/.Principal`); await dormir(6); foto("11-compartido");
+  execSync(`adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://youtu.be/jNQXAc9IVRw" cl.kadmiel.karasonic.app/.Principal`); await dormir(6); foto("11-compartido");
   process.exit();
 })().catch(e => { console.log("FALLÓ", e); foto("90-fallo"); process.exit(1); });

@@ -72,7 +72,11 @@ public class Motor extends Service {
 
     @Override
     public int onStartCommand(Intent i, int marcas, int id) {
-        startForeground(1, aviso("KaraSonic", "Preparando…", 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        try {
+            startForeground(1, aviso("KaraSonic", "Preparando…", 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        } catch (IllegalStateException noPermitido) {
+            // puede pasar si Android lo reinició con la app cerrada: se avanza lo que se pueda
+        }
         if (!trabajando) {
             trabajando = true;
             new Thread(new Runnable() {
@@ -81,7 +85,7 @@ public class Motor extends Service {
                 }
             }, "avance").start();
         }
-        return START_NOT_STICKY;
+        return START_STICKY; // si Android cierra la app a mitad de una canción, la vuelve a abrir y sigue
     }
 
     @Override

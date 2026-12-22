@@ -265,13 +265,13 @@ def error_claro(e):
         return "Ese video tiene restricción de edad y no se puede descargar."
     if "Private video" in e:
         return "Ese video es privado."
-    if "Video unavailable" in e or "not available" in e and "format" not in e:
+    if "ideo unavailable" in e or "ideo is unavailable" in e or "not available" in e and "format" not in e:
         return "Ese video no está disponible (puede estar bloqueado en tu país)."
     if any(x in e for x in ("Failed to resolve", "getaddrinfo", "No address associated", "timed out", "Network is unreachable")):
         return "No hay conexión a internet. Reintenta cuando vuelva."
     if "HTTP Error 403" in e or "Requested format" in e or "nsig" in e or "n challenge" in e:
         return "YouTube cambió algo. En Ajustes, pulsa Actualizar YouTube y reintenta.\n\nDetalle: " + e[-300:]
-    return e
+    return re.sub(r"^ERROR: (\[[^\]]+\] \S+: )?", "", e)
 
 
 def iniciar(job, pendiente):

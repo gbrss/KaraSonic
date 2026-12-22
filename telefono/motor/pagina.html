@@ -29,7 +29,7 @@ button{font-weight:600;color:var(--cal);transition:transform .08s,opacity .15s}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.4}
 button.p{background:linear-gradient(95deg,var(--ind),var(--vio));color:#fff;width:100%;min-height:54px;font-size:17px;font-weight:700;box-shadow:0 8px 26px #5b45e540}
-button.chico{min-height:40px;padding:0 12px;font-size:14px}
+button.chico{min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
 button.icono{width:48px;padding:0;display:grid;place-items:center;flex:none}
 button.plano{background:none}
 button.mal{color:var(--rojo)}
@@ -89,7 +89,7 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
 <main id="v-crear">
   <header><img src="/icono.png" alt=""><div><h1>KaraSonic</h1><small>Tus canciones favoritas en karaoke</small></div></header>
   <section class="t">
-    <div class="fila"><input id="url" type="url" inputmode="url" placeholder="Enlace de video o playlist" aria-label="Enlace de YouTube" autocomplete="off">
+    <div class="fila"><input id="url" type="url" inputmode="url" placeholder="Enlace de YouTube" aria-label="Enlace de YouTube" autocomplete="off">
       <button class="icono" id="pegar" aria-label="Pegar"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></svg></button></div>
     <div class="fila" id="vista-url" hidden style="margin-top:12px"><img class="mini" alt=""><div class="crece gris"></div></div>
     <button class="p" id="preparar" style="margin-top:12px">Preparar canción</button>
