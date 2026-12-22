@@ -11,6 +11,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, request, send_file
 
 import motor
+import movil
 
 app = Flask(__name__, static_folder="static")
 TRABAJOS = Path(__file__).parent / "trabajos"
@@ -80,19 +81,29 @@ def preparar():
         fuente = d.get("url", "").strip()
         if not re.match(r"https://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/", fuente):
             return jsonify(error="Pega un enlace de YouTube que empiece con https://"), 400
+    return jsonify(job=nuevo(fuente, bool(archivo)))
+
+
+def nuevo(fuente, es_archivo):
+    """Empieza a preparar una canción y devuelve su identificador."""
     job = uuid.uuid4().hex[:10]
     carpeta = TRABAJOS / job
     carpeta.mkdir(parents=True)
     estados[job] = {}
-    lanzar(job, lambda: motor.preparar(fuente, carpeta, aviso(job), bool(archivo)),
+    lanzar(job, lambda: motor.preparar(fuente, carpeta, aviso(job), es_archivo),
            lambda: shutil.rmtree(carpeta, ignore_errors=True))
-    return jsonify(job=job)
+    return job
 
 
 @app.post("/armar/<job>")
 def armar(job):
-    carpeta = carpeta_de(job)
-    d = request.get_json()
+    carpeta_de(job)
+    armado(job, request.get_json())
+    return jsonify(job=job)
+
+
+def armado(job, d):
+    carpeta = TRABAJOS / job
 
     def tarea():
         aviso(job)("Armando el video", 0)
@@ -101,7 +112,6 @@ def armar(job):
 
     estados[job]["listo"] = False
     lanzar(job, tarea)
-    return jsonify(job=job)
 
 
 @app.post("/cancelar/<job>")
@@ -152,6 +162,16 @@ def equipo():
     if r.returncode:
         return jsonify(error=r.stderr[-500:]), 500
     return jsonify(nvidia=r.stdout.strip().endswith("True"))
+
+
+@app.post("/celular")
+def celular():
+    try:
+        if request.get_json().get("activo"):
+            return jsonify(movil.activar(sys.modules[__name__]))
+        return jsonify(movil.desactivar())
+    except (OSError, SystemExit):  # werkzeug sale así si el puerto está ocupado
+        return jsonify(error=f"No pude abrir el puerto {movil.PUERTO}. Cierra otro programa que lo use e intenta de nuevo."), 400
 
 
 @app.post("/lista")

@@ -130,6 +130,29 @@ class MisCanciones : Dialogo
     }
 }
 
+// Cómo conectar el celular
+class Telefono : Dialogo
+{
+    readonly string direcciones, clave;
+    public Telefono(List<string> ips, string clave) : base("Conectar el celular", 500, 372)
+    {
+        direcciones = ips.Count == 0 ? "No encontré una red. Conecta este PC al Wi-Fi." : string.Join("\n", ips.ToArray()); this.clave = clave;
+        Agregar("Desactivar", 16, 318, 150, false).Click += (s, e) => DialogResult = DialogResult.Abort;
+        Agregar("Listo", 334, 318, 150, true).Click += (s, e) => DialogResult = DialogResult.OK;
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        var g = e.Graphics;
+        TextRenderer.DrawText(g, "1. El celular debe estar en el mismo Wi-Fi que este PC.\n2. Abre la app KaraSonic (o escribe la dirección en el navegador).\n3. Escribe la clave.", T.F(9.5f), new Point(14, Alto + 14), T.Texto);
+        TextRenderer.DrawText(g, "Dirección", T.F(9, FontStyle.Bold), new Point(14, Alto + 80), T.Suave);
+        TextRenderer.DrawText(g, direcciones, T.F(13, FontStyle.Bold), new Point(12, Alto + 100), T.Texto);
+        TextRenderer.DrawText(g, "Clave", T.F(9, FontStyle.Bold), new Point(14, Alto + 158), T.Suave);
+        TextRenderer.DrawText(g, clave.Substring(0, 3) + " " + clave.Substring(3), T.F(26, FontStyle.Bold), new Point(10, Alto + 174), T.Texto);
+        TextRenderer.DrawText(g, "Si Windows pregunta, permite el acceso en redes privadas.\nÚsalo solo en tu casa, no en redes públicas.", T.F(9), new Point(14, Alto + 226), T.Suave);
+    }
+}
+
 // Varios enlaces de una vez
 class Enlaces : Dialogo
 {

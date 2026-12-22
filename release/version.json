@@ -1,5 +1,5 @@
 {
-  "version": "1.12",
-  "sha256": "8d7b58ddc2492a573080c791514375563893636d84a2e59b3fc2a5a7115dd49d",
-  "notas": "Al abrir se cierran los procesos del motor que hayan quedado colgados"
+  "version": "1.13",
+  "sha256": "6bba103f1f2a45bcae40d510d75e9ed4841f97c99544b6e5b26e94150b11cca8",
+  "notas": "Control desde el celular: botón Celular en el PC y app para Android"
 }

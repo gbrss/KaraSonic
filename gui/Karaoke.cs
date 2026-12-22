@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.12";
+    public const string Version = "1.13";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -247,7 +247,7 @@ class Ventana : Form
         oir = new Boton("Pista MP3"), abrir = new Boton("Ver video"), carpeta = new Boton("Abrir carpeta");
     readonly Label estado = new Label(), titulo = new Label(), origen = new Label();
     readonly Boton canciones = new Boton("Mis canciones"), archivoPc = new Boton("Archivo…"), cancelar = new Boton("Cancelar"),
-        sincronizar = new Boton("Sincronizar"), anadir = new Boton("+ Línea"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
+        celular = new Boton("Celular"), sincronizar = new Boton("Sincronizar"), anadir = new Boton("+ Línea"), vista = new Boton("Vista previa"), menos = new Boton("−"), mas = new Boton("+"),
         color = new Boton(""), fuenteLetra = new Boton("Fuente de la letra"), deshacer = new Boton("Deshacer"),
         importar = new Boton("Importar .lrc"), exportar = new Boton("Exportar .lrc"), cola = new Boton("Varias…"), tamano = new Boton(""), posicion = new Boton("");
     readonly Label tonoTexto = new Label();
@@ -327,6 +327,9 @@ class Ventana : Form
         canciones.Principal = false; canciones.Font = T.F(9, FontStyle.Bold);
         Poner(this, canciones, 636, 30 + Alto, 150, 38, D);
         canciones.Click += async (s, e) => await Biblioteca();
+        celular.Principal = false; celular.Font = T.F(9, FontStyle.Bold);
+        Poner(this, celular, 516, 30 + Alto, 110, 38, D);
+        celular.Click += async (s, e) => await Celular();
         var arriba = Poner(this, new Tarjeta(), 24, 100 + Alto, 992, 74, A | AnchorStyles.Right);
         Estilo(enlace, 12); enlace.BorderStyle = BorderStyle.None;
         var caja = Poner(arriba, new Panel { BackColor = T.Campo }, 16, 16, 538, 42, A | AnchorStyles.Right);
@@ -458,6 +461,7 @@ class Ventana : Form
     {
         ocupado = si;
         preparar.Enabled = actualizar.Enabled = archivoPc.Enabled = canciones.Enabled = cola.Enabled = !si;
+        celular.Enabled = !si || (url0 != null && servidor != null && !servidor.HasExited);
         barra.Mover(si);
         if (!si) { enCurso = null; cancelar.Visible = false; }
         estado.Width = ClientSize.Width - (si ? 172 : 48);
@@ -568,6 +572,21 @@ class Ventana : Form
         catch (Exception) { } // sin internet no se molesta al usuario
     }
 
+    // Deja manejar la app desde el celular, por la red de casa
+    async Task Celular()
+    {
+        try
+        {
+            var r = await Pedir("/celular", new { activo = true });
+            var direcciones = new List<string>();
+            foreach (var d in (System.Collections.IEnumerable)r["direcciones"]) direcciones.Add((string)d);
+            using (var v = new Telefono(direcciones, (string)r["clave"]))
+                if (v.ShowDialog(this) == DialogResult.Abort) { await Pedir("/celular", new { activo = false }); Decir("Conexión con el celular desactivada."); }
+                else Decir("El celular puede conectarse mientras KaraSonic esté abierto.");
+        }
+        catch (Exception ex) { Fallo(ex); }
+    }
+
     async Task Actualizar()
     {
         Ocupado(true);
@@ -637,9 +656,9 @@ class Ventana : Form
     void Extraer()
     {
         Directory.CreateDirectory(Path.Combine(motor, "static"));
-        foreach (var n in new[] { "app.py", "motor.py", "letras.py", "requirements.txt", "index.html" })
+        foreach (var n in new[] { "app.py", "motor.py", "letras.py", "movil.py", "requirements.txt", "index.html", "movil.html" })
         {
-            var destino = Path.Combine(motor, n == "index.html" ? "static" : "", n);
+            var destino = Path.Combine(motor, n.EndsWith(".html") ? "static" : "", n);
             using (var origen_ = Assembly.GetExecutingAssembly().GetManifestResourceStream(n))
             using (var f = File.Create(destino)) origen_.CopyTo(f);
         }

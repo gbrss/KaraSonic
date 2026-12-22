@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KaraSonic</title>
+<style>
+*{box-sizing:border-box}
+body{background:#05040a;color:#e8e8f0;font:16px system-ui;margin:0 auto;padding:16px;max-width:640px}
+h1{color:#2dd4bf;font-size:26px;margin:4px 0 16px}h2{color:#2dd4bf;font-size:18px;margin:0 0 4px}
+.t{background:#11101a;border-radius:16px;padding:16px;margin-bottom:14px}
+input,textarea,select,button{font:inherit;width:100%;border-radius:10px;border:0;padding:12px;background:#1d1b2e;color:#e8e8f0}
+textarea{height:260px;font:13px monospace}
+button{background:linear-gradient(90deg,#4f46e5,#8b5cf6);color:#fff;font-weight:700;margin-top:10px}
+button.s{background:#1d1b2e;color:#2dd4bf}button:disabled{opacity:.4}
+label{display:block;margin-top:10px;color:#9aa}video,audio{width:100%;margin-top:10px}
+#barra{height:8px;background:#1d1b2e;border-radius:4px;overflow:hidden;margin-top:8px}
+#barra div{height:100%;width:0;background:#8b5cf6}
+#error{color:#ff8a80;white-space:pre-wrap}a{color:#2dd4bf}small{color:#778}
+</style>
+<h1>🎤 KaraSonic</h1>
+<p id="error"></p>
+<div class="t" id="entrada" hidden>
+  <h2>Clave del PC</h2><small>Aparece en KaraSonic, en el botón Celular.</small>
+  <input id="clave" inputmode="numeric" maxlength="6" placeholder="6 números">
+  <button id="entrar">Conectar</button>
+</div>
+<main id="app" hidden>
+  <div class="t"><input id="url" type="url" placeholder="Pega o comparte un enlace de YouTube"><button id="preparar">Preparar canción</button></div>
+  <div class="t" id="avance" hidden><div id="paso"></div><div id="barra"><div></div></div><button class="s" id="cancelar">Cancelar</button></div>
+  <div class="t" id="editor" hidden>
+    <h2 id="titulo"></h2><small id="origen"></small>
+    <div id="final"></div>
+    <label>Letra</label><textarea id="letra" spellcheck="false"></textarea>
+    <label>Fondo</label><select id="fondo"><option value="video">Video original</option><option value="colores">Colores animados</option></select>
+    <label>Voz guía</label><input type="range" id="voz" min="0" max="0.6" step="0.05" value="0">
+    <label>Tono (semitonos)</label><select id="tono"></select>
+    <label>Ajuste de la letra en segundos (negativo la adelanta)</label><input type="number" id="adelanto" step="0.1" value="0">
+    <button id="armar">Crear video</button>
+  </div>
+  <div class="t"><h2>Mis canciones</h2><div id="lista"></div></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let job, ocupado = false;
+for (let i = 6; i >= -6; i--) $("tono").add(new Option(i > 0 ? "+" + i : i === 0 ? "Original" : i, i, i === 0, i === 0));
+const pendiente = new URLSearchParams(location.search).get("url");
+if (pendiente) $("url").value = pendiente;
+
+async function pedir(ruta, datos) {
+  const r = await fetch(ruta, datos && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(datos)});
+  if (r.status === 401 && ruta !== "/entrar") { $("app").hidden = true; $("entrada").hidden = false; throw Error(""); }
+  const j = await r.json().catch(() => ({error: "El PC respondió con un error (" + r.status + ")"}));
+  if (!r.ok) throw Error(j.error);
+  return j;
+}
+function fallo(e) { $("error").textContent = e.message; $("avance").hidden = true; }
+function bloquear(si) { ocupado = si; $("preparar").disabled = $("armar").disabled = si; }
+
+async function esperar(id) {
+  $("avance").hidden = false; $("cancelar").onclick = () => pedir("/cancelar/" + id, {}).catch(fallo);
+  $("avance").scrollIntoView({block: "nearest"});
+  for (;;) {
+    let e;
+    // si el celular bloquea la pantalla o cambia de red un momento, se sigue intentando
+    try { e = await pedir("/estado/" + id); } catch (x) { if (!x.message) throw x; await new Promise(r => setTimeout(r, 3000)); continue; }
+    if (e.error) throw Error(e.error === "cancelado" ? "Cancelado." : e.error);
+    if (!e.ocupado) { $("avance").hidden = true; return e; }
+    $("paso").textContent = e.paso + (e.pct != null ? " " + e.pct + " %" : "");
+    $("barra").firstChild.style.width = (e.pct || 0) + "%";
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+async function hacer(f) {
+  if (ocupado) return;
+  $("error").textContent = ""; bloquear(true);
+  try { await f(); } catch (e) { fallo(e); }
+  bloquear(false); lista().catch(fallo);
+}
+function mostrarVideo() {
+  const v = "/video/" + job, t = Date.now();
+  $("final").innerHTML = `<video controls playsinline src="${v}?v=${t}"></video><p><a href="${v}?bajar=1&v=${t}">Guardar en el celular</a></p>`;
+}
+async function abrir(id) {
+  job = id;
+  const e = await esperar(id);
+  $("titulo").textContent = e.titulo; $("origen").textContent = e.origen; $("letra").value = e.letra;
+  $("final").innerHTML = ""; if (e.video) mostrarVideo();
+  $("editor").hidden = false;
+}
+async function lista() {
+  const canciones = (await pedir("/biblioteca")).canciones;
+  $("lista").replaceChildren(...canciones.map(c => {
+    const b = document.createElement("button");
+    b.className = "s"; b.textContent = (c.video ? "🎬 " : "🎵 ") + c.titulo;
+    b.onclick = () => hacer(async () => { await abrir(c.job); scrollTo(0, 0); });
+    return b;
+  }));
+}
+$("preparar").onclick = () => hacer(async () => {
+  $("editor").hidden = true;
+  await abrir((await pedir("/preparar", {url: $("url").value.trim()})).job);
+});
+$("armar").onclick = () => hacer(async () => {
+  $("final").innerHTML = "";
+  await pedir("/armar/" + job, {letra: $("letra").value, fondo: $("fondo").value, voz: $("voz").value, tono: +$("tono").value, adelanto: $("adelanto").value});
+  await esperar(job); mostrarVideo(); scrollTo(0, 0);
+});
+$("entrar").onclick = async () => {
+  try { await pedir("/entrar", {clave: $("clave").value.trim()}); $("error").textContent = ""; iniciar(); }
+  catch (e) { fallo(e); }
+};
+async function iniciar() {
+  try { await lista(); $("entrada").hidden = true; $("app").hidden = false; } catch (e) { if (e.message) fallo(e); }
+}
+iniciar();
+</script>
+</html>
