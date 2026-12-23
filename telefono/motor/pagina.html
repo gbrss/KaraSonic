@@ -59,6 +59,7 @@ input[type=range]{padding:0;background:none;accent-color:var(--vio);min-height:3
 .color{width:42px;height:42px;min-height:0;border-radius:50%;padding:0;border:3px solid var(--panel);flex:none}
 .color.si{box-shadow:0 0 0 2px #fff}
 video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:block}
+#lineas{position:relative;max-height:42vh;overflow-y:auto;margin:9px -6px 0;padding:0 6px 3px;border-block:1px solid var(--borde)}
 .linea{display:flex;gap:8px;align-items:center;margin-top:6px}
 .linea button{width:66px;min-height:44px;padding:0;font:600 13px ui-monospace,monospace;flex:none;border-radius:11px}
 .linea input{min-height:44px;border-radius:11px;background:var(--panel2)}
@@ -142,7 +143,7 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
       <p class="gris" id="origen" style="margin:4px 0 12px"></p>
       <div class="chips" id="fuentes"></div>
       <div class="dos" style="margin-top:12px"><button id="sincronizar">Sincronizar</button><button id="pegar-letra">Pegar letra</button></div>
-      <div id="lineas" style="margin-top:12px"></div>
+      <div id="lineas"></div>
       <div id="herr" hidden><button data-h="oir">Oír</button><button data-h="menos">−0,1 s</button><button data-h="mas">+0,1 s</button><button data-h="nueva">+ Línea</button><button data-h="quitar" class="mal">Quitar</button></div>
     </section>
     <section class="t"><h2>Estilo</h2>
@@ -345,7 +346,7 @@ async function abrir(id) {
   job = id; historia = []; $("deshacer").disabled = true; elegida = -1; error("ed-err");
   est = {fondo: info.hay_video === false ? "colores" : info.fondo || "video", color: info.color || "amarillo", tam: info.tam || "mediana", pos: info.pos || "abajo", voz: +info.voz || 0, tono: +info.tono || 0, adelanto: +info.adelanto || 0};
   $("titulo").textContent = info.titulo; $("editor").hidden = false; document.body.style.overflow = "hidden"; $("editor").scrollTop = 0;
-  ponerInfo(info); pintarEstilo(); mostrar(info.video ? "karaoke" : "original");
+  ponerInfo(info); $("lineas").scrollTop = 0; pintarEstilo(); mostrar(info.video ? "karaoke" : "original");
   $("armando").hidden = true; armando = false; if (info.ocupado) esperar();
 }
 function cerrarEditor() { guardarLetra(); $("video").pause(); $("video").removeAttribute("src"); $("video").load(); $("editor").hidden = true; document.body.style.overflow = ""; job = null; canciones(); }
@@ -382,9 +383,18 @@ $("herr").onclick = e => {
   pintarLetra(); elegir(elegida);
   if (h === "nueva") $("lineas").children[elegida].lastElementChild.focus();
 };
+let sonaba = -1;
+// mueve solo el recuadro de la letra (no la página), y nunca mientras se escribe en él
+function seguirLinea(k) {
+  const caja = $("lineas"), n = caja.children[k];
+  if (!n || caja.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  caja.scrollTo({top: n.offsetTop - (caja.clientHeight - n.offsetHeight) / 2, behavior: "smooth"});
+}
 $("video").ontimeupdate = () => {
   if (viendo !== "original") return; const t = $("video").currentTime; let k = -1;
   lineas.forEach((l, i) => { if (l.t != null && l.t <= t) k = i; }); [...$("lineas").children].forEach((n, i) => n.classList.toggle("suena", i === k && !$("video").paused));
+  if (k !== sonaba && !$("video").paused) seguirLinea(k);
+  sonaba = $("video").paused ? -1 : k;
 };
 async function cambiarFuente(k, texto) {
   if (armando) return aviso("Espera a que termine el proceso"); error("ed-err"); const antes = letra();
