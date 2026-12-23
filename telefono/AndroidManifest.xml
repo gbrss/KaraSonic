@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cl.kadmiel.karasonic.app"
-    android:versionCode="1" android:versionName="1.0">
+    android:versionCode="6" android:versionName="1.0.5">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application android:label="KaraSonic" android:icon="@mipmap/icono" android:theme="@style/Tema"
         android:extractNativeLibs="true" android:allowBackup="false" android:networkSecurityConfig="@xml/red">
         <activity android:name=".Principal" android:exported="true" android:launchMode="singleTask"
@@ -22,6 +24,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <receiver android:name=".Instalador" android:exported="false" />
         <service android:name=".Motor" android:exported="false" android:foregroundServiceType="dataSync" />
         <provider android:name=".Archivos" android:authorities="cl.kadmiel.karasonic.app.archivos"
             android:exported="false" android:grantUriPermissions="true" />

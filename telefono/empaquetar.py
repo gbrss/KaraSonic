@@ -39,7 +39,7 @@ def main(salida, python, ffmpeg, paquetes):
             relativo = p.relative_to(paquetes).as_posix()
             if p.is_file() and not re.search(r"__pycache__|^(bin|share)/|\.(pyi|c)$", relativo):
                 poner("paquetes/" + relativo, p.read_bytes())
-        for p in [AQUI.parent / n for n in ("app.py", "motor.py", "letras.py", "movil.py")] + sorted((AQUI / "motor").iterdir()):
+        for p in [AQUI.parent / n for n in ("app.py", "motor.py", "letras.py", "movil.py", "sala.py")] + sorted((AQUI / "motor").iterdir()):
             if p.is_file():
                 poner("motor/" + p.name, p.read_bytes())
         poner("ENLACES.txt", "\n".join(enlaces))

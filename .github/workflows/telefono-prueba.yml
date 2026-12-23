@@ -1,4 +1,4 @@
-# Instala la app en un Android virtual y prepara una canción de verdad. Deja las capturas en la rama resultados-android.
+# Comprueba que la app se actualiza sola en un Android virtual. Deja las capturas en la rama resultados-android.
 name: Probar Android
 on:
   push:
@@ -8,21 +8,24 @@ permissions:
 jobs:
   emulador:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Herramientas
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq aapt dalvik-exchange zipalign apksigner ffmpeg
+          sudo apt-get update -q && sudo apt-get install -yq aapt dalvik-exchange zipalign apksigner
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           mkdir -p r
-      - name: Compilar
+      - name: Compilar la versión instalada y la nueva
         run: |
           keytool -genkeypair -keystore /tmp/k.jks -storepass prueba -alias a -keyalg RSA -validity 100 -dname CN=prueba
-          CLAVE=/tmp/k.jks CLAVE_PASS=prueba ABI=x86_64 DEPURAR=--debug-mode SALIDA=/tmp/app.apk sh telefono/compilar.sh
-          curl -sfL -o /tmp/voz.wav https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/audio_example.wav
-          ffmpeg -v error -stream_loop 1 -i /tmp/voz.wav -f lavfi -i testsrc2=s=640x360:r=25 -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac "/tmp/Prueba.mp4"
+          sed -i 's#private static final String APK = .*#private static final String APK = "http://127.0.0.1:8000/nueva.apk";#' telefono/java/cl/kadmiel/karasonic/app/Principal.java
+          mkdir -p /tmp/web
+          compilar() { CLAVE=/tmp/k.jks CLAVE_PASS=prueba ABI=x86_64 DEPURAR=--debug-mode SALIDA=$1 sh telefono/compilar.sh; }
+          compilar /tmp/app.apk
+          sed -i 's/android:versionCode="[0-9]*" android:versionName="[^"]*"/android:versionCode="99" android:versionName="9.9.9"/' telefono/AndroidManifest.xml
+          compilar /tmp/web/nueva.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -31,7 +34,7 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           cores: 4
-          script: bash telefono/pruebas/emulador.sh
+          script: bash telefono/pruebas/actualizar.sh
       - name: Guardar resultados
         if: always()
         run: |

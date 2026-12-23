@@ -54,11 +54,12 @@ nav em{position:absolute;top:-4px;left:14px;background:var(--vio);color:#fff;fon
 .chips button.si{color:#fff;border-color:var(--vio);background:#2b2352}
 .campo{margin-top:16px}.campo>span{display:flex;justify-content:space-between;color:var(--suave);font-size:14px;margin-bottom:8px}
 .campo>span b{color:var(--texto)}
-input[type=range]{padding:0;background:none;accent-color:var(--vio);min-height:36px}
+input[type=range]{padding:0;background:none;accent-color:var(--vio);min-height:36px;touch-action:pan-y}
 .pasos{display:flex;align-items:center;gap:8px}.pasos button{width:56px;font-size:22px;padding:0;flex:none}.pasos b{flex:1;text-align:center}
 .color{width:42px;height:42px;min-height:0;border-radius:50%;padding:0;border:3px solid var(--panel);flex:none}
 .color.si{box-shadow:0 0 0 2px #fff}
 video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:block}
+#lineas{position:relative;max-height:42vh;overflow-y:auto;margin:9px -6px 0;padding:0 6px 3px;border-block:1px solid var(--borde)}
 .linea{display:flex;gap:8px;align-items:center;margin-top:6px}
 .linea button{width:66px;min-height:44px;padding:0;font:600 13px ui-monospace,monospace;flex:none;border-radius:11px}
 .linea input{min-height:44px;border-radius:11px;background:var(--panel2)}
@@ -97,6 +98,9 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
     <p class="err" id="error" hidden></p>
   </section>
   <section class="t" id="cola" hidden><h2>En proceso</h2><div></div></section>
+  <section class="t" id="bateria" hidden><h2>Que no se corte a la mitad</h2>
+    <p class="gris" style="margin:0 0 12px">Android puede cerrar KaraSonic para ahorrar batería mientras convierte una canción. Permite que trabaje sin restricciones.</p>
+    <div class="dos"><button id="bat-si">Permitir</button><button class="plano" id="bat-no">Ahora no</button></div></section>
   <section class="t" id="sugerir" hidden><h2>Haz que escuche la letra</h2>
     <p class="gris" style="margin:0 0 12px">Con un modelo de <span class="mb"></span> MB, KaraSonic reconoce lo que se canta y ajusta la letra palabra por palabra. Se descarga una sola vez: hazlo con Wi-Fi.</p>
     <div class="dos"><button id="sug-si">Instalar</button><button class="plano" id="sug-no">Ahora no</button></div></section>
@@ -115,8 +119,9 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
     <div id="letra-av" hidden><div class="gris"></div><div class="barra" style="margin:8px 0 12px"><i></i></div></div><p class="err" id="letra-err" hidden></p>
     <button id="letra-b" style="width:100%"></button></section>
   <section class="t"><h2>YouTube</h2><p class="gris" style="margin:0 0 12px">Descargador <span id="ytdlp"></span>. Se actualiza solo una vez al día; si un video falla, prueba a actualizarlo ahora.</p><button id="yt-b" style="width:100%">Actualizar YouTube</button></section>
+  <section class="t" id="bat-aj" hidden><h2>Batería</h2><p class="gris" id="bat-texto" style="margin:0 0 12px"></p><button id="bat-b" style="width:100%">Permitir sin restricciones</button></section>
   <section class="t"><h2>Espacio</h2><p class="gris" id="espacio" style="margin:0"></p></section>
-  <section class="t"><h2>Acerca de</h2><p class="gris" style="margin:0 0 12px">KaraSonic es software libre, hecho por Kadmiel. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="nueva">Buscar versión</button><button id="web">Página web</button></div><button id="registro" style="width:100%;margin-top:10px">Enviar registro de errores</button></section>
+  <section class="t"><h2>Acerca de</h2><p class="gris" style="margin:0 0 12px">KaraSonic es software libre, hecho por Kadmiel. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="nueva">Buscar actualización</button><button id="web">Página web</button></div><button id="registro" style="width:100%;margin-top:10px">Enviar registro de errores</button></section>
 </main>
 
 <nav>
@@ -138,7 +143,7 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
       <p class="gris" id="origen" style="margin:4px 0 12px"></p>
       <div class="chips" id="fuentes"></div>
       <div class="dos" style="margin-top:12px"><button id="sincronizar">Sincronizar</button><button id="pegar-letra">Pegar letra</button></div>
-      <div id="lineas" style="margin-top:12px"></div>
+      <div id="lineas"></div>
       <div id="herr" hidden><button data-h="oir">Oír</button><button data-h="menos">−0,1 s</button><button data-h="mas">+0,1 s</button><button data-h="nueva">+ Línea</button><button data-h="quitar" class="mal">Quitar</button></div>
     </section>
     <section class="t"><h2>Estilo</h2>
@@ -341,7 +346,7 @@ async function abrir(id) {
   job = id; historia = []; $("deshacer").disabled = true; elegida = -1; error("ed-err");
   est = {fondo: info.hay_video === false ? "colores" : info.fondo || "video", color: info.color || "amarillo", tam: info.tam || "mediana", pos: info.pos || "abajo", voz: +info.voz || 0, tono: +info.tono || 0, adelanto: +info.adelanto || 0};
   $("titulo").textContent = info.titulo; $("editor").hidden = false; document.body.style.overflow = "hidden"; $("editor").scrollTop = 0;
-  ponerInfo(info); pintarEstilo(); mostrar(info.video ? "karaoke" : "original");
+  ponerInfo(info); $("lineas").scrollTop = 0; pintarEstilo(); mostrar(info.video ? "karaoke" : "original");
   $("armando").hidden = true; armando = false; if (info.ocupado) esperar();
 }
 function cerrarEditor() { guardarLetra(); $("video").pause(); $("video").removeAttribute("src"); $("video").load(); $("editor").hidden = true; document.body.style.overflow = ""; job = null; canciones(); }
@@ -378,9 +383,18 @@ $("herr").onclick = e => {
   pintarLetra(); elegir(elegida);
   if (h === "nueva") $("lineas").children[elegida].lastElementChild.focus();
 };
+let sonaba = -1;
+// mueve solo el recuadro de la letra (no la página), y nunca mientras se escribe en él
+function seguirLinea(k) {
+  const caja = $("lineas"), n = caja.children[k];
+  if (!n || caja.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  caja.scrollTo({top: n.offsetTop - (caja.clientHeight - n.offsetHeight) / 2, behavior: "smooth"});
+}
 $("video").ontimeupdate = () => {
   if (viendo !== "original") return; const t = $("video").currentTime; let k = -1;
   lineas.forEach((l, i) => { if (l.t != null && l.t <= t) k = i; }); [...$("lineas").children].forEach((n, i) => n.classList.toggle("suena", i === k && !$("video").paused));
+  if (k !== sonaba && !$("video").paused) seguirLinea(k);
+  sonaba = $("video").paused ? -1 : k;
 };
 async function cambiarFuente(k, texto) {
   if (armando) return aviso("Espera a que termine el proceso"); error("ed-err"); const antes = letra();
@@ -409,6 +423,13 @@ function pintarEstilo() {
   const a = Math.round(est.adelanto * 10) / 10; $("adelanto").textContent = a ? Math.abs(a).toFixed(1).replace(".", ",") + " s " + (a < 0 ? "antes" : "después") : "Sin cambio";
 }
 $("voz").oninput = () => { est.voz = +$("voz").value; pintarEstilo(); };
+// toque-barras: si el dedo terminó bajando la pantalla, la barra vuelve a como estaba
+for (const r of document.querySelectorAll("input[type=range]")) {
+  let antes = null;
+  r.addEventListener("pointerdown", () => antes = r.value);
+  r.addEventListener("pointercancel", () => { if (antes !== null && r.value !== antes) { r.value = antes; r.dispatchEvent(new Event("input")); } antes = null; });
+}
+// fin toque-barras
 for (const b of document.querySelectorAll("[data-p]")) b.onclick = () => { const p = b.dataset.p, lim = p === "tono" ? 6 : 10; est[p] = Math.max(-lim, Math.min(lim, Math.round((est[p] + +b.dataset.d) * 10) / 10)); pintarEstilo(); };
 
 function mostrar(que, archivo) {
@@ -500,18 +521,43 @@ $("web").onclick = () => A.abrir && A.abrir("https://kadmiel.cl/KaraSonic");
 $("registro").onclick = () => A.compartirRegistro && A.compartirRegistro();
 $("nueva").onclick = async () => {
   if (!A.version) return;
-  try {
-    const r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json();
-    const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
-    if (n(r.version) <= n(A.version())) return aviso("Ya tienes la última versión");
-    if (await confirmar("Hay una versión nueva: " + r.version, r.notas, "Descargar")) A.abrir("https://github.com/gbrss/KaraSonic/releases/latest/download/KaraSonic.apk");
-  } catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
+  const b = $("nueva"); b.disabled = true; b.textContent = "Buscando…";
+  let r;
+  try { r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json(); }
+  catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
+  b.disabled = false; b.textContent = "Buscar actualización";
+  if (!r) return;
+  const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
+  if (n(r.version) <= n(A.version())) return aviso("Ya tienes la última versión");
+  if (!await confirmar("Hay una versión nueva: " + r.version, r.notas.replace(/\.$/, "") + ". La app se cerrará al instalar; luego ábrela de nuevo.", "Actualizar")) return;
+  try { if ((await pedir("/actividad")).ocupado) return aviso("Espera a que termine la canción y vuelve a intentarlo"); } catch (e) {}
+  b.disabled = true; b.textContent = "Descargando…";
+  A.actualizar();
 };
+window.alActualizar = (pct, fallo) => {
+  const b = $("nueva");
+  if (pct >= 0 && pct < 100) return b.textContent = "Descargando " + pct + " %";
+  b.disabled = false; b.textContent = "Buscar actualización";
+  aviso(pct < 0 ? "No se pudo descargar: " + fallo : "Descargada. Confirma la instalación.");
+};
+// ---------- Batería ----------
+let bateriaDespues = false;
+function bateria() {
+  if (!A.bateriaLibre) return;
+  const libre = A.bateriaLibre();
+  $("bateria").hidden = libre || bateriaDespues;
+  $("bat-aj").hidden = false; $("bat-b").hidden = libre;
+  $("bat-texto").textContent = libre ? "✓ Sin restricciones: Android no cerrará KaraSonic para ahorrar batería." : "Android puede cerrar KaraSonic para ahorrar batería mientras convierte una canción.";
+}
+$("bat-si").onclick = $("bat-b").onclick = () => A.liberarBateria();
+$("bat-no").onclick = () => { bateriaDespues = true; bateria(); };
+
 (async () => {
+  bateria();
   await canciones(); await cola(); ajustes();
   const u = new URLSearchParams(location.search).get("url"); if (u) window.alCompartir(u);
   if (habia) trabajar();
-  for (;;) { await dormir(1500); if (!document.hidden) await cola(); }
+  for (;;) { await dormir(1500); if (!document.hidden) { bateria(); await cola(); } }
 })();
 </script>
 </html>

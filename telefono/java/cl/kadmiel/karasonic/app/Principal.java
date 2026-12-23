@@ -55,6 +55,7 @@ import java.util.regex.Pattern;
 /** La pantalla: muestra la página del motor y le presta lo que solo Android puede hacer. */
 public class Principal extends Activity {
     private static final int CANCION = 1, LETRA = 2;
+    private static final String APK = "https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk";
     private final Handler hilo = new Handler(Looper.getMainLooper());
     private FrameLayout raiz;
     private WebView web;
@@ -91,6 +92,15 @@ public class Principal extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest p) {
                 return !esMotor(p.getUrl()); // la app solo navega por su propio motor
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView v, WebResourceRequest p, android.webkit.WebResourceResponse r) {
+                // sin esto, un error se ve como texto negro sobre negro
+                if (p.isForMainFrame())
+                    v.loadDataWithBaseURL(null, "<body style='background:#000;color:#eceaf6;font:18px sans-serif;padding:24px'>"
+                            + "<h3>KaraSonic no pudo abrir (" + r.getStatusCode() + ")</h3><p>Ciérrala desde las apps recientes y ábrela de nuevo.</p>",
+                            "text/html", "UTF-8", null);
             }
 
             @Override
@@ -181,6 +191,7 @@ public class Principal extends Activity {
         super.onStart();
         Motor.aLaVista = true;
         getSystemService(android.app.NotificationManager.class).cancel(2);
+        Instalador.confirmar(this);
     }
 
     @Override
@@ -222,6 +233,62 @@ public class Principal extends Activity {
 
     private void decir(String t) {
         js("aviso(" + JSONObject.quote(t) + ")");
+    }
+
+    // ---------- Actualización ----------
+
+    private volatile boolean actualizando;
+
+    /** Baja el APK directo a una sesión de instalación; Android comprueba la firma y pide confirmar. */
+    private void instalarNueva() {
+        android.content.pm.PackageInstaller instalador = getPackageManager().getPackageInstaller();
+        int sesion = -1;
+        try {
+            for (android.content.pm.PackageInstaller.SessionInfo vieja : instalador.getMySessions()) {
+                try {
+                    instalador.abandonSession(vieja.getSessionId());
+                } catch (SecurityException yaNoEsta) {
+                    // nada que limpiar
+                }
+            }
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(APK).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            if (c.getResponseCode() != 200) throw new IOException("la descarga respondió " + c.getResponseCode());
+            long total = c.getContentLength(), van = 0;
+            android.content.pm.PackageInstaller.SessionParams p = new android.content.pm.PackageInstaller.SessionParams(
+                    android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            p.setAppPackageName(getPackageName());
+            sesion = instalador.createSession(p);
+            try (android.content.pm.PackageInstaller.Session s = instalador.openSession(sesion)) {
+                try (InputStream in = c.getInputStream(); OutputStream out = s.openWrite("app.apk", 0, total > 0 ? total : -1)) {
+                    byte[] b = new byte[1 << 16];
+                    int antes = -1;
+                    for (int n; (n = in.read(b)) > 0; ) {
+                        out.write(b, 0, n);
+                        van += n;
+                        int pct = total > 0 ? (int) (van * 100 / total) : 0;
+                        if (pct != antes && pct < 100) js("alActualizar(" + (antes = pct) + ")");
+                    }
+                    s.fsync(out);
+                }
+                if (total > 0 && van != total) throw new IOException("la descarga se cortó");
+                int cambiable = Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0;
+                s.commit(android.app.PendingIntent.getBroadcast(getApplicationContext(), sesion, new Intent(getApplicationContext(), Instalador.class),
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT | cambiable).getIntentSender());
+            }
+            js("alActualizar(100)");
+        } catch (Exception e) {
+            if (sesion >= 0) {
+                try {
+                    instalador.abandonSession(sesion);
+                } catch (SecurityException yaNoEsta) {
+                    // nada que limpiar
+                }
+            }
+            js("alActualizar(-1, " + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+        }
+        actualizando = false;
     }
 
     // ---------- Archivos ----------
@@ -327,6 +394,17 @@ public class Principal extends Activity {
         }
 
         @JavascriptInterface
+        public void actualizar() {
+            if (actualizando) return;
+            actualizando = true;
+            new Thread(new Runnable() {
+                public void run() {
+                    instalarNueva();
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public String portapapeles() {
             ClipData c = getSystemService(ClipboardManager.class).getPrimaryClip();
             return c == null || c.getItemCount() == 0 ? "" : String.valueOf(c.getItemAt(0).coerceToText(Principal.this));
@@ -345,6 +423,22 @@ public class Principal extends Activity {
                     }
                 }
             });
+        }
+
+        /** true si Android ya deja trabajar a la app sin restricciones de batería. */
+        @JavascriptInterface
+        public boolean bateriaLibre() {
+            return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        }
+
+        @JavascriptInterface
+        public void liberarBateria() {
+            Uri app = Uri.parse("package:" + getPackageName());
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app));
+            } catch (android.content.ActivityNotFoundException sinDialogo) {
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+            }
         }
 
         @JavascriptInterface
