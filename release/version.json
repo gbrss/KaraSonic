@@ -1,5 +1,5 @@
 {
-  "version": "1.19",
-  "sha256": "27e0033f02704c013782f174ec9b2e3a6d8cb7af41000acbb9f704e3c84effc5",
-  "notas": "Copiar otro enlace ya no reemplaza la canción abierta: queda en espera. Los cambios de letra y ajustes se guardan al pasar a otra canción."
+  "version": "2.0",
+  "sha256": "83535a10fcced138f0f219523b7ae00a35cd08dcfc5974763fdf3b3539e68ffd",
+  "notas": "Interfaz completamente nueva: vista previa en vivo, cola de canciones, pantalla para cantar, y todo se guarda solo."
 }
