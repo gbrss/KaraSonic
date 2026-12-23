@@ -772,11 +772,16 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { if (e.code === "Space" && !e.target.closest("input,textarea") && (s || !$("editor").hidden) && !$("hoja")) e.preventDefault(); }); // que la barra no pulse además un botón
 
-// Flechas para moverse por las canciones; Enter abre la marcada
+// Flechas para moverse por las canciones; Espacio canta la marcada y Enter la edita
 addEventListener("keydown", e => {
   const paso = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key], actual = e.target.closest(".cancion");
   if (!$("editor").hidden || $("hoja") || document.querySelector(".menu") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
-  if (e.key === "Enter" && actual && e.target === actual) { e.preventDefault(); return abrir(actual.job); }
+  if ((e.key === "Enter" || e.code === "Space") && actual && e.target === actual) {
+    e.preventDefault(); if (e.repeat) return;
+    if (e.key === "Enter") return abrir(actual.job);
+    const c = biblio.find(c => c.job === actual.job); if (!c) return;
+    return c.video ? cantar(c) : aviso("Esta canción todavía no tiene video", "Editar", () => abrir(c.job));
+  }
   if (!paso) return;
   // En un cuadro de texto las flechas mueven el cursor; si está vacío, bajar salta a las canciones
   if (e.target.matches("input,textarea") && (e.target.value || e.key !== "ArrowDown")) return;
