@@ -110,6 +110,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .velo{position:fixed;inset:36px 0 0;background:#000a;backdrop-filter:blur(3px);z-index:20;display:grid;place-items:center;animation:aparece .12s}@keyframes aparece{from{opacity:0}}
 .velo>div{background:var(--panel2);border:1px solid #343150;border-radius:24px;padding:24px;width:min(560px,92vw);max-height:86vh;display:flex;flex-direction:column;gap:16px;box-shadow:0 30px 80px #000}
 .velo .lista{overflow-y:auto;margin:0 -10px;padding:0 10px;display:flex;flex-direction:column}
+.velo>div>*{flex:none}.velo>div>.lista{flex:0 1 auto;min-height:96px}
+.repro{display:flex;flex-direction:column;gap:10px}.repro iframe{width:100%;height:clamp(200px,34vh,300px);border:0;border-radius:14px;background:#000}
+.sel.oyendo{background:#2b2352;border-radius:12px}
 .sel{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--borde);cursor:pointer}.sel:first-child{border:0}.sel input{width:20px;height:20px;accent-color:var(--vio);flex:none}.sel .mini{width:92px}
 .menu{position:fixed;z-index:15;background:#1a1828;border:1px solid #343150;border-radius:16px;padding:6px;display:flex;flex-direction:column;min-width:210px;box-shadow:0 18px 50px #000c}.menu button{background:none;justify-content:flex-start;height:42px;border-radius:11px;font-size:14.5px;font-weight:500;color:var(--texto)}.menu button:hover{background:#2a2840}.menu button.mal{color:var(--rojo)}.menu button.si{color:var(--cal);font-weight:600}
 #avisos{position:fixed;left:50%;top:46px;translate:-50%;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -324,11 +327,26 @@ function elegirVideos(videos, marcados = true, titulo = "Elige las canciones") {
   const marcas = videos.map(() => nodo("input", {type: "checkbox", checked: marcados}));
   const boton = nodo("button", {className: "p", onclick: () => cerrarHoja(videos.filter((v, i) => marcas[i].checked))});
   const todas = nodo("button", {className: "chico", onclick: () => { const v = !marcas.some(m => m.checked); marcas.forEach(m => m.checked = v); contar(); }});
-  const contar = () => { const n = marcas.filter(m => m.checked).length; boton.disabled = !n; boton.textContent = !n ? "Marca las que quieras" : n === 1 ? "Preparar 1 canción" : "Preparar " + n + " canciones"; todas.textContent = n ? "Ninguna" : "Todas"; };
+  let contar = () => { const n = marcas.filter(m => m.checked).length; boton.disabled = !n; boton.textContent = !n ? "Marca las que quieras" : n === 1 ? "Preparar 1 canción" : "Preparar " + n + " canciones"; todas.textContent = n ? "Ninguna" : "Todas"; };
   marcas.forEach(m => m.onchange = contar); contar();
   const detalle = v => [v.canal, v.duracion ? reloj(v.duracion) : "", biblio.some(c => c.yt && c.yt === idVideo(v.url)) ? "Ya la tienes" : ""].filter(Boolean).join(" · ");
-  return hoja(nodo("div", {className: "fila"}, nodo("h2", {className: "crece", textContent: titulo}), todas),
-    nodo("div", {className: "lista"}, ...videos.map((v, i) => nodo("label", {className: "sel"}, marcas[i], foto(v.miniatura), nodo("span", {className: "crece"}, nodo("span", {style: "display:block", textContent: v.titulo}), detalle(v) ? nodo("span", {className: "g", textContent: detalle(v)}) : null)))), boton);
+  // Al tocar una canción se abre arriba un reproductor, para saber cuál es antes de marcarla
+  const video = nodo("div", {className: "repro", hidden: true});
+  let abierta = -1;
+  const rotular = () => { const b = video.querySelector("button"); if (b) { b.textContent = marcas[abierta].checked ? "✓ Elegida · quitar" : "Elegir esta"; b.className = "chico" + (marcas[abierta].checked ? "" : " p"); } };
+  const filas = videos.map((v, i) => nodo("div", {className: "sel", tabIndex: 0, title: "Escuchar", onclick: e => { if (e.target !== marcas[i]) oirlo(i); }, onkeydown: e => { if (e.key === "Enter" && e.target === filas[i]) oirlo(i); }},
+    marcas[i], foto(v.miniatura), nodo("span", {className: "crece"}, nodo("span", {style: "display:block", textContent: v.titulo}), detalle(v) ? nodo("span", {className: "g", textContent: detalle(v)}) : null)));
+  function oirlo(i) {
+    const id = idVideo(videos[i].url); if (!id) return;
+    abierta = i; filas.forEach((f, k) => f.classList.toggle("oyendo", k === i));
+    video.replaceChildren(nodo("iframe", {src: "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0", allow: "autoplay; encrypted-media", referrerPolicy: "strict-origin-when-cross-origin", title: videos[i].titulo}),
+      nodo("div", {className: "fila"}, nodo("b", {className: "crece corta", textContent: videos[i].titulo}), nodo("button", {onclick: () => { marcas[i].checked = !marcas[i].checked; contar(); }}),
+        nodo("button", {className: "chico plano", textContent: "Cerrar video", onclick: () => { abierta = -1; video.hidden = true; video.replaceChildren(); filas[i].classList.remove("oyendo"); }})));
+    video.hidden = false; rotular(); filas[i].scrollIntoView({block: "nearest"});
+  }
+  marcas.forEach(m => m.onchange = () => { contar(); }); todas.onclick = () => { const v = !marcas.some(m => m.checked); marcas.forEach(m => m.checked = v); contar(); };
+  const contarAntes = contar; contar = () => { contarAntes(); if (abierta >= 0) rotular(); };
+  return hoja(nodo("div", {className: "fila"}, nodo("h2", {className: "crece", textContent: titulo}), todas), video, nodo("div", {className: "lista"}, ...filas), boton);
 }
 function foto(url) { const i = nodo("img", {alt: "", loading: "lazy", draggable: false}); i.onerror = () => i.remove(); if (url) i.src = url; return nodo("div", {className: "mini"}, url ? i : null); }
 async function conCarga(b, f) { const t = [...b.childNodes]; b.disabled = true; b.textContent = "Un momento…"; error(); try { await f(); } catch (e) { error(e); } b.disabled = false; b.replaceChildren(...t); }

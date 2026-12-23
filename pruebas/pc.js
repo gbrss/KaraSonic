@@ -40,6 +40,10 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
   if (process.argv[2] === "3") {
     await dormir(1); console.log("sala tras cerrar", await ev(() => JSON.stringify(sala)), "avisos:", await ev(() => $("avisos").innerText)); await foto("06-enlace");
     console.log("búsqueda:", await ev(() => pedir("/buscar", {texto: "rick astley never gonna give you up"}).then(r => JSON.stringify(r.videos.slice(0, 3)), e => e.message)));
+    await ev(() => ver("crear")); await ev(() => { $("url").value = "rick astley never gonna give you up"; alEscribir(); $("preparar").click(); });
+    await hasta(() => !!document.querySelector("#hoja .sel"), 60); await ev(() => document.querySelector("#hoja .sel span").click()); await dormir(9); await foto("06-reproductor");
+    console.log("reproductor", await ev(() => [document.querySelector(".repro iframe").src, document.querySelector(".repro").offsetHeight, document.querySelector("#hoja .p:last-child").offsetHeight].join(" ")));
+    await ev(() => { cerrarHoja(); $("url").value = ""; alEscribir(); });
     console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
     await ev(() => cerrarEditor()); await ev(() => ver("canciones")); await dormir(1);
     for (const key of ["ArrowRight", "Enter"]) for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: key === "Enter" ? 13 : 39});

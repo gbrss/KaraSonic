@@ -111,7 +111,7 @@ class BotonVentana : Control
 // La ventana: muestra la página del motor (static/pc.html) y le presta lo que solo Windows puede hacer
 partial class Ventana : Form
 {
-    public const string Version = "2.5";
+    public const string Version = "2.6";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
 
@@ -306,7 +306,12 @@ partial class Ventana : Form
         var a = w.CoreWebView2.Settings;
         a.IsStatusBarEnabled = a.IsZoomControlEnabled = a.AreBrowserAcceleratorKeysEnabled = a.AreDevToolsEnabled = false;
         a.IsPasswordAutosaveEnabled = a.IsGeneralAutofillEnabled = false;
-        w.CoreWebView2.NewWindowRequested += (s, e) => e.Handled = true;
+        // Nada abre ventanas aquí; el "Ver en YouTube" del reproductor va al navegador del PC
+        w.CoreWebView2.NewWindowRequested += (s, e) =>
+        {
+            e.Handled = true;
+            if (e.Uri.StartsWith("https://www.youtube.com/watch")) try { Process.Start(e.Uri); } catch (Exception) { }
+        };
     }
 
     async Task PrepararWeb()
