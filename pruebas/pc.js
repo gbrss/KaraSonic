@@ -44,7 +44,9 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     await hasta(() => !!document.querySelector("#hoja .sel"), 60); await ev(() => document.querySelector("#hoja .sel span").click()); await dormir(9); await foto("06-reproductor");
     console.log("reproductor", await ev(() => [document.querySelector(".repro iframe").src, document.querySelector(".repro").offsetHeight, document.querySelector("#hoja .p:last-child").offsetHeight].join(" ")));
     for (const [n, u] of [["a", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"], ["b", "https://www.youtube.com/embed/dQw4w9WgXcQ"], ["c", "https://www.youtube.com/embed/aqz-KE-bpKQ"], ["d", "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE"]]) {
-      await ev(x => { const f = document.querySelector(".repro iframe"); f.src = x + "?autoplay=1&rel=0"; }, u); await dormir(10); await foto("07-" + n); }
+      await ev(x => { const f = document.querySelector(".repro iframe"), r = window.__r = {}; window.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === "onError") r.error = d.info; if (d.info && typeof d.info === "object") { if ("playerState" in d.info) r.estado = d.info.playerState; if ("currentTime" in d.info) r.t = d.info.currentTime; if (d.info.videoData && d.info.videoData.errorCode) r.codigo = d.info.videoData.errorCode; } } catch (_) {} };
+        f.onload = () => [1, 2, 3, 4].forEach(k => setTimeout(() => f.contentWindow.postMessage(JSON.stringify({event: "listening", id: 1, channel: "widget"}), "*"), k * 700)); f.src = x + "?autoplay=1&rel=0&enablejsapi=1"; }, u);
+      await dormir(14); await foto("07-" + n); console.log("jugador", n, await ev(() => JSON.stringify(window.__r))); }
     console.log("origen", await ev(() => location.href));
     await ev(() => { cerrarHoja(); $("url").value = ""; alEscribir(); });
     console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
