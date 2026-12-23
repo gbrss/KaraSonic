@@ -594,8 +594,9 @@ def pagina():
 
 def proteger():
     """Otras apps del teléfono también pueden llegar a 127.0.0.1: hace falta la clave de esta sesión."""
-    dada = request.cookies.get("ks") or request.args.get("t") or ""
-    if not hmac.compare_digest(dada.encode(), TOKEN.encode()):
+    # La cookie de una apertura anterior trae una clave vieja: no debe tapar a la nueva que viene en la dirección
+    dadas = (request.args.get("t", ""), request.cookies.get("ks", ""))
+    if not any(hmac.compare_digest(d.encode(), TOKEN.encode()) for d in dadas):
         base.abort(403)
 
 

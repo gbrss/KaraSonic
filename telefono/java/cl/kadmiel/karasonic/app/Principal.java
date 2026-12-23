@@ -94,6 +94,15 @@ public class Principal extends Activity {
             }
 
             @Override
+            public void onReceivedHttpError(WebView v, WebResourceRequest p, android.webkit.WebResourceResponse r) {
+                // sin esto, un error se ve como texto negro sobre negro
+                if (p.isForMainFrame())
+                    v.loadDataWithBaseURL(null, "<body style='background:#000;color:#eceaf6;font:18px sans-serif;padding:24px'>"
+                            + "<h3>KaraSonic no pudo abrir (" + r.getStatusCode() + ")</h3><p>Ciérrala desde las apps recientes y ábrela de nuevo.</p>",
+                            "text/html", "UTF-8", null);
+            }
+
+            @Override
             public void onPageFinished(WebView v, String url) {
                 if (esMotor(Uri.parse(url))) carga.setVisibility(View.GONE);
             }
