@@ -17,7 +17,7 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     console.log("canción lista en", await hasta(() => biblio.length > 0 || antes && [...antes.values()].some(f => f.error), 1500), "s", await ev(() => JSON.stringify([...antes.values()])));
     await dormir(3); await foto("04-lista"); await ev(() => abrir(biblio[0].job)); await dormir(2);
     console.log("letra", await ev(() => letra()));
-    await ev(() => { if (!lineas.length) { lineas = leer("[00:02.00] It always seems like\n[00:05.00] time stands still"); pintarLetra(); cambio(); } est.voz = 0.2; cambio(true); }); await dormir(2);
+    await ev(() => { if (!lineas.length) { lineas = leer("[00:02.00] It always seems like\n[00:05.00] time stands still"); pintarLetra(); cambio(); } est.voz = 0.2; pintarEstilo(); cambio(true); }); await dormir(2);
     await ev(() => { irA(Math.max(0, lineas[0].t - 0.5)); tocar(); }); await dormir(3);
     console.log("sincronía", await ev(() => [aPista.currentTime, aVoz.currentTime, vid.currentTime, vid.videoWidth, aPista.paused, $("estado").textContent].join(" ")));
   }
