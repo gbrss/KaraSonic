@@ -17,16 +17,16 @@ if [ -z "$IMAGEN" ]; then
   KARASONIC_FUENTE="file://$PWD/release/" bash linux/instalar.sh || exit 1
   SRC="$PWD"
 else
-  docker run -d --name k --network host --shm-size=1g -v "$PWD:/src" "$IMAGEN" sleep infinity
+  docker run -d --name ks --network host --shm-size=1g -v "$PWD:/src" "$IMAGEN" sleep infinity
   case "$IMAGEN" in
-    debian*) docker exec k sh -c "apt-get update -qq && apt-get install -y -qq sudo curl xvfb xauth >/dev/null" ;;
-    fedora*) docker exec k sh -c "dnf install -y -q sudo curl xorg-x11-server-Xvfb xorg-x11-xauth procps-ng" ;;
-    arch*)   docker exec k sh -c "pacman -Syu --noconfirm --needed sudo curl xorg-server-xvfb xorg-xauth procps-ng >/dev/null" ;;
+    debian*) docker exec ks sh -c "apt-get update -qq && apt-get install -y -qq sudo curl xvfb xauth >/dev/null" ;;
+    fedora*) docker exec ks sh -c "dnf install -y -q sudo curl xorg-x11-server-Xvfb xorg-x11-xauth procps-ng" ;;
+    arch*)   docker exec ks sh -c "pacman -Syu --noconfirm --needed sudo curl xorg-server-xvfb xorg-xauth procps-ng >/dev/null" ;;
   esac
-  docker exec k sh -c "useradd -m u && echo 'u ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers"
-  docker cp /tmp/prueba.mp4 k:/home/u/prueba.mp4; docker exec k chmod 644 /home/u/prueba.mp4
+  docker exec ks sh -c "useradd -m u && echo 'u ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers"
+  docker cp /tmp/prueba.mp4 ks:/home/u/prueba.mp4; docker exec ks chmod 644 /home/u/prueba.mp4
   ARCHIVO=/home/u/prueba.mp4; CASA=/home/u/KaraSonic; SRC=/src
-  correr() { docker exec -u u -e HOME=/home/u k bash -c "$1"; }
+  correr() { docker exec -u u -e HOME=/home/u ks bash -c "$1"; }
   correr "KARASONIC_FUENTE=file:///src/release/ bash /src/linux/instalar.sh" || exit 1
   NAV="$NAV --no-sandbox"
 fi
@@ -36,7 +36,7 @@ mkdir -p /tmp/nueva && mkdir -p /tmp/nueva/x && tar -xzf release/KaraSonic-linux
 tar -czf /tmp/nueva/KaraSonic-linux.tar.gz -C /tmp/nueva/x .
 echo "{\"version\":\"9.9\",\"sha256\":\"$(sha256sum /tmp/nueva/KaraSonic-linux.tar.gz | cut -d' ' -f1)\"}" > /tmp/nueva/linux.json
 rm -rf /tmp/nueva/x; chmod -R 755 /tmp/nueva
-if [ -z "$IMAGEN" ]; then cp -r /tmp/nueva "$HOME/nueva"; FUENTE="file://$HOME/nueva/"; else docker cp /tmp/nueva k:/home/u/nueva; docker exec k chmod -R 755 /home/u/nueva; FUENTE=file:///home/u/nueva/; fi
+if [ -z "$IMAGEN" ]; then cp -r /tmp/nueva "$HOME/nueva"; FUENTE="file://$HOME/nueva/"; else docker cp /tmp/nueva ks:/home/u/nueva; docker exec ks chmod -R 755 /home/u/nueva; FUENTE=file:///home/u/nueva/; fi
 
 correr "cat \$HOME/.local/share/applications/karasonic.desktop; (KARASONIC_FUENTE=$FUENTE KARASONIC_NAVEGADOR='$NAV' setsid xvfb-run -a -s '-screen 0 1366x768x24' $CASA/karasonic </dev/null >/dev/null 2>&1 &)"
 node pruebas/linux.js "$ARCHIVO"

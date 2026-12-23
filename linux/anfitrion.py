@@ -99,7 +99,7 @@ def ventana(url, perfil, *mas):
                              "--no-first-run", "--no-default-browser-check", "--password-store=basic",
                              "--autoplay-policy=no-user-gesture-required",
                              *os.environ.get("KARASONIC_NAVEGADOR", "").split(), *mas],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                            start_new_session=True)  # lo que diga el navegador queda en registro.txt
 
 
 pantalla = None
@@ -363,12 +363,19 @@ def main():
     hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
     hilo.start()
     print(f"KaraSonic {VERSION} en {url}", flush=True)
+    abierta = False
     if navegador():
         principal = ventana(url + "/", "perfil", "--window-size=1100,760")
-        principal.wait()
-        time.sleep(2)  # lo último que la página alcanza a guardar
-        servidor.shutdown()
-    else:
+        desde = time.monotonic()
+        codigo = principal.wait()
+        abierta = codigo == 0 or time.monotonic() - desde > 15  # si no llegó a abrirse, queda la pestaña normal
+        if abierta:
+            time.sleep(2)  # lo último que la página alcanza a guardar
+            servidor.shutdown()
+        else:
+            print(f"El navegador no abrió la ventana (código {codigo})", flush=True)
+            principal = None
+    if not abierta:
         webbrowser.open(url + "/")
         threading.Thread(target=vigilar_pestana, daemon=True).start()
         hilo.join()
