@@ -33,5 +33,7 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     console.log("versión", await ev(() => $("version").textContent)); await ev(() => windows("max")); await dormir(1); await foto("09-maximizada"); await ev(() => windows("max")); await dormir(1);
     ev(() => { cerrar(); }); await dormir(1);
   }
+  if (process.argv[2] === "4") { console.log("antes", await ev(() => JSON.stringify([version, hayNueva, innerWidth, innerHeight, devicePixelRatio]))); await foto("20-crear"); await ev(() => windows("actualizar")); }
+  if (process.argv[2] === "5") { console.log("después", await ev(() => JSON.stringify([version, hayNueva, biblio.map(c => c.titulo)]))); }
   process.exit();
 })().catch(e => { console.log("FALLÓ", e); process.exit(1); });

@@ -9,6 +9,9 @@ function Foto($n) {
   $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $i.Size); $i.Save("$PWD\r\$n.png"); $g.Dispose(); $i.Dispose()
 }
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Anotar "sin cambiar la resolución: $_" }
+# Escala del 125 %, como en muchos notebooks y pantallas Full HD
+Add-Type -Namespace W -Name E -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(int a, int b, IntPtr c, int d);'
+Anotar "escala: $([W.E]::SystemParametersInfo(0x9F, 1, [IntPtr]::Zero, 1))"; Start-Sleep 3
 Copy-Item KaraSonic.exe C:\ks\
 $p = Start-Process C:\ks\KaraSonic.exe -PassThru
 Start-Sleep 8; Foto '00-inicio'
@@ -32,7 +35,11 @@ Anotar "programa cerrado: $($p.HasExited); python abiertos: $(@(Get-Process pyth
 $t = Get-Date; $p = Start-Process C:\ks\KaraSonic.exe -PassThru
 for ($i = 0; $i -lt 60; $i++) { try { if ((Invoke-RestMethod http://127.0.0.1:9222/json) | Where-Object url -like 'http://127.0.0.1*') { break } } catch { }; Start-Sleep 1 }
 Anotar "segunda apertura: $([int]((Get-Date) - $t).TotalSeconds) s"; Start-Sleep 4; Foto '14-reabierto'
-Stop-Process -Id $p.Id -Force
+node pruebas/pc.js 4 2>&1 | Tee-Object -Append r/salida.txt
+Start-Sleep 25; Foto '15-actualizado'; node pruebas/pc.js 5 2>&1 | Tee-Object -Append r/salida.txt
+Anotar "exe: $((Get-Item C:\ks\KaraSonic.exe).VersionInfo.FileVersion)"
+Get-Process KaraSonic -ErrorAction SilentlyContinue | Stop-Process -Force
+
 Get-Content C:\ks\KaraSonic\registro.txt -Tail 60 -ErrorAction SilentlyContinue > r/registro.txt
 Copy-Item C:\ks\error.txt r/ -ErrorAction SilentlyContinue
 exit 0

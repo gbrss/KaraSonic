@@ -111,8 +111,7 @@ class BotonVentana : Control
 // La ventana: muestra la página del motor (static/pc.html) y le presta lo que solo Windows puede hacer
 partial class Ventana : Form
 {
-    public const string Version = "1.99";       // menor que la 2.0 definitiva, para que esta se pueda actualizar a ella
-    const string Visible_ = "2.0 de prueba";
+    public const string Version = "2.0";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
 
@@ -137,7 +136,10 @@ partial class Ventana : Form
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int cual, ref int valor, int largo);
 
-    float Escala { get { return DeviceDpi / 96f; } }
+    [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr h);
+
+    // La escala de Windows (100 %, 125 %…) del monitor donde está la ventana. DeviceDpi no sirve: sin un archivo .config siempre dice 96.
+    float Escala { get { try { return GetDpiForWindow(Handle) / 96f; } catch (EntryPointNotFoundException) { return 1; } } }
     int E(int v) { return (int)Math.Round(v * Escala); }
 
     protected override CreateParams CreateParams
@@ -155,8 +157,8 @@ partial class Ventana : Form
         AutoScaleMode = AutoScaleMode.None; FormBorderStyle = FormBorderStyle.None; DoubleBuffered = true; ResizeRedraw = true;
         StartPosition = FormStartPosition.Manual;
         var area = Screen.PrimaryScreen.WorkingArea;
-        MinimumSize = new Size(Math.Min(E(1000), area.Width), Math.Min(E(620), area.Height));
-        Size = new Size(Math.Min(E(1290), area.Width), Math.Min(E(810), area.Height));
+        Minimo();
+        Size = new Size(Math.Min(E(1290), area.Width), Math.Min(E(850), area.Height));
         Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
 
         estado.TextAlign = ContentAlignment.TopCenter; estado.ForeColor = Color.FromArgb(157, 154, 184); estado.Font = T.F(11); estado.BackColor = T.Fondo;
@@ -168,6 +170,13 @@ partial class Ventana : Form
         Bordes(); Acomodar();
         Shown += async (s, e) => { int redondo = 2; try { DwmSetWindowAttribute(Handle, 33, ref redondo, 4); } catch (Exception) { } await Iniciar(); };
         FormClosing += AlCerrar;
+    }
+
+    // El menor tamaño en que todo se ve completo
+    void Minimo()
+    {
+        var area = Screen.FromHandle(Handle).WorkingArea;
+        MinimumSize = new Size(Math.Min(E(960), area.Width), Math.Min(E(640), area.Height));
     }
 
     // ---------- Pantalla de inicio ----------
@@ -294,7 +303,7 @@ partial class Ventana : Form
             Func<string, string> t = k => d.ContainsKey(k) ? Convert.ToString(d[k]) : "";
             switch (t("que"))
             {
-                case "listo": Portada(false); web.Focus(); Enviar(new { evento = "version", actual = Visible_ }); portapapeles.Start(); await BuscarNueva(false); break;
+                case "listo": Portada(false); web.Focus(); Enviar(new { evento = "version", actual = Version }); portapapeles.Start(); await BuscarNueva(false); break;
                 case "min": WindowState = FormWindowState.Minimized; break;
                 case "max": Maximizar(); break;
                 case "arrastrar": ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); break;
@@ -428,9 +437,9 @@ partial class Ventana : Form
         try
         {
             nueva = await Publicada();
-            Enviar(new { evento = "version", actual = Visible_, nueva = nueva, buscada = pedida });
+            Enviar(new { evento = "version", actual = Version, nueva = nueva, buscada = pedida });
         }
-        catch (Exception) { if (pedida) Enviar(new { evento = "version", actual = Visible_, error = "No pude revisar. Comprueba tu conexión." }); }
+        catch (Exception) { if (pedida) Enviar(new { evento = "version", actual = Version, error = "No pude revisar. Comprueba tu conexión." }); }
     }
 
     // YouTube cambia seguido: se renueva yt-dlp y se reinicia el motor
@@ -476,7 +485,7 @@ partial class Ventana : Form
         if (m.Msg == 0x02E0) // la ventana pasó a un monitor con otra escala
         {
             var r = (int[])new int[4]; Marshal.Copy(m.LParam, r, 0, 4);
-            if (!completa && WindowState == FormWindowState.Normal) Bounds = Rectangle.FromLTRB(r[0], r[1], r[2], r[3]);
+            if (!completa && WindowState == FormWindowState.Normal) { MinimumSize = Size.Empty; Bounds = Rectangle.FromLTRB(r[0], r[1], r[2], r[3]); Minimo(); }
         }
         base.WndProc(ref m);
         if (m.Msg != 0x84 || (int)m.Result != 1) return; // solo WM_NCHITTEST sobre la ventana
