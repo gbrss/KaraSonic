@@ -1,5 +1,5 @@
 {
-  "version": "2.5",
-  "sha256": "a552e6d66accf5be9346efac2c5eeda8d4e2baf48805c50e3d5388996d068748",
-  "notas": "Con el teclado, Espacio canta la canción marcada y Enter la edita. Al cantar desde el editor, ofrece crear el video de nuevo si hubo cambios."
+  "version": "2.6",
+  "sha256": "fb10d7cbc7b20a16540c09dd49e32a350e926e6fb89a7475076dd52a911ca80e",
+  "notas": "En los resultados de YouTube, toca una canción para escucharla antes de elegirla"
 }
