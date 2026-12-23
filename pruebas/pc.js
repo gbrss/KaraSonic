@@ -46,7 +46,11 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     for (const [n, u] of [["a", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"], ["b", "https://www.youtube.com/embed/dQw4w9WgXcQ"], ["c", "https://www.youtube.com/embed/aqz-KE-bpKQ"], ["d", "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE"]]) {
       await ev(x => { const f = document.querySelector(".repro iframe"), r = window.__r = {}; window.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === "onError") r.error = d.info; if (d.info && typeof d.info === "object") { if ("playerState" in d.info) r.estado = d.info.playerState; if ("currentTime" in d.info) r.t = d.info.currentTime; if (d.info.videoData && d.info.videoData.errorCode) r.codigo = d.info.videoData.errorCode; } } catch (_) {} };
         f.onload = () => [1, 2, 3, 4].forEach(k => setTimeout(() => f.contentWindow.postMessage(JSON.stringify({event: "listening", id: 1, channel: "widget"}), "*"), k * 700)); f.src = x + "?autoplay=1&rel=0&enablejsapi=1"; }, u);
-      await dormir(14); await foto("07-" + n); console.log("jugador", n, await ev(() => JSON.stringify(window.__r))); }
+      await dormir(14); await foto("07-" + n); console.log("jugador", n, await ev(() => JSON.stringify(window.__r)));
+      for (const t of (await lista()).filter(x => x.url.includes("youtube"))) {
+        const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => w.onopen = r);
+        const r = await new Promise(r => { w.onmessage = m => r(JSON.parse(m.data)); w.send(JSON.stringify({id: 1, method: "Runtime.evaluate", params: {returnByValue: true, expression: "(()=>{const v=document.querySelector('video');return JSON.stringify([v&&v.currentTime,v&&v.paused,v&&v.readyState,document.body.innerText.slice(0,200)])})()"}})); });
+        console.log("dentro", n, t.type, r.result?.result?.value); w.close(); } }
     console.log("origen", await ev(() => location.href));
     await ev(() => { cerrarHoja(); $("url").value = ""; alEscribir(); });
     console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
