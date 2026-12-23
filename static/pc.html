@@ -327,8 +327,8 @@ async function encolar(que) {
   try { const {jobs} = await pedir("/encolar", que); aviso(jobs.length === 1 ? "Canción agregada" : jobs.length + " canciones agregadas"); mirar(); return true; }
   catch (e) { $("editor").hidden ? error(e) : falla(e); }
 }
-function elegirVideos(videos, marcados = true, titulo = "Elige las canciones") {
-  const marcas = videos.map(() => nodo("input", {type: "checkbox", checked: marcados}));
+function elegirVideos(videos, marcados = true, titulo = "Elige las canciones", pedirMas) {
+  videos = [...videos]; const marcas = videos.map(() => nodo("input", {type: "checkbox", checked: marcados}));
   const boton = nodo("button", {className: "p", onclick: () => cerrarHoja(videos.filter((v, i) => marcas[i].checked))});
   const todas = nodo("button", {className: "chico", onclick: () => { const v = !marcas.some(m => m.checked); marcas.forEach(m => m.checked = v); contar(); }});
   let contar = () => { const n = marcas.filter(m => m.checked).length; boton.disabled = !n; boton.textContent = !n ? "Marca las que quieras" : n === 1 ? "Preparar 1 canción" : "Preparar " + n + " canciones"; todas.textContent = n ? "Ninguna" : "Todas"; };
@@ -338,8 +338,9 @@ function elegirVideos(videos, marcados = true, titulo = "Elige las canciones") {
   const video = nodo("div", {className: "repro", hidden: true});
   let abierta = -1;
   const rotular = () => { const b = video.querySelector("button"); if (b) { b.textContent = marcas[abierta].checked ? "✓ Elegida · quitar" : "Elegir esta"; b.className = "chico" + (marcas[abierta].checked ? "" : " p"); } };
-  const filas = videos.map((v, i) => nodo("div", {className: "sel", tabIndex: 0, title: "Escuchar", onclick: e => { if (e.target !== marcas[i]) oirlo(i); }, onkeydown: e => { if (e.key === "Enter" && e.target === filas[i]) oirlo(i); }},
-    marcas[i], foto(v.miniatura), nodo("span", {className: "crece"}, nodo("span", {style: "display:block", textContent: v.titulo}), detalle(v) ? nodo("span", {className: "g", textContent: detalle(v)}) : null)));
+  const fila = (v, i) => nodo("div", {className: "sel", tabIndex: 0, title: "Escuchar", onclick: e => { if (e.target !== marcas[i]) oirlo(i); }, onkeydown: e => { if (e.key === "Enter" && e.target === filas[i]) oirlo(i); }},
+    marcas[i], foto(v.miniatura), nodo("span", {className: "crece"}, nodo("span", {style: "display:block", textContent: v.titulo}), detalle(v) ? nodo("span", {className: "g", textContent: detalle(v)}) : null));
+  const filas = videos.map(fila);
   function oirlo(i) {
     const id = idVideo(videos[i].url); if (!id) return;
     abierta = i; filas.forEach((f, k) => f.classList.toggle("oyendo", k === i));
@@ -350,14 +351,32 @@ function elegirVideos(videos, marcados = true, titulo = "Elige las canciones") {
   }
   marcas.forEach(m => m.onchange = () => { contar(); }); todas.onclick = () => { const v = !marcas.some(m => m.checked); marcas.forEach(m => m.checked = v); contar(); };
   const contarAntes = contar; contar = () => { contarAntes(); if (abierta >= 0) rotular(); };
-  return hoja(nodo("div", {className: "fila"}, nodo("h2", {className: "crece", textContent: titulo}), todas), video, nodo("div", {className: "lista"}, ...filas), boton);
+  const lista = nodo("div", {className: "lista"}, ...filas);
+  if (pedirMas) {  // YouTube no da páginas: se pide una búsqueda más larga y se suman las que no estaban
+    let cuantos = 15;
+    const mas = nodo("button", {className: "chico", style: "flex:none;margin:8px 0", textContent: "Cargar más resultados"});
+    mas.onclick = async () => {
+      mas.disabled = true; mas.textContent = "Buscando…";
+      try {
+        const vistos = new Set(videos.map(v => v.url)), nuevos = (await pedirMas(cuantos += 15)).filter(v => !vistos.has(v.url));
+        for (const v of nuevos) {
+          const m = nodo("input", {type: "checkbox"}); m.onchange = () => contar(); videos.push(v); marcas.push(m); filas.push(fila(v, videos.length - 1)); mas.before(filas.at(-1));
+        }
+        contar();
+        if (!nuevos.length || cuantos >= 90) { aviso("YouTube no tiene más resultados para esa búsqueda"); return mas.remove(); }
+      } catch (e) { cuantos -= 15; falla(e); }
+      mas.disabled = false; mas.textContent = "Cargar más resultados";
+    };
+    lista.append(mas);
+  }
+  return hoja(nodo("div", {className: "fila"}, nodo("h2", {className: "crece", textContent: titulo}), todas), video, lista, boton);
 }
 function foto(url) { const i = nodo("img", {alt: "", loading: "lazy", draggable: false}); i.onerror = () => i.remove(); if (url) i.src = url; return nodo("div", {className: "mini"}, url ? i : null); }
 async function conCarga(b, f) { const t = [...b.childNodes]; b.disabled = true; b.textContent = "Un momento…"; error(); try { await f(); } catch (e) { error(e); } b.disabled = false; b.replaceChildren(...t); }
 async function buscarEnYouTube(texto) {
   const {videos} = await pedir("/buscar", {texto});
   if (!videos.length) throw Error("YouTube no encontró nada con ese nombre");
-  const si = await elegirVideos(videos, false, "Resultados de YouTube");
+  const si = await elegirVideos(videos, false, "Resultados de YouTube", async cuantos => (await pedir("/buscar", {texto, cuantos})).videos);
   if (si && si.length && await encolar({videos: si})) { $("url").value = ""; alEscribir(); }
 }
 async function prepararEnlace() {

@@ -221,11 +221,11 @@ def restaurar(carpeta, fuente, lrc):
 ID_VIDEO = re.compile(r"(?:youtu\.be/|[?&]v=|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})")
 
 
-def buscar_youtube(texto):
+def buscar_youtube(texto, cuantos=15):
     """Los primeros videos que YouTube encuentra con ese nombre."""
     import yt_dlp
     with yt_dlp.YoutubeDL({"extract_flat": True, "quiet": True, **OPCIONES_YT}) as y:
-        datos = y.extract_info("ytsearch15:" + texto, download=False)
+        datos = y.extract_info(f"ytsearch{cuantos}:{texto}", download=False)
     return [{"url": "https://youtu.be/" + e["id"], "titulo": e.get("title") or e["id"],
              "canal": e.get("channel") or e.get("uploader") or "", "duracion": e.get("duration") or 0}
             for e in datos.get("entries") or [] if e and len(e.get("id") or "") == 11]

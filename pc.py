@@ -297,7 +297,8 @@ def buscar():
     if not texto:
         return jsonify(error="Escribe el nombre de la canción"), 400
     try:
-        videos = motor.buscar_youtube(texto)
+        cuantos = max(15, min(90, int(request.get_json().get("cuantos") or 15)))  # «Cargar más» pide de a 15
+        videos = motor.buscar_youtube(texto, cuantos)
     except Exception as e:
         return jsonify(error=error_claro(str(e))), 400
     return jsonify(videos=[{**v, "miniatura": miniatura_yt(v["url"])} for v in videos])
