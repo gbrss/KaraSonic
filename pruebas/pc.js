@@ -43,6 +43,9 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     await ev(() => ver("crear")); await ev(() => { $("url").value = "rick astley never gonna give you up"; alEscribir(); $("preparar").click(); });
     await hasta(() => !!document.querySelector("#hoja .sel"), 60); await ev(() => document.querySelector("#hoja .sel span").click()); await dormir(9); await foto("06-reproductor");
     console.log("reproductor", await ev(() => [document.querySelector(".repro iframe").src, document.querySelector(".repro").offsetHeight, document.querySelector("#hoja .p:last-child").offsetHeight].join(" ")));
+    for (const [n, u] of [["a", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"], ["b", "https://www.youtube.com/embed/dQw4w9WgXcQ"], ["c", "https://www.youtube.com/embed/aqz-KE-bpKQ"], ["d", "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE"]]) {
+      await ev(x => { const f = document.querySelector(".repro iframe"); f.src = x + "?autoplay=1&rel=0"; }, u); await dormir(10); await foto("07-" + n); }
+    console.log("origen", await ev(() => location.href));
     await ev(() => { cerrarHoja(); $("url").value = ""; alEscribir(); });
     console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
     await ev(() => cerrarEditor()); await ev(() => ver("canciones")); await dormir(1);
