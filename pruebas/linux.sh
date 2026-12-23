@@ -48,5 +48,6 @@ if [ -z "$IMAGEN" ]; then
   XAUTHORITY=$A ffmpeg -v error -y -f x11grab -video_size 1366x768 -i $X -frames:v 1 r/00-escritorio.png
 fi
 node pruebas/linux.js "$ARCHIVO"
+correr 'for o in "--multiple --file-filter=Audio|*.mp3" "--save --confirm-overwrite --filename=$HOME/a.lrc"; do timeout 6 xvfb-run -a zenity --file-selection $o 2>/dev/null; echo "zenity $? (124 = abrió)"; done'
 sleep 8
 correr "pgrep -af 'anfitrion.py|demucs|ffmpeg' | grep -v pgrep || echo 'nada quedó abierto'; echo REGISTRO; grep -v '\" 200 -' $CASA/registro.txt | tail -40"

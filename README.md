@@ -22,6 +22,18 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 
 ---
 
+## 🐧 Linux
+
+Ubuntu 22.04 o superior, Linux Mint, Debian, Fedora, Arch y derivadas (64 bits). En una terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gbrss/KaraSonic/main/linux/instalar.sh | bash
+```
+
+Instala todo en `~/KaraSonic` y lo agrega al menú de aplicaciones. Pide la clave solo si falta algún programa del sistema.
+Con tarjeta NVIDIA la usa para quitar la voz; sin ella trabaja con el procesador. Se actualiza desde **Ajustes**
+y se quita con `~/KaraSonic/desinstalar.sh`.
+
 ## Tabla de contenidos
 
 - [Funciones](#funciones)

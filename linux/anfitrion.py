@@ -97,7 +97,7 @@ def navegador():
 
 def ventana(url, perfil, *mas, extra="KARASONIC_NAVEGADOR"):
     return subprocess.Popen([navegador(), f"--app={url}", f"--user-data-dir={CASA / perfil}", "--class=KaraSonic",
-                             "--no-first-run", "--no-default-browser-check", "--password-store=basic",
+                             "--no-first-run", "--no-default-browser-check", "--password-store=basic", "--disable-features=Translate",
                              "--autoplay-policy=no-user-gesture-required",
                              *os.environ.get(extra, "").split(), *mas],
                             start_new_session=True)  # lo que diga el navegador queda en registro.txt
