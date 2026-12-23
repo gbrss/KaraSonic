@@ -1,5 +1,5 @@
 {
-  "version": "2.3",
-  "sha256": "abb0ff1fe88d23da951f2035bc76490f21262c08a8f581b6aa38afaa5f03e50c",
-  "notas": "Buscar en YouTube por nombre, dúos, video vertical, 1080p, aviso de Windows al terminar y el PC no se suspende mientras procesa."
+  "version": "2.4",
+  "sha256": "bbd63624c31fdf3a482213ad0225a183d3b7cbeaafb49033b67c1bca8195cd56",
+  "notas": "Al cantar desde el editor, si cambiaste algo después de crear el video, te ofrece crearlo de nuevo."
 }
