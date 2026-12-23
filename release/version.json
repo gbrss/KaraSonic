@@ -1,5 +1,5 @@
 {
-  "version": "2.1",
-  "sha256": "2c61a2a6b693b369c5213494bc424acd0b8aa0976d3a53034a561e047063446b",
-  "notas": "La ventana recuerda su tamaño y posición, y la primera vez abre en el tamaño mínimo."
+  "version": "2.2",
+  "sha256": "9c4b85b657444219446860f3d102293679a3431fc4900f2cac575f784397ddd6",
+  "notas": "Botón para cerrar la pantalla de cantar con el mouse y flechas del teclado para moverte por tus canciones."
 }
