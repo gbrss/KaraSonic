@@ -54,7 +54,7 @@ nav em{position:absolute;top:-4px;left:14px;background:var(--vio);color:#fff;fon
 .chips button.si{color:#fff;border-color:var(--vio);background:#2b2352}
 .campo{margin-top:16px}.campo>span{display:flex;justify-content:space-between;color:var(--suave);font-size:14px;margin-bottom:8px}
 .campo>span b{color:var(--texto)}
-input[type=range]{padding:0;background:none;accent-color:var(--vio);min-height:36px}
+input[type=range]{padding:0;background:none;accent-color:var(--vio);min-height:36px;touch-action:pan-y}
 .pasos{display:flex;align-items:center;gap:8px}.pasos button{width:56px;font-size:22px;padding:0;flex:none}.pasos b{flex:1;text-align:center}
 .color{width:42px;height:42px;min-height:0;border-radius:50%;padding:0;border:3px solid var(--panel);flex:none}
 .color.si{box-shadow:0 0 0 2px #fff}
@@ -423,6 +423,13 @@ function pintarEstilo() {
   const a = Math.round(est.adelanto * 10) / 10; $("adelanto").textContent = a ? Math.abs(a).toFixed(1).replace(".", ",") + " s " + (a < 0 ? "antes" : "después") : "Sin cambio";
 }
 $("voz").oninput = () => { est.voz = +$("voz").value; pintarEstilo(); };
+// toque-barras: si el dedo terminó bajando la pantalla, la barra vuelve a como estaba
+for (const r of document.querySelectorAll("input[type=range]")) {
+  let antes = null;
+  r.addEventListener("pointerdown", () => antes = r.value);
+  r.addEventListener("pointercancel", () => { if (antes !== null && r.value !== antes) { r.value = antes; r.dispatchEvent(new Event("input")); } antes = null; });
+}
+// fin toque-barras
 for (const b of document.querySelectorAll("[data-p]")) b.onclick = () => { const p = b.dataset.p, lim = p === "tono" ? 6 : 10; est[p] = Math.max(-lim, Math.min(lim, Math.round((est[p] + +b.dataset.d) * 10) / 10)); pintarEstilo(); };
 
 function mostrar(que, archivo) {
