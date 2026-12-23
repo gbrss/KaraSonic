@@ -1,5 +1,5 @@
 {
-  "version": "2.6",
-  "sha256": "fb10d7cbc7b20a16540c09dd49e32a350e926e6fb89a7475076dd52a911ca80e",
-  "notas": "En los resultados de YouTube, toca una canción para escucharla antes de elegirla"
+  "version": "2.7",
+  "sha256": "32e8ac4c7b5bcf32cfbe76dd5371c6015dec03bbe623ddcfff933563424bac3a",
+  "notas": "Botón «Cargar más resultados» en la búsqueda de YouTube"
 }

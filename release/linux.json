@@ -1,5 +1,5 @@
 {
-  "version": "2.6",
-  "sha256": "1f5066c0f66fa648b8be7a6369fd4492afe027afc7291806991215a9d2f8716a",
-  "notas": "Primera versión para Linux"
+  "version": "2.7",
+  "sha256": "b96bc1c76b8732d1d4bc3472a492685e39e54544b11b783f39b3048b56fb82ee",
+  "notas": "Botón «Cargar más resultados» en la búsqueda de YouTube"
 }
