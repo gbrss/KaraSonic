@@ -536,9 +536,9 @@ $("nueva").onclick = async () => {
 };
 window.alActualizar = (pct, fallo) => {
   const b = $("nueva");
-  if (pct >= 0 && pct < 100) return b.textContent = "Descargando " + pct + " %";
+  if (pct >= 0 && pct < 100) { b.disabled = true; return b.textContent = "Descargando " + pct + " %"; }
   b.disabled = false; b.textContent = "Buscar actualización";
-  aviso(pct < 0 ? "No se pudo descargar: " + fallo : "Descargada. Confirma la instalación.");
+  aviso(pct === -2 ? "Activa «Permitir de esta fuente» y vuelve atrás" : pct < 0 ? "No se pudo descargar: " + fallo : "Descargada. Confirma la instalación.");
 };
 // ---------- Batería ----------
 let bateriaDespues = false;

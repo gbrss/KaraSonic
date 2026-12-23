@@ -25,8 +25,8 @@ echo "antes: $(version)" >> r/salida.txt
 adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r')
 node telefono/pruebas/pulsar.js >> r/salida.txt 2>&1
 sleep 8; adb exec-out screencap -p > r/01-dialogo.png
-tocar "settings" && { sleep 3; adb exec-out screencap -p > r/02-permiso.png; tocar "allow from this source"; sleep 2; for i in 1 2 3; do adb shell input keyevent 4; sleep 5; adb shell dumpsys window | grep mCurrentFocus | tee -a r/salida.txt | grep -q settings || break; done; }
-adb exec-out screencap -p > r/03-confirmar.png
+adb exec-out screencap -p > r/02-permiso.png; tocar "allow from this source" && { sleep 2; for i in 1 2 3; do adb shell input keyevent 4; sleep 5; adb shell dumpsys window | grep mCurrentFocus | tee -a r/salida.txt | grep -q settings || break; done; }
+sleep 12; adb exec-out screencap -p > r/03-confirmar.png
 tocar "update|install"
 sleep 20; adb exec-out screencap -p > r/04-despues.png
 echo "despues: $(version)" >> r/salida.txt

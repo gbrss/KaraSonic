@@ -192,6 +192,10 @@ public class Principal extends Activity {
         Motor.aLaVista = true;
         getSystemService(android.app.NotificationManager.class).cancel(2);
         Instalador.confirmar(this);
+        if (esperaPermiso) {
+            esperaPermiso = false;
+            if (getPackageManager().canRequestPackageInstalls()) pedirActualizacion();
+        }
     }
 
     @Override
@@ -238,6 +242,24 @@ public class Principal extends Activity {
     // ---------- Actualización ----------
 
     private volatile boolean actualizando;
+    private boolean esperaPermiso;
+
+    /** Sin el permiso de instalar, Android descarta la confirmación: se pide antes de descargar. */
+    private void pedirActualizacion() {
+        if (actualizando) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            esperaPermiso = true;
+            js("alActualizar(-2)");
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        actualizando = true;
+        new Thread(new Runnable() {
+            public void run() {
+                instalarNueva();
+            }
+        }).start();
+    }
 
     /** Baja el APK directo a una sesión de instalación; Android comprueba la firma y pide confirmar. */
     private void instalarNueva() {
@@ -395,13 +417,11 @@ public class Principal extends Activity {
 
         @JavascriptInterface
         public void actualizar() {
-            if (actualizando) return;
-            actualizando = true;
-            new Thread(new Runnable() {
+            hilo.post(new Runnable() {
                 public void run() {
-                    instalarNueva();
+                    pedirActualizacion();
                 }
-            }).start();
+            });
         }
 
         @JavascriptInterface
