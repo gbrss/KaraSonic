@@ -9,7 +9,6 @@ function Foto($n) {
   $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $i.Size); $i.Save("$PWD\r\$n.png"); $g.Dispose(); $i.Dispose()
 }
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Anotar "sin cambiar la resolución: $_" }
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-allow-origins=*'
 Copy-Item KaraSonic.exe C:\ks\
 $p = Start-Process C:\ks\KaraSonic.exe -PassThru
 Start-Sleep 8; Foto '00-inicio'

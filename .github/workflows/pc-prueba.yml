@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+      - name: Abrir el puerto de depuración (solo en esta prueba)
+        shell: bash
+        run: sed -i 's/--autoplay-policy=no-user-gesture-required"/--autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 --remote-allow-origins=*"/' gui/Karaoke.cs && grep -c 9222 gui/Karaoke.cs
       - name: Compilar
         shell: pwsh
         run: |
