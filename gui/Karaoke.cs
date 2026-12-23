@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.18";
+    public const string Version = "1.19";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -262,7 +262,8 @@ class Ventana : Form
     string fondo = "video", videoListo = "karaoke.mp4", letraFuente = "";
     readonly Stack<Tuple<string, decimal, string>> pasos = new Stack<Tuple<string, decimal, string>>(); // letra, ajuste y fuente
     bool detenerCola, sinNvidia, avisado;
-    string prefijo = "";
+    string prefijo = "", guardado = ""; // guardado: letra y ajustes tal como están en el disco
+    bool preparando;
 
     // Si la app se cerró mal pueden quedar procesos del motor abiertos, que bloquean la carpeta.
     // Solo se cierran los que se ejecutan desde nuestras carpetas; como hay una sola ventana abierta, sobran.
@@ -361,7 +362,11 @@ class Ventana : Form
         fuenteLetra.Click += async (s, e) => await CambiarFuente();
         Poner(izq, miniatura, 18, 74, 626, 352, A | AnchorStyles.Right | AnchorStyles.Bottom);
         miniatura.BringToFront();
-        enlace.TextChanged += async (s, e) => await Previsualizar();
+        enlace.TextChanged += async (s, e) =>
+        {
+            if (preparando) return;
+            if (job == null) await Previsualizar(); else await Anunciar(); // con una canción abierta, no se toca
+        };
         var der = Poner(this, new Tarjeta(), 700, 190 + Alto, 316, 444, D | AnchorStyles.Bottom);
         fVideo.Principal = fColores.Principal = oir.Principal = abrir.Principal = carpeta.Principal = false;
         fVideo.Elegido = true;
@@ -471,7 +476,7 @@ class Ventana : Form
     {
         crear.Enabled = vista.Enabled = sincronizar.Enabled = anadir.Enabled = !ocupado && job != null && letra.TextLength > 0;
         fuenteLetra.Enabled = !ocupado && job != null;
-        fuenteLetra.Visible = deshacer.Visible = importar.Visible = exportar.Visible = job != null;
+        fuenteLetra.Visible = deshacer.Visible = importar.Visible = exportar.Visible = job != null && !preparando;
         importar.Enabled = !ocupado && job != null;
         exportar.Enabled = !ocupado && letra.TextLength > 0;
         deshacer.Enabled = !ocupado && pasos.Count > 0;
@@ -617,12 +622,12 @@ class Ventana : Form
     // YouTube cambia seguido: se renueva yt-dlp y se reinicia el motor
     async Task ActualizarDescargador()
     {
+        await Guardar();
         Progreso("Actualizando el descargador de YouTube…", -1);
         await Task.Run(() => Pip("-m pip install --upgrade --no-warn-script-location \"yt-dlp[default]\""));
         Cerrar();
         if (servidor != null) servidor.WaitForExit(10000);
-        job = null; abrir.Enabled = carpeta.Enabled = false; letra.Clear();
-        preparado = null; Acomodar();
+        Soltar();
         await Arrancar();
     }
 
@@ -874,13 +879,13 @@ class Ventana : Form
         origen.SetBounds(x, origen.Top, izq.Width - x - 18, origen.Height);
     }
 
-    async Task Previsualizar()
+    async Task Previsualizar(string url = null)
     {
-        var id = IdDe(enlace.Text.Trim());
+        var id = IdDe(url ?? enlace.Text.Trim());
         if (id == video) return;
         video = id; miniatura.Imagen = null;
-        titulo.Text = letra.TextLength > 0 ? tituloListo : "Tu canción aparecerá aquí";
-        origen.Text = letra.TextLength > 0 ? origenListo : "Pega un enlace de YouTube para comenzar.";
+        titulo.Text = "Tu canción aparecerá aquí";
+        origen.Text = "Pega un enlace de YouTube para comenzar.";
         Acomodar();
         if (id == null) return;
         foreach (var tam in new[] { "maxresdefault", "mqdefault" }) // no todos los videos tienen la grande
@@ -906,10 +911,58 @@ class Ventana : Form
                 var json = await w.DownloadStringTaskAsync("https://www.youtube.com/oembed?format=json&url=https://youtu.be/" + id);
                 if (video != id || id == preparado) return;
                 titulo.Text = (string)new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json)["title"];
-                origen.Text = "Pulsa Preparar canción.";
+                origen.Text = preparando ? "Preparando…" : "Pulsa Preparar canción.";
             }
         }
         catch (Exception) { }
+    }
+
+    // Enlace nuevo con una canción abierta: solo se avisa abajo, sin cambiar lo que se está editando
+    async Task Anunciar()
+    {
+        var url = enlace.Text.Trim(); var id = IdDe(url);
+        if (ocupado || id == null && !url.Contains("list=") || id != null && id == preparado) return;
+        const string Luego = "Pulsa Preparar canción cuando termines con esta.";
+        Decir("Enlace nuevo en espera. " + Luego);
+        if (id == null) return;
+        try
+        {
+            using (var w = Web())
+            {
+                var json = await w.DownloadStringTaskAsync("https://www.youtube.com/oembed?format=json&url=https://youtu.be/" + id);
+                if (ocupado || job == null || enlace.Text.Trim() != url) return;
+                Decir("En espera: " + (string)new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json)["title"] + ". " + Luego);
+            }
+        }
+        catch (Exception) { }
+    }
+
+    // Deja la ventana sin canción abierta
+    void Soltar()
+    {
+        job = null; preparado = null; letra.Clear(); pasos.Clear(); abrir.Enabled = carpeta.Enabled = false;
+        Habilitar(); video = ""; // para que se vuelva a mostrar el enlace pegado, si hay
+        Refrescar();
+    }
+
+    async void Refrescar(string url = null) { await Previsualizar(url); }
+
+    Dictionary<string, object> Ajustes()
+    {
+        return new Dictionary<string, object> { { "letra", letra.Text.Trim() == "" ? "" : letra.Text }, { "fondo", fondo }, { "voz", voz.Value * 0.05 }, { "adelanto", (double)ajuste.Value },
+            { "tono", tono }, { "color", Colores[iColor] }, { "tam", Tamanos[iTam] }, { "pos", Posiciones[iPos] } };
+    }
+
+    // Lo editado queda guardado antes de pasar a otra canción
+    async Task Guardar()
+    {
+        if (job == null || !Directory.Exists(Path.Combine(motor, "trabajos", job)) || new JavaScriptSerializer().Serialize(Ajustes()) == guardado) return;
+        try
+        {
+            await Pedir("/guardar/" + job, Ajustes());
+            guardado = new JavaScriptSerializer().Serialize(Ajustes());
+        }
+        catch (Exception ex) { throw new Exception("No pude guardar los cambios de la canción abierta: " + ex.Message); }
     }
 
     // Si se copia un enlace de YouTube, se pega solo
@@ -923,7 +976,7 @@ class Ventana : Form
         ultimoCopiado = t;
         if (t.Length < 300 && t.IndexOf(' ') < 0 && (IdDe(t) != null || Regex.IsMatch(t, @"^https://(www\.|music\.|m\.)?youtube\.com/playlist\?list=")) && enlace.Text.Trim() != t)
         {
-            enlace.Text = t; Decir("Enlace pegado desde el portapapeles.");
+            enlace.Text = t; if (job == null) Decir("Enlace pegado desde el portapapeles.");
         }
     }
 
@@ -1066,7 +1119,8 @@ class Ventana : Form
             catch (Exception ex) { if (ex.Message != "cancelado") fallas.Add(elegidos[i]["titulo"] + ": " + ex.Message.Split('\n')[0]); }
         }
         prefijo = "";
-        if (primera != null)
+        if (IdDe(enlace.Text.Trim()) == null) enlace.Clear(); // la lista ya se procesó
+        if (primera != null && job == null) // si hay una canción abierta, se queda
         {
             try
             {
@@ -1085,26 +1139,44 @@ class Ventana : Form
     async Task Preparar(string archivoLocal = null)
     {
         if (!Seguir()) return;
-        var anterior_ = job; var texto = letra.Text;
-        Ocupado(true); abrir.Enabled = carpeta.Enabled = false; letra.Clear();
-        preparado = null; Acomodar();
+        Ocupado(true);
+        try { await Guardar(); }
+        catch (Exception ex) { Ocupado(false); Fallo(ex); return; }
+        // Si falla o se cancela, vuelve todo lo que había en pantalla
+        string texto = letra.Text, titulo_ = titulo.Text, origen_ = origen.Text, video_ = video, preparado_ = preparado;
+        var imagen_ = miniatura.Imagen == null ? null : new Bitmap(miniatura.Imagen);
+        var url = enlace.Text.Trim();
+        preparando = true;
+        Habilitar();
+        abrir.Enabled = carpeta.Enabled = false; letra.Clear();
+        preparado = null; video = "";
+        Refrescar(archivoLocal == null ? url : "");
+        if (archivoLocal != null) { titulo.Text = Path.GetFileNameWithoutExtension(archivoLocal); origen.Text = "Preparando…"; }
         try
         {
-            var pedido = archivoLocal == null ? IdDe(enlace.Text.Trim()) : null;
-            var r = await Pedir("/preparar", archivoLocal == null ? (object)new { url = enlace.Text.Trim() } : new { archivo = archivoLocal });
+            var r = await Pedir("/preparar", archivoLocal == null ? (object)new { url = url } : new { archivo = archivoLocal });
             var id = (string)r["job"];
             Cancelable(id);
             var e = await Esperar(id);
+            bool habia = job != null && job != id;
             job = id;
-            if (archivoLocal != null) { enlace.Clear(); video = null; miniatura.Imagen = null; }
-            Cargar(e); preparado = pedido; tituloListo = titulo.Text; origenListo = origen.Text; Acomodar();
-            Decir("Revisa la letra y pulsa Crear video.");
+            if (archivoLocal != null && IdDe(enlace.Text.Trim()) == preparado_) enlace.Clear();
+            Cargar(e); preparado = archivoLocal == null ? IdDe(url) : null; tituloListo = titulo.Text; origenListo = origen.Text; Acomodar();
+            Decir("Revisa la letra y pulsa Crear video." + (habia ? " La anterior quedó en Mis canciones." : ""));
         }
         catch (Exception ex)
         {
-            if (anterior_ != null) { letra.Text = texto; carpeta.Enabled = true; } // se conserva la canción que había
+            if (job != null)
+            {
+                letra.Text = texto; titulo.Text = titulo_; origen.Text = origen_; video = video_; preparado = preparado_;
+                miniatura.Imagen = imagen_; imagen_ = null; Acomodar();
+                carpeta.Enabled = true; abrir.Enabled = File.Exists(Path.Combine(motor, "trabajos", job, videoListo));
+            }
+            else { video = ""; preparando = false; Refrescar(); }
             if (ex.Message == "cancelado") Decir("Cancelado."); else Fallo(ex);
         }
+        if (imagen_ != null) imagen_.Dispose();
+        preparando = false;
         Ocupado(false);
     }
 
@@ -1126,6 +1198,7 @@ class Ventana : Form
         pasos.Clear();
         videoListo = (string)dato("video", "karaoke.mp4");
         abrir.Enabled = File.Exists(Path.Combine(motor, "trabajos", job, videoListo)); carpeta.Enabled = true;
+        guardado = new JavaScriptSerializer().Serialize(Ajustes());
     }
 
     // Segundo de la línea donde está el cursor, para que la vista previa parta ahí
@@ -1276,15 +1349,18 @@ class Ventana : Form
                     try
                     {
                         await Pedir("/borrar/" + d.Jobs[i], new { });
-                        if (d.Jobs[i] == job) { job = null; preparado = null; letra.Clear(); abrir.Enabled = carpeta.Enabled = false; titulo.Text = "Tu canción aparecerá aquí"; origen.Text = "Pega un enlace de YouTube para comenzar."; Acomodar(); Habilitar(); }
+                        if (d.Jobs[i] == job) Soltar();
                         await llenar();
                     }
                     catch (Exception ex) { Fallo(ex); }
                 };
                 if (d.ShowDialog(this) != DialogResult.OK || d.Lista.Elegida < 0) return;
                 var id = d.Jobs[d.Lista.Elegida];
+                await Guardar();
                 var info = await Pedir("/abrir/" + id, new { });
-                job = id; preparado = null; video = null; miniatura.Imagen = null; enlace.Clear(); Acomodar();
+                job = id;
+                if (IdDe(enlace.Text.Trim()) == preparado) enlace.Clear(); // un enlace en espera se conserva
+                preparado = null; video = null; miniatura.Imagen = null; Acomodar();
                 Cargar(info); tituloListo = titulo.Text; origenListo = origen.Text; Habilitar();
                 Decir("Canción abierta.");
             }

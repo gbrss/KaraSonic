@@ -1,5 +1,5 @@
 {
-  "version": "1.18",
-  "sha256": "ed5ad01f890f8cce696d8aa8250ed7860815db777549c7d4ab93a295a00b5731",
-  "notas": "Control remoto completo: cantar en la pantalla del PC, cola, listas de YouTube, estilo de letra, búsqueda y MP3"
+  "version": "1.19",
+  "sha256": "27e0033f02704c013782f174ec9b2e3a6d8cb7af41000acbb9f704e3c84effc5",
+  "notas": "Copiar otro enlace ya no reemplaza la canción abierta: queda en espera. Los cambios de letra y ajustes se guardan al pasar a otra canción."
 }

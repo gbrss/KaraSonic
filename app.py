@@ -135,6 +135,19 @@ def abrir(job):
     return jsonify(estados[job])
 
 
+@app.post("/guardar/<job>")
+def guardar(job):
+    """Guarda lo editado sin crear el video."""
+    carpeta = carpeta_de(job)
+    d = request.get_json()
+    datos = {k: d[k] for k in ("fondo", "voz", "adelanto", "tono", "color", "tam", "pos") if k in d}
+    if d.get("letra"):
+        info = motor.leer_info(carpeta)
+        datos.update(letra=d["letra"], fuentes={**info.get("fuentes", {}), info.get("letra_fuente", "propia"): d["letra"]})
+    motor.guardar_info(carpeta, **datos)
+    return jsonify(ok=True)
+
+
 @app.post("/fuente/<job>")
 def fuente(job):
     carpeta = carpeta_de(job)
