@@ -558,7 +558,11 @@ def armar(carpeta, ajustes, aviso):
     except Exception:
         temporal.unlink(missing_ok=True)
         raise
-    return publicar_video(carpeta, temporal, vista, "vertical" if vertical else "karaoke")
+    nombre = publicar_video(carpeta, temporal, vista, "vertical" if vertical else "karaoke")
+    if not vista:  # con qué se hizo, para saber si después se cambió algo
+        guardar_info(carpeta, hecho={"letra": lrc, "fondo": fondo, "voz": voz_guia, "adelanto": adelanto, "tono": tono,
+                                     **estilo, **salida})
+    return nombre
 
 
 def publicar_video(carpeta, temporal, vista, tipo="karaoke"):

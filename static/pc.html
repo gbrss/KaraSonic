@@ -500,6 +500,7 @@ async function abrir(id) {
   if (est.color2 === est.color) est.color2 = est.color === "rosa" ? "calipso" : "rosa";
   $("titulo").textContent = i.titulo; $("cuerpo").hidden = true; $("editor").hidden = false; decirEstado("");
   lineas = leer(i.letra); duo = lineas.some(l => l.v > 1); $("lineas").scrollTop = 0; pintarDuo(); pintarLetra(); pintarFuente(); pintarEstilo(); pintarFinal(); modo(i.video ? "karaoke" : "vivo"); pintarDeshacer();
+  if (i.video && !i.hecho && !i.cambiado) info.hecho = {...est, letra: letra()};
   if (i.ocupado) esperar();
 }
 const decirEstado = t => $("estado").textContent = [reloj(info.duracion), info.origen, t].filter(Boolean).join(" · ");
@@ -699,6 +700,23 @@ function dibujar() {
 }
 
 // ---------- Crear el video ----------
+// ¿Lo que se ve en el editor es distinto de lo que tiene el video?
+function sinVideoAlDia() {
+  const h = info.hecho; if (!h) return true;
+  const lineasDe = ls => ls.filter(l => l.x || l.t != null).map(l => [l.t == null ? null : Math.round(l.t * 100), l.x, l.x ? l.v : 1]);
+  const antes = leer(h.letra), ahora = lineasDe(lineas), claves = ["fondo", "color", "tam", "pos", "formato", "calidad"];
+  if (ahora.some(l => l[2] > 1)) claves.push("color2");
+  return JSON.stringify(lineasDe(antes)) !== JSON.stringify(ahora) || claves.some(k => h[k] != null && String(h[k]) !== String(est[k]))
+    || ["voz", "tono", "adelanto"].some(k => Math.abs((+h[k] || 0) - (+est[k] || 0)) > 0.001);
+}
+async function cantarDesdeEditor() {
+  const id = job, yo = {job: id, titulo: info.titulo};
+  if (!sinVideoAlDia()) return cantar(yo);
+  const r = await hoja(nodo("h2", {textContent: "El video no tiene tus últimos cambios"}), nodo("p", {className: "g", textContent: "Créalo de nuevo para verlos al cantar."}),
+    nodo("div", {className: "dos"}, nodo("button", {textContent: "Cantar el anterior", onclick: () => cerrarHoja("anterior")}), nodo("button", {className: "p", textContent: "Crear y cantar", onclick: () => cerrarHoja("crear")})));
+  if (!r || id !== job) return;
+  if (r === "anterior" || await armar()) cantar(yo);
+}
 function pintarFinal(e) {
   if (armando) {
     if (!$("final").barra) { const que = nodo("span", {className: "crece corta"}), pct = nodo("b", {style: "color:var(--cal)"}), b = nodo("i"); $("final").barra = {que, pct, b}; $("final").replaceChildren(nodo("section", {className: "t", style: "padding:14px 18px;display:flex;flex-direction:column;gap:10px"}, nodo("div", {className: "fila"}, que, pct, nodo("button", {className: "chico mal", textContent: "Cancelar", onclick: () => { quitados.add(job); pedir("/cancelar/" + job, {}).catch(falla); }})), nodo("div", {className: "barra"}, b))); }
@@ -709,11 +727,11 @@ function pintarFinal(e) {
     if (est[clave] === k) return; est[clave] = k; cambio(true); pintarFinal(); if (clave === "formato") { if (modoVer !== "vivo") modo("vivo"); else aplicarModo(); } }})));
   const salida = nodo("div", {id: "salida"}, grupo("Formato", "formato", [["h", "Horizontal"], ["v", "Vertical"]]), grupo("Calidad", "calidad", [["720", "720p"], ["1080", "1080p"]]));
   const crear = nodo("button", {className: info.video ? "" : "p", textContent: info.video ? "Crear de nuevo" : "Crear video", onclick: armar});
-  $("final").replaceChildren(salida, info.video ? nodo("div", {className: "dos"}, crear, nodo("button", {className: "p", textContent: "Cantar", onclick: () => cantar({job, titulo: info.titulo})})) : crear);
+  $("final").replaceChildren(salida, info.video ? nodo("div", {className: "dos"}, crear, nodo("button", {className: "p", textContent: "Cantar", onclick: cantarDesdeEditor})) : crear);
 }
 async function armar() {
   if (!lineas.some(l => l.x)) return aviso("Primero pon la letra de la canción"); await guardar(); quitados.delete(job);
-  try { await pedir("/armar/" + job, {...est, letra: letra(), vista: false}); esperar(); } catch (e) { falla(e); }
+  try { await pedir("/armar/" + job, {...est, letra: letra(), vista: false}); return await esperar(); } catch (e) { falla(e); }
 }
 async function esperar() {
   const id = job; armando = true; pintarFinal(); let e;
@@ -721,7 +739,9 @@ async function esperar() {
     for (;;) { e = await pedir("/estado/" + id); if (job !== id) return; if (!e.ocupado) break; pintarFinal(e); await dormir(700); }
     if (e.error) throw Error(e.error);
     armando = false; info.video = e.archivo || info.video; info.sello = Date.now(); pintarFinal(); modo("karaoke"); aviso("¡Video listo!", "Abrir carpeta", () => windows("mostrar", {job: id, archivo: info.video}));
-    if (lineas.some(l => l.t == null)) { const i = await pedir("/abrir/" + id, {}); if (job === id) { lineas = leer(i.letra); pintarLetra(); } }
+    const i = await pedir("/abrir/" + id, {}); if (job !== id) return;
+    info.hecho = i.hecho; if (lineas.some(l => l.t == null)) { lineas = leer(i.letra); pintarLetra(); }
+    return true;
   } catch (x) { if (job === id) { armando = false; pintarFinal(); if (x.message === "cancelado") aviso("Cancelado"); else falla(x); } }
 }
 const nombre = () => info.titulo.replace(/[\\/:*?"<>|\x00-\x1f]/g, "").slice(0, 80).trim().replace(/\.+$/, "") || "Canción";

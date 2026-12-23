@@ -359,9 +359,12 @@ def abrir(job):
     else:
         estados[job] = {"ocupado": False, "error": None, **info}
     video = info.get("video", "karaoke.mp4")
+    # Videos de versiones anteriores, sin registro de cómo se hicieron: cambió si se guardó algo después
+    cambiado = "hecho" not in info and (carpeta / video).is_file() and \
+        (carpeta / "info.json").stat().st_mtime - (carpeta / video).stat().st_mtime > 5
     e = estados[job]
     return jsonify({**info, "ocupado": bool(e.get("ocupado")), "paso": e.get("paso"), "pct": e.get("pct"),
-                    "video": video if (carpeta / video).is_file() else "",
+                    "video": video if (carpeta / video).is_file() else "", "cambiado": cambiado,
                     "duracion": info.get("duracion") or duracion_de(carpeta)})
 
 
