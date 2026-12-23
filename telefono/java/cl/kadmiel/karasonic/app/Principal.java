@@ -55,6 +55,7 @@ import java.util.regex.Pattern;
 /** La pantalla: muestra la página del motor y le presta lo que solo Android puede hacer. */
 public class Principal extends Activity {
     private static final int CANCION = 1, LETRA = 2;
+    private static final String APK = "https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk";
     private final Handler hilo = new Handler(Looper.getMainLooper());
     private FrameLayout raiz;
     private WebView web;
@@ -190,6 +191,11 @@ public class Principal extends Activity {
         super.onStart();
         Motor.aLaVista = true;
         getSystemService(android.app.NotificationManager.class).cancel(2);
+        Instalador.confirmar(this);
+        if (esperaPermiso) {
+            esperaPermiso = false;
+            if (getPackageManager().canRequestPackageInstalls()) pedirActualizacion();
+        }
     }
 
     @Override
@@ -231,6 +237,80 @@ public class Principal extends Activity {
 
     private void decir(String t) {
         js("aviso(" + JSONObject.quote(t) + ")");
+    }
+
+    // ---------- Actualización ----------
+
+    private volatile boolean actualizando;
+    private boolean esperaPermiso;
+
+    /** Sin el permiso de instalar, Android descarta la confirmación: se pide antes de descargar. */
+    private void pedirActualizacion() {
+        if (actualizando) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            esperaPermiso = true;
+            js("alActualizar(-2)");
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        actualizando = true;
+        new Thread(new Runnable() {
+            public void run() {
+                instalarNueva();
+            }
+        }).start();
+    }
+
+    /** Baja el APK directo a una sesión de instalación; Android comprueba la firma y pide confirmar. */
+    private void instalarNueva() {
+        android.content.pm.PackageInstaller instalador = getPackageManager().getPackageInstaller();
+        int sesion = -1;
+        try {
+            for (android.content.pm.PackageInstaller.SessionInfo vieja : instalador.getMySessions()) {
+                try {
+                    instalador.abandonSession(vieja.getSessionId());
+                } catch (SecurityException yaNoEsta) {
+                    // nada que limpiar
+                }
+            }
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(APK).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            if (c.getResponseCode() != 200) throw new IOException("la descarga respondió " + c.getResponseCode());
+            long total = c.getContentLength(), van = 0;
+            android.content.pm.PackageInstaller.SessionParams p = new android.content.pm.PackageInstaller.SessionParams(
+                    android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            p.setAppPackageName(getPackageName());
+            sesion = instalador.createSession(p);
+            try (android.content.pm.PackageInstaller.Session s = instalador.openSession(sesion)) {
+                try (InputStream in = c.getInputStream(); OutputStream out = s.openWrite("app.apk", 0, total > 0 ? total : -1)) {
+                    byte[] b = new byte[1 << 16];
+                    int antes = -1;
+                    for (int n; (n = in.read(b)) > 0; ) {
+                        out.write(b, 0, n);
+                        van += n;
+                        int pct = total > 0 ? (int) (van * 100 / total) : 0;
+                        if (pct != antes && pct < 100) js("alActualizar(" + (antes = pct) + ")");
+                    }
+                    s.fsync(out);
+                }
+                if (total > 0 && van != total) throw new IOException("la descarga se cortó");
+                int cambiable = Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0;
+                s.commit(android.app.PendingIntent.getBroadcast(getApplicationContext(), sesion, new Intent(getApplicationContext(), Instalador.class),
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT | cambiable).getIntentSender());
+            }
+            js("alActualizar(100)");
+        } catch (Exception e) {
+            if (sesion >= 0) {
+                try {
+                    instalador.abandonSession(sesion);
+                } catch (SecurityException yaNoEsta) {
+                    // nada que limpiar
+                }
+            }
+            js("alActualizar(-1, " + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+        }
+        actualizando = false;
     }
 
     // ---------- Archivos ----------
@@ -333,6 +413,15 @@ public class Principal extends Activity {
             } catch (PackageManager.NameNotFoundException e) {
                 return "";
             }
+        }
+
+        @JavascriptInterface
+        public void actualizar() {
+            hilo.post(new Runnable() {
+                public void run() {
+                    pedirActualizacion();
+                }
+            });
         }
 
         @JavascriptInterface

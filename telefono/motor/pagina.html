@@ -121,7 +121,7 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
   <section class="t"><h2>YouTube</h2><p class="gris" style="margin:0 0 12px">Descargador <span id="ytdlp"></span>. Se actualiza solo una vez al día; si un video falla, prueba a actualizarlo ahora.</p><button id="yt-b" style="width:100%">Actualizar YouTube</button></section>
   <section class="t" id="bat-aj" hidden><h2>Batería</h2><p class="gris" id="bat-texto" style="margin:0 0 12px"></p><button id="bat-b" style="width:100%">Permitir sin restricciones</button></section>
   <section class="t"><h2>Espacio</h2><p class="gris" id="espacio" style="margin:0"></p></section>
-  <section class="t"><h2>Acerca de</h2><p class="gris" style="margin:0 0 12px">KaraSonic es software libre, hecho por Kadmiel. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="nueva">Buscar versión</button><button id="web">Página web</button></div><button id="registro" style="width:100%;margin-top:10px">Enviar registro de errores</button></section>
+  <section class="t"><h2>Acerca de</h2><p class="gris" style="margin:0 0 12px">KaraSonic es software libre, hecho por Kadmiel. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="nueva">Buscar actualización</button><button id="web">Página web</button></div><button id="registro" style="width:100%;margin-top:10px">Enviar registro de errores</button></section>
 </main>
 
 <nav>
@@ -521,12 +521,24 @@ $("web").onclick = () => A.abrir && A.abrir("https://kadmiel.cl/KaraSonic");
 $("registro").onclick = () => A.compartirRegistro && A.compartirRegistro();
 $("nueva").onclick = async () => {
   if (!A.version) return;
-  try {
-    const r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json();
-    const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
-    if (n(r.version) <= n(A.version())) return aviso("Ya tienes la última versión");
-    if (await confirmar("Hay una versión nueva: " + r.version, r.notas, "Descargar")) A.abrir("https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk");
-  } catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
+  const b = $("nueva"); b.disabled = true; b.textContent = "Buscando…";
+  let r;
+  try { r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json(); }
+  catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
+  b.disabled = false; b.textContent = "Buscar actualización";
+  if (!r) return;
+  const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
+  if (n(r.version) <= n(A.version())) return aviso("Ya tienes la última versión");
+  if (!await confirmar("Hay una versión nueva: " + r.version, r.notas.replace(/\.$/, "") + ". La app se cerrará al instalar; luego ábrela de nuevo.", "Actualizar")) return;
+  try { if ((await pedir("/actividad")).ocupado) return aviso("Espera a que termine la canción y vuelve a intentarlo"); } catch (e) {}
+  b.disabled = true; b.textContent = "Descargando…";
+  A.actualizar();
+};
+window.alActualizar = (pct, fallo) => {
+  const b = $("nueva");
+  if (pct >= 0 && pct < 100) { b.disabled = true; return b.textContent = "Descargando " + pct + " %"; }
+  b.disabled = false; b.textContent = "Buscar actualización";
+  aviso(pct === -2 ? "Activa «Permitir de esta fuente» y vuelve atrás" : pct < 0 ? "No se pudo descargar: " + fallo : "Descargada. Confirma la instalación.");
 };
 // ---------- Batería ----------
 let bateriaDespues = false;
