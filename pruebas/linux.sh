@@ -12,6 +12,9 @@ if [ -z "$IMAGEN" ]; then
   # Ubuntu como llega a casa de alguien: sin Chrome. El instalador pone Chromium (snap)
   sudo apt-get purge -y -qq google-chrome-stable chromium chromium-browser microsoft-edge-stable >/dev/null 2>&1
   sudo snap remove chromium 2>/dev/null
+  for n in google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge-stable; do
+    while r=$(command -v $n); do sudo rm -f "$r"; hash -r; done
+  done
   cp /tmp/prueba.mp4 "$HOME/prueba.mp4"; ARCHIVO="$HOME/prueba.mp4"; CASA="$HOME/KaraSonic"
   correr() { bash -c "$1"; }
   KARASONIC_FUENTE="file://$PWD/release/" bash linux/instalar.sh || exit 1

@@ -36,7 +36,7 @@ const principal = x => x.type === "page" && x.url.startsWith("http://127.0.0.1")
   console.log("tras cerrar la pantalla", (await lista()).filter(x => x.type === "page").map(x => x.url).join(" "), await p.ev(() => JSON.stringify(sala)));
   console.log("búsqueda", await p.ev(() => pedir("/buscar", {texto: "never gonna give you up"}).then(r => r.videos.length + " resultados", e => e.message)));
   await p.ev(() => ver("ajustes")); await dormir(3); await p.foto("04-ajustes");
-  console.log("ajustes", await p.ev(() => $("ajustes").innerText.replace(/\n+/g, " | ")));
+  console.log("ajustes", await p.ev(() => $("v-ajustes").innerText.replace(/\n+/g, " | ")));
   await p.ev(() => $("nueva").click()); await dormir(3); console.log("actualización", await p.ev(() => $("nueva").textContent));
   p.ev(() => { windows("actualizar"); }); await dormir(12);
   p = await conectar(principal); await dormir(5);
