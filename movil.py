@@ -10,6 +10,7 @@ import re
 import secrets
 import socket
 import threading
+import time
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file
@@ -25,6 +26,7 @@ AJUSTES = ("letra", "fondo", "voz", "adelanto", "tono", "color", "tam", "pos")
 ESTADO = ("ocupado", "error", "paso", "pct", "titulo", "letra", "origen", "listo")
 
 activo = None  # (servidor http, socket de búsqueda, hilo de búsqueda)
+visto = -1e9   # última vez que un celular pidió algo
 
 
 def credenciales():
@@ -59,8 +61,9 @@ def crear_app(nucleo):
     app.config["MAX_CONTENT_LENGTH"] = 1_000_000
     datos = credenciales()
     fallos = [0]
-    escenario = sala.Sala(f"http://127.0.0.1:{PUERTO}/pantalla")
-    encargos = sala.Encargos(nucleo, escenario)
+    # el programa de Windows ya tiene su sala: así el celular y el PC manejan la misma cola
+    escenario = getattr(nucleo, "escenario", None) or sala.Sala(f"http://127.0.0.1:{PUERTO}/pantalla")
+    encargos = getattr(nucleo, "encargos", None) or sala.Encargos(nucleo, escenario)
     locales = ("pantalla", "latido", "video_pantalla")
 
     def autorizado():
@@ -74,8 +77,11 @@ def crear_app(nucleo):
         if request.endpoint in locales:  # la pantalla solo se abre en este mismo PC
             if request.remote_addr != "127.0.0.1":
                 abort(403)
-        elif request.endpoint not in ("inicio", "entrar") and not autorizado():
-            abort(401)
+        elif request.endpoint not in ("inicio", "entrar"):
+            if not autorizado():
+                abort(401)
+            global visto
+            visto = time.monotonic()
 
     def carpeta(job):
         if not re.fullmatch(r"[0-9a-f]{10}", job) or not (nucleo.TRABAJOS / job).is_dir():

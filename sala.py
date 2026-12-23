@@ -65,6 +65,8 @@ class Sala:
                 self.pausado = not self.pausado
             elif que == "siguiente":
                 self._siguiente()
+                if self.actual:
+                    self._asegurar_pantalla()
             elif que == "reiniciar" and self.actual:
                 self._partir(self.actual)
             elif que == "parar":
@@ -78,6 +80,9 @@ class Sala:
                     item = self.cola.pop(i)
                     if que == "subir":
                         self.cola.insert(max(0, i - 1), item)
+            elif que == "cerrada":  # se cerró la ventana de la pantalla: la próxima canción la vuelve a abrir
+                self._partir(None)
+                self.visto = self.abierta = -1e9
             elif que == "abrir":
                 self.abierta = -1e9
                 self._asegurar_pantalla()

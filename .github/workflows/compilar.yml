@@ -20,11 +20,13 @@ jobs:
           $csc = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find 'MSBuild\**\Bin\Roslyn\csc.exe' | Select-Object -First 1
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           $dlls = 'mscorlib','System','System.Core','System.Windows.Forms','System.Drawing','System.Web.Extensions','System.IO.Compression','System.IO.Compression.FileSystem'
-          $recursos = @{ 'icono.png'='icono.png'; 'app.py'='app.py'; 'motor.py'='motor.py'; 'letras.py'='letras.py'; 'movil.py'='movil.py'; 'sala.py'='sala.py'; 'static/movil.html'='movil.html'; 'static/pantalla.html'='pantalla.html'; 'requirements.txt'='requirements.txt'; 'static/index.html'='index.html' }
+          $w = 'gui/webview2'
+          $recursos = 'app.py','pc.py','motor.py','letras.py','movil.py','sala.py','requirements.txt','icono.png','static/pc.html','static/movil.html','static/pantalla.html',"$w/Microsoft.Web.WebView2.Core.dll","$w/Microsoft.Web.WebView2.WinForms.dll","$w/WebView2Loader.dll"
           $opciones = @('-nologo', '-noconfig', '-nostdlib+', '-target:winexe', '-optimize+', '-win32icon:icono.ico', '-out:KaraSonic.exe')
           $opciones += $dlls | ForEach-Object { "-r:$fw\$_.dll" }
-          $opciones += $recursos.GetEnumerator() | ForEach-Object { "-resource:$($_.Key),$($_.Value)" }
-          & $csc @opciones gui/Karaoke.cs gui/Dialogos.cs gui/Datos.cs
+          $opciones += "-r:$w/Microsoft.Web.WebView2.Core.dll", "-r:$w/Microsoft.Web.WebView2.WinForms.dll"
+          $opciones += $recursos | ForEach-Object { "-resource:$_,$(Split-Path $_ -Leaf)" }
+          & $csc @opciones gui/Karaoke.cs gui/Motor.cs gui/Datos.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:

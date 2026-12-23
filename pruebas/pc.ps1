@@ -1,0 +1,39 @@
+# Lo ejecuta .github/workflows/pc-prueba.yml: usa KaraSonic.exe como lo haría una persona
+New-Item -ItemType Directory -Force r, C:\ks | Out-Null
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+[W.U]::SetProcessDPIAware() | Out-Null
+function Anotar($t) { "$(Get-Date -Format HH:mm:ss) $t" | Tee-Object -Append r/salida.txt }
+function Foto($n) {
+  $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $i.Size); $i.Save("$PWD\r\$n.png"); $g.Dispose(); $i.Dispose()
+}
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Anotar "sin cambiar la resolución: $_" }
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-allow-origins=*'
+Copy-Item KaraSonic.exe C:\ks\
+$p = Start-Process C:\ks\KaraSonic.exe -PassThru
+Start-Sleep 8; Foto '00-inicio'
+for ($i = 0; $i -lt 200; $i++) {
+  if ($i -eq 12) { Foto '01-instalando' }
+  if ($p.HasExited) { Anotar 'EL PROGRAMA SE CERRÓ'; break }
+  try { if ((Invoke-RestMethod http://127.0.0.1:9222/json) | Where-Object url -like 'http://127.0.0.1*') { break } } catch { }
+  Start-Sleep 5
+}
+Anotar "abierto tras $($i * 5) s"; Start-Sleep 5; Foto '02-abierto'
+$ff = 'C:\ks\KaraSonic\bin\ffmpeg.exe'
+Invoke-WebRequest https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/audio_example.wav -OutFile C:\ks\voz.wav
+& $ff -v error -i C:\ks\voz.wav -f lavfi -i testsrc2=s=1280x720:r=25 -t 30 -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac 'C:\ks\Canción de prueba.mp4'
+node pruebas/pc.js 1 2>&1 | Tee-Object -Append r/salida.txt; Foto '10-editor-escritorio'
+node pruebas/pc.js 2 2>&1 | Tee-Object -Append r/salida.txt; Start-Sleep 6; Foto '11-cantando'
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 3; Foto '12-tras-esc'
+Set-Clipboard 'https://youtu.be/dQw4w9WgXcQ'; Start-Sleep 3
+node pruebas/pc.js 3 2>&1 | Tee-Object -Append r/salida.txt; Foto '13-final'
+Start-Sleep 6
+Anotar "programa cerrado: $($p.HasExited); python abiertos: $(@(Get-Process python -ErrorAction SilentlyContinue).Count)"
+$t = Get-Date; $p = Start-Process C:\ks\KaraSonic.exe -PassThru
+for ($i = 0; $i -lt 60; $i++) { try { if ((Invoke-RestMethod http://127.0.0.1:9222/json) | Where-Object url -like 'http://127.0.0.1*') { break } } catch { }; Start-Sleep 1 }
+Anotar "segunda apertura: $([int]((Get-Date) - $t).TotalSeconds) s"; Start-Sleep 4; Foto '14-reabierto'
+Stop-Process -Id $p.Id -Force
+Get-Content C:\ks\KaraSonic\registro.txt -Tail 60 -ErrorAction SilentlyContinue > r/registro.txt
+Copy-Item C:\ks\error.txt r/ -ErrorAction SilentlyContinue
+exit 0

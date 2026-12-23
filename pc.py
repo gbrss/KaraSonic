@@ -1,0 +1,506 @@
+"""KaraSonic para Windows: el motor de app.py con cola de canciones, letra en vivo y la pantalla para cantar.
+
+Lo abre KaraSonic.exe, que muestra static/pc.html en su ventana. Para desarrollar: python pc.py
+"""
+import heapq
+import importlib.metadata
+import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import uuid
+import wave
+from pathlib import Path
+
+from flask import abort, jsonify, request, send_file
+from werkzeug.serving import make_server
+
+import app as base
+import letras
+import motor
+import movil
+import sala
+
+app, TRABAJOS, estados = base.app, base.TRABAJOS, base.estados
+AQUI = Path(__file__).parent
+DATOS = AQUI / "pc.json"
+YOUTUBE = r"https://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/"
+OCULTA = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+
+
+def leer(ruta):
+    try:
+        return json.loads(ruta.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def escribir(ruta, datos):
+    temporal = ruta.with_name(ruta.name + ".tmp")
+    temporal.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+    os.replace(temporal, ruta)
+
+
+# ---------- Turnos ----------
+
+class Fila:
+    """Una tarea a la vez, en orden de llegada. Se puede cancelar mientras espera."""
+
+    def __init__(self):
+        self.cambio, self.espera, self.n, self.ocupado = threading.Condition(), [], 0, False
+
+    def entrar(self):
+        with self.cambio:
+            self.n += 1
+            mio = self.n
+            heapq.heappush(self.espera, mio)
+            try:
+                while self.ocupado or self.espera[0] != mio:
+                    self.cambio.wait(0.5)
+                    motor.revisar()
+            except BaseException:
+                self.espera.remove(mio)
+                heapq.heapify(self.espera)
+                self.cambio.notify_all()
+                raise
+            heapq.heappop(self.espera)
+            self.ocupado = True
+
+    def salir(self):
+        with self.cambio:
+            self.ocupado = False
+            self.cambio.notify_all()
+
+
+class Turnos:
+    """Preparar canciones usa la tarjeta gráfica y crear videos, el procesador: cada cosa tiene su fila,
+    así se puede crear un video mientras otra canción se prepara."""
+
+    def __init__(self):
+        self.filas = {0: Fila(), 1: Fila()}
+
+    def __enter__(self):
+        self.filas[motor.control.prioridad].entrar()
+
+    def __exit__(self, *_):
+        self.filas[motor.control.prioridad].salir()
+
+
+base.turno = Turnos()
+
+
+# ---------- Cola de canciones: sigue donde quedó si se cierra el programa ----------
+
+def error_claro(e):
+    e = re.sub(r"\x1b\[[0-9;]*m", "", e)
+    if "not a bot" in e or "Sign in to confirm" in e and "age" not in e:
+        return ("YouTube pidió comprobar que no eres un robot. Suele pasar al descargar mucho seguido: "
+                "espera un rato y reintenta.")
+    if "confirm your age" in e or "age-restricted" in e:
+        return "Ese video tiene restricción de edad y no se puede descargar."
+    if "Private video" in e:
+        return "Ese video es privado."
+    if "ideo unavailable" in e or "ideo is unavailable" in e or "not available" in e and "format" not in e:
+        return "Ese video no está disponible (puede estar bloqueado en tu país)."
+    if any(x in e for x in ("Failed to resolve", "getaddrinfo", "timed out", "Network is unreachable")):
+        return "No hay conexión a internet. Reintenta cuando vuelva."
+    if "HTTP Error 403" in e or "Requested format" in e or "nsig" in e or "n challenge" in e:
+        return "YouTube cambió algo. En Ajustes, pulsa Actualizar en «Descargador de YouTube» y reintenta.\n\nDetalle: " + e[-300:]
+    return re.sub(r"^ERROR: (\[[^\]]+\] \S+: )?", "", e)
+
+
+def id_yt(url):
+    m = motor.ID_VIDEO.search(url or "")
+    return m[1] if m else ""
+
+
+def miniatura_yt(url):
+    return f"https://i.ytimg.com/vi/{id_yt(url)}/mqdefault.jpg" if id_yt(url) else ""
+
+
+def iniciar(job, pendiente):
+    carpeta = TRABAJOS / job
+    estados[job] = {"titulo": pendiente["titulo"], "miniatura": pendiente.get("miniatura", ""),
+                    "preparando": True, "orden": pendiente["orden"]}
+
+    def tarea():
+        try:
+            if pendiente["titulo"].startswith("http"):  # llegó desde el celular, sin título
+                try:
+                    estados[job]["titulo"] = pendiente["titulo"] = motor.leer_lista("https://youtu.be/" + id_yt(pendiente["fuente"]))[0]["titulo"]
+                    escribir(carpeta / "pendiente.json", pendiente)
+                except Exception:
+                    pass  # el título definitivo llega con la descarga
+            info = motor.preparar(pendiente["fuente"], carpeta, base.aviso(job), pendiente["es_archivo"])
+        except motor.Cancelado:
+            raise
+        except Exception as e:
+            mensaje = error_claro(str(e) or type(e).__name__)
+            print(f"Falló {job}: {e}", flush=True)
+            escribir(carpeta / "pendiente.json", {**pendiente, "error": mensaje})
+            raise RuntimeError(mensaje) from None
+        (carpeta / "pendiente.json").unlink(missing_ok=True)
+        for resto in ("sep", "audio.wav"):  # copias intermedias
+            borrar_ruta(carpeta / resto)
+        estados[job]["preparando"] = False
+        return info
+
+    base.lanzar(job, tarea, lambda: quitar(job))
+
+
+def borrar_ruta(ruta):
+    if ruta.is_dir():
+        shutil.rmtree(ruta, ignore_errors=True)
+    else:
+        try:
+            ruta.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def quitar(job):
+    shutil.rmtree(TRABAJOS / job, ignore_errors=True)
+    estados.get(job, {}).update(preparando=False, borrado=True)
+
+
+def agregar(fuente, es_archivo, titulo=None, orden=None):
+    job = uuid.uuid4().hex[:10]
+    (TRABAJOS / job).mkdir(parents=True)
+    pendiente = {"fuente": fuente, "es_archivo": es_archivo, "orden": orden or time.time(),
+                 "titulo": titulo or (Path(fuente).stem if es_archivo else fuente),
+                 "miniatura": "" if es_archivo else miniatura_yt(fuente)}
+    escribir(TRABAJOS / job / "pendiente.json", pendiente)
+    iniciar(job, pendiente)
+    return job
+
+
+base.nuevo = agregar  # lo que llega desde el celular pasa por la misma cola
+
+
+@app.post("/encolar")
+def encolar():
+    d = request.get_json()
+    videos = d.get("videos", [])
+    for v in videos:
+        if not re.match(YOUTUBE, str(v.get("url", ""))):
+            return jsonify(error="No es un enlace de YouTube: " + str(v.get("url", ""))[:80]), 400
+    archivos = d.get("archivos", [])
+    for a in archivos:
+        if not os.path.isfile(a):
+            return jsonify(error="No encuentro ese archivo: " + os.path.basename(a)), 400
+    ahora = time.time()
+    jobs = [agregar(str(v["url"]).strip(), False, str(v.get("titulo") or v["url"])[:200], ahora + i / 1000)
+            for i, v in enumerate(videos)]
+    jobs += [agregar(a, True, orden=ahora + 1 + i / 1000) for i, a in enumerate(archivos)]
+    if not jobs:
+        return jsonify(error="Pega un enlace de YouTube"), 400
+    return jsonify(jobs=jobs)
+
+
+@app.post("/reintentar/<job>")
+def reintentar(job):
+    pendiente = leer(base.guardada(job) / "pendiente.json")
+    if not pendiente:
+        return jsonify(error="Esa canción ya no está pendiente"), 404
+    if not estados.get(job, {}).get("ocupado"):
+        pendiente.pop("error", None)
+        escribir(TRABAJOS / job / "pendiente.json", pendiente)
+        iniciar(job, pendiente)
+    return jsonify(ok=True)
+
+
+@app.get("/cola")
+def cola():
+    """Todo lo que la ventana muestra en movimiento: lo que se prepara, lo que falló y lo que suena."""
+    filas = [{"job": j, "titulo": e.get("titulo", ""), "miniatura": e.get("miniatura", ""), "paso": e.get("paso") or "",
+              "pct": e.get("pct") or 0, "ocupado": bool(e.get("ocupado")), "error": e.get("error"),
+              "preparando": bool(e.get("preparando")), "orden": e.get("orden", 0)}
+             for j, e in list(estados.items()) if not e.get("borrado") and (e.get("preparando") or e.get("ocupado"))]
+    filas.sort(key=lambda f: (f["paso"] == "En espera" or not f["ocupado"], f["orden"]))
+    return jsonify(cola=filas, sala=base.escenario.estado())
+
+
+def reanudar():
+    """Al abrir el programa sigue con lo que quedó a medias."""
+    pendientes = []
+    for c in TRABAJOS.glob("*"):
+        p = leer(c / "pendiente.json")
+        if p:
+            pendientes.append((p["orden"], c.name, p))
+    for _, job, p in sorted(pendientes, key=lambda x: x[0]):
+        if p.get("error"):
+            estados[job] = {"titulo": p["titulo"], "miniatura": p.get("miniatura", ""), "preparando": True,
+                            "orden": p["orden"], "ocupado": False, "error": p["error"], "paso": "", "pct": 0}
+        else:
+            iniciar(job, p)
+
+
+def lista():
+    url = str(request.get_json().get("url", "")).strip()
+    if not re.match(YOUTUBE, url):
+        return jsonify(error="Pega un enlace de YouTube que empiece con https://"), 400
+    try:
+        videos = motor.leer_lista(url)
+    except Exception as e:
+        return jsonify(error=error_claro(str(e))), 400
+    return jsonify(videos=[{**v, "miniatura": miniatura_yt(v["url"])} for v in videos])
+
+
+# ---------- Canciones ----------
+
+def duracion_de(carpeta):
+    try:
+        with wave.open(str(carpeta / "pista.wav")) as w:
+            return w.getnframes() / w.getframerate()
+    except (OSError, EOFError, wave.Error):
+        return 0
+
+
+def biblioteca():
+    filas = []
+    for f in motor.biblioteca(TRABAJOS):
+        carpeta = TRABAJOS / f["job"]
+        if (carpeta / "pendiente.json").exists():
+            continue
+        info = motor.leer_info(carpeta)
+        if "duracion" not in info:
+            info = motor.guardar_info(carpeta, duracion=duracion_de(carpeta))
+        filas.append({**f, "duracion": info["duracion"], "hay_video": info.get("hay_video", True), "yt": id_yt(info.get("fuente"))})
+    return jsonify(canciones=filas)
+
+
+@app.get("/miniatura/<job>")
+def miniatura(job):
+    """Un cuadro del propio video, para que se vea también sin internet."""
+    carpeta = base.guardada(job)
+    foto = carpeta / "miniatura.jpg"
+    if not foto.is_file():
+        info = motor.leer_info(carpeta)
+        if info.get("hay_video", True) and (carpeta / "original.mp4").is_file():
+            en = min(40, (info.get("duracion") or duracion_de(carpeta) or 30) * 0.3)
+            temporal = f"mini_{uuid.uuid4().hex[:6]}.jpg"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{en:.1f}", "-i", "original.mp4", "-frames:v", "1",
+                            "-vf", "scale=480:270:force_original_aspect_ratio=increase,crop=480:270", temporal],
+                           cwd=carpeta, capture_output=True, **OCULTA)
+            if (carpeta / temporal).is_file():
+                try:
+                    os.replace(carpeta / temporal, foto)
+                except OSError:
+                    borrar_ruta(carpeta / temporal)
+    if not foto.is_file():
+        abort(404)
+    return send_file(foto, max_age=86400)
+
+
+def abrir(job):
+    carpeta = base.guardada(job)
+    info = motor.leer_info(carpeta)
+    if not info:
+        return jsonify(error="Esa canción todavía se está preparando"), 409
+    if estados.get(job, {}).get("ocupado"):
+        estados[job].update({k: v for k, v in info.items() if k not in estados[job]})
+    else:
+        estados[job] = {"ocupado": False, "error": None, **info}
+    video = info.get("video", "karaoke.mp4")
+    e = estados[job]
+    return jsonify({**info, "ocupado": bool(e.get("ocupado")), "paso": e.get("paso"), "pct": e.get("pct"),
+                    "video": video if (carpeta / video).is_file() else "",
+                    "duracion": info.get("duracion") or duracion_de(carpeta)})
+
+
+@app.get("/medio/<job>/<que>")
+def medio(job, que):
+    """Lo que suena en el editor: original, pista sin voz, voz, o un video o MP3 ya creado."""
+    carpeta = base.guardada(job)
+    ruta = {"original": "original.mp4", "pista": "pista.wav", "voz": "voz.wav"}.get(que, que)
+    if not re.fullmatch(r"[^/\\]+\.(mp4|mp3|wav)", ruta) or not (carpeta / ruta).is_file():
+        abort(404)
+    r = send_file(carpeta / ruta, conditional=True)
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+@app.post("/tiempos/<job>")
+def tiempos(job):
+    """La letra palabra por palabra, para dibujarla en vivo igual que en el video final."""
+    carpeta = base.guardada(job)
+    lrc = request.get_json().get("letra", "")
+    oidas = leer(carpeta / "oidas.json") or []
+    filas = letras.leer_lrc(lrc)
+    return jsonify(lineas=letras.cronometrar(filas, oidas) if filas else [])
+
+
+@app.post("/tono/<job>")
+def en_tono(job):
+    """La pista (y la voz guía) en otro tono, para oírla antes de crear el video."""
+    carpeta = base.guardada(job)
+    tono = max(-6, min(6, int(request.get_json().get("tono", 0))))
+    nombres = {q: f"oir_{q}_{tono}.mp3" for q in ("pista", "voz")}
+    if not all((carpeta / n).is_file() for n in nombres.values()):
+        for viejo in carpeta.glob("oir_*.mp3"):
+            borrar_ruta(viejo)
+        for q, n in nombres.items():
+            temporal = f"oir_{uuid.uuid4().hex[:6]}.tmp.mp3"
+            r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", q + ".wav", "-af", motor.filtro_tono(tono),
+                                "-c:a", "libmp3lame", "-q:a", "3", temporal], cwd=carpeta, capture_output=True,
+                               text=True, errors="replace", **OCULTA)
+            if r.returncode:
+                borrar_ruta(carpeta / temporal)
+                return jsonify(error="No pude cambiar el tono: " + r.stderr[-300:]), 400
+            os.replace(carpeta / temporal, carpeta / n)
+    return jsonify(nombres)
+
+
+# ---------- Cantar en la pantalla ----------
+
+def pedir_ventana(_):
+    print("@PANTALLA", flush=True)  # KaraSonic.exe lee esta línea y abre la ventana
+
+
+def preparar_sala(puerto):
+    if os.environ.get("KARAOKE_VENTANA"):
+        sala.abrir_pantalla = pedir_ventana
+    base.escenario = sala.Sala(f"http://127.0.0.1:{puerto}/pantalla")
+    base.encargos = sala.Encargos(base, base.escenario)
+
+
+def terminado(job):
+    ruta = base.guardada(job) / motor.leer_info(TRABAJOS / job).get("video", "karaoke.mp4")
+    return ruta if ruta.is_file() else None
+
+
+@app.post("/sala/sumar/<job>")
+def sumar(job):
+    if not terminado(job):
+        return jsonify(error="Primero crea el video de esa canción"), 409
+    base.escenario.sumar(job, motor.leer_info(TRABAJOS / job).get("titulo", "Canción"), bool(request.get_json().get("ya")))
+    return jsonify(ok=True)
+
+
+@app.post("/sala/<que>")
+def orden(que):
+    base.escenario.orden(que, request.get_json().get("valor"))
+    return jsonify(ok=True)
+
+
+@app.get("/pantalla")
+def pantalla():
+    return send_file(AQUI / "static" / "pantalla.html")
+
+
+@app.post("/pantalla/latido")
+def latido():
+    d = request.get_json()
+    return jsonify(base.escenario.latido(d.get("vez"), float(d.get("pos") or 0), float(d.get("dur") or 0),
+                                         bool(d.get("terminado"))))
+
+
+@app.get("/pantalla/video/<job>")
+def video_pantalla(job):
+    ruta = terminado(job)
+    if not ruta:
+        abort(404)
+    return send_file(ruta, conditional=True)
+
+
+# ---------- Ajustes ----------
+
+tarjeta = {}
+
+
+def equipo():
+    if not tarjeta:  # en un proceso aparte, para que PyTorch no quede ocupando memoria
+        r = subprocess.run([sys.executable, "-c", "import torch; print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"],
+                           capture_output=True, text=True, errors="replace", **OCULTA)
+        if r.returncode:
+            return jsonify(error=r.stderr[-500:]), 500
+        tarjeta["nombre"] = r.stdout.strip().splitlines()[-1].strip() if r.stdout.strip() else ""
+    return jsonify(nvidia=bool(tarjeta["nombre"]), nombre=tarjeta["nombre"])
+
+
+@app.get("/ajustes")
+def ajustes():
+    usado = sum(f.stat().st_size for f in TRABAJOS.rglob("*") if f.is_file())
+    try:
+        ytdlp = importlib.metadata.version("yt-dlp")
+    except importlib.metadata.PackageNotFoundError:
+        ytdlp = ""
+    return jsonify(ytdlp=ytdlp, canciones_mb=usado // 1000000, libre_mb=shutil.disk_usage(AQUI).free // 1000000)
+
+
+@app.post("/preferencias")
+def preferencias():
+    """Volumen y último estilo. En el navegador se perderían: la dirección cambia en cada inicio."""
+    escribir(DATOS, {**(leer(DATOS) or {}), "preferencias": request.get_json()})
+    return jsonify(ok=True)
+
+
+@app.get("/preferencias")
+def ver_preferencias():
+    return jsonify((leer(DATOS) or {}).get("preferencias", {}))
+
+
+@app.get("/celular")
+def ver_celular():
+    return jsonify(estado_celular())
+
+
+def estado_celular():
+    if not movil.activo:
+        return {"activo": False}
+    return {**movil.activar(base), "conectado": time.monotonic() - movil.visto < 15}
+
+
+def celular():
+    d = request.get_json()
+    try:
+        if d.get("nueva"):
+            movil.desactivar()
+            borrar_ruta(movil.DATOS)
+        if d.get("activo") or d.get("nueva"):
+            movil.activar(base)
+        else:
+            movil.desactivar()
+    except (OSError, SystemExit):
+        return jsonify(error=f"No pude abrir el puerto {movil.PUERTO}. Cierra otro programa que lo use e intenta de nuevo."), 400
+    escribir(DATOS, {**(leer(DATOS) or {}), "celular": bool(movil.activo)})
+    return jsonify(estado_celular())
+
+
+@app.get("/icono.png")
+def icono():
+    return send_file(AQUI / "static" / "icono.png", max_age=86400)
+
+
+def pagina():
+    r = send_file(AQUI / "static" / "pc.html")
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+app.view_functions.update(inicio=pagina, lista=lista, biblioteca=biblioteca, abrir=abrir, celular=celular, equipo=equipo)
+
+
+def main():
+    TRABAJOS.mkdir(parents=True, exist_ok=True)
+    logging.getLogger("werkzeug").setLevel(logging.WARNING)
+    puerto = int(os.environ.get("KARAOKE_PUERTO", "5000"))
+    servidor = make_server("127.0.0.1", puerto, app, threaded=True)
+    preparar_sala(puerto)
+    if (leer(DATOS) or {}).get("celular"):
+        try:
+            movil.activar(base)
+        except (OSError, SystemExit) as e:
+            print("No pude activar el control desde el celular:", e, flush=True)
+    reanudar()
+    print(f"KaraSonic en http://127.0.0.1:{puerto}", flush=True)
+    servidor.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

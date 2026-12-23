@@ -1,0 +1,37 @@
+// Maneja la página dentro de la ventana real, por el puerto de depuración de WebView2
+const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000));
+(async () => {
+  const lista = async () => (await fetch("http://127.0.0.1:9222/json")).json();
+  const ws = new WebSocket((await lista()).find(x => x.url.startsWith("http://127.0.0.1") && !x.url.includes("/pantalla")).webSocketDebuggerUrl), espera = {};
+  await new Promise(r => ws.onopen = r); let n = 0;
+  ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) espera[d.id](d); else if (d.method === "Runtime.exceptionThrown") console.log("ERROR DE PÁGINA", JSON.stringify(d.params.exceptionDetails).slice(0, 400)); };
+  const cdp = (method, params = {}) => new Promise(r => { espera[++n] = r; ws.send(JSON.stringify({id: n, method, params})); });
+  await cdp("Runtime.enable");
+  const ev = async f => { const r = (await cdp("Runtime.evaluate", {expression: `(${f})()`, awaitPromise: true, returnByValue: true, userGesture: true})).result; if (r.exceptionDetails) console.log("FALLÓ", f.toString().slice(0, 90), r.exceptionDetails.exception?.description); return r.result?.value; };
+  const foto = async n => fs.writeFileSync(`r/${n}.png`, Buffer.from((await cdp("Page.captureScreenshot")).result.data, "base64"));
+  const hasta = async (f, s) => { const t = Date.now(); while (!await ev(f)) { if (Date.now() - t > s * 1000) { console.log("TARDÓ DEMASIADO", f.toString()); return false; } await dormir(1); } return Math.round((Date.now() - t) / 1000); };
+  if (process.argv[2] === "1") {
+    console.log("ventana", await ev(() => [innerWidth, innerHeight, devicePixelRatio, navigator.userAgent].join(" ")));
+    console.log("equipo", await ev(() => pedir("/equipo").then(JSON.stringify, e => e.message)), await ev(() => pedir("/ajustes").then(JSON.stringify, e => e.message)));
+    await ev(() => encolar({archivos: ["C:\\ks\\Canción de prueba.mp4"]})); await dormir(12); await foto("03-preparando");
+    console.log("canción lista en", await hasta(() => biblio.length > 0 || antes && [...antes.values()].some(f => f.error), 1500), "s", await ev(() => JSON.stringify([...antes.values()])));
+    await dormir(3); await foto("04-lista"); await ev(() => abrir(biblio[0].job)); await dormir(2);
+    console.log("letra", await ev(() => letra()));
+    await ev(() => { if (!lineas.length) { lineas = leer("[00:02.00] It always seems like\n[00:05.00] time stands still"); pintarLetra(); cambio(); } est.voz = 0.2; cambio(true); }); await dormir(2);
+    await ev(() => { irA(Math.max(0, lineas[0].t - 0.5)); tocar(); }); await dormir(3);
+    console.log("sincronía", await ev(() => [aPista.currentTime, aVoz.currentTime, vid.currentTime, vid.videoWidth, aPista.paused, $("estado").textContent].join(" ")));
+  }
+  if (process.argv[2] === "2") {
+    await ev(() => pausar()); await ev(() => armar()); console.log("video en", await hasta(() => !armando && !!info.video, 400), "s"); await dormir(2); await foto("05-video");
+    await ev(() => { document.querySelector("#final .p").click(); }); await hasta(() => sala && sala.pantalla, 30); await dormir(3);
+    console.log("pantallas", (await lista()).map(x => x.url).join(" "), await ev(() => JSON.stringify(sala)));
+  }
+  if (process.argv[2] === "3") {
+    await dormir(1); console.log("sala tras Esc", await ev(() => JSON.stringify(sala)), "avisos:", await ev(() => $("avisos").innerText)); await foto("06-enlace");
+    console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
+    await ev(() => cerrarEditor()); await ev(() => ver("canciones")); await dormir(1); await foto("07-canciones"); await ev(() => ver("ajustes")); await dormir(2); await foto("08-ajustes");
+    console.log("versión", await ev(() => $("version").textContent)); await ev(() => windows("max")); await dormir(1); await foto("09-maximizada"); await ev(() => windows("max")); await dormir(1);
+    ev(() => { cerrar(); }); await dormir(1);
+  }
+  process.exit();
+})().catch(e => { console.log("FALLÓ", e); process.exit(1); });

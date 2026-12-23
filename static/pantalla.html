@@ -15,7 +15,7 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 #clic{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#05040acc;font-size:6vh;cursor:pointer}
 </style>
 <video id="video" playsinline></video>
-<div id="cartel"><div id="marca">🎤 KaraSonic</div><div id="grande">Elige una canción</div><div id="chico">Desde KaraSonic Remoto, en tu celular. F11 sale de la pantalla completa.</div></div>
+<div id="cartel"><div id="marca">🎤 KaraSonic</div><div id="grande">Elige una canción</div><div id="chico">Desde KaraSonic o desde tu celular. Esc cierra esta pantalla.</div></div>
 <div id="clic" hidden>▶ Haz clic para empezar</div>
 <script>
 const $ = id => document.getElementById(id);
@@ -48,7 +48,7 @@ function aplicar(e) {
     }
   }
   video.volume = e.volumen / 100;
-  if (!e.actual) return cartel("Elige una canción", "Desde KaraSonic Remoto, en tu celular. F11 sale de la pantalla completa.");
+  if (!e.actual) return cartel("Elige una canción", "Desde KaraSonic o desde tu celular. Esc cierra esta pantalla.");
   const faltan = Math.ceil((listoDesde - Date.now()) / 1000);
   if (faltan > 0) return cartel(e.actual.titulo, "Empieza en " + faltan + (e.pausado ? " · en pausa" : ""));
   $("cartel").hidden = true;
@@ -66,6 +66,8 @@ async function latir() {
   }
   setTimeout(latir, 600);
 }
+// en el programa de Windows, Esc cierra la ventana
+addEventListener("keydown", e => { if (e.key === "Escape" && window.chrome && chrome.webview) chrome.webview.postMessage({que: "cerrar-pantalla"}); });
 latir();
 </script>
 </html>

@@ -67,7 +67,7 @@ def solo_local():
 
 @app.get("/")
 def inicio():
-    return app.send_static_file("index.html")
+    return app.send_static_file("pc.html")
 
 
 @app.post("/preparar")

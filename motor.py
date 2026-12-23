@@ -75,11 +75,25 @@ def leer_info(carpeta):
         return {}
 
 
+escribiendo = threading.Lock()
+
+
 def guardar_info(carpeta, **datos):
-    info = leer_info(carpeta)
-    info.update(datos)
-    (carpeta / "info.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
-    return info
+    """Se escribe aparte y se reemplaza de una vez: nadie puede leerlo a medias."""
+    with escribiendo:
+        info = leer_info(carpeta)
+        info.update(datos)
+        temporal = carpeta / "info.json.tmp"
+        temporal.write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
+        for intento in range(20):
+            try:
+                os.replace(temporal, carpeta / "info.json")
+                break
+            except PermissionError:  # en Windows falla si justo alguien lo está leyendo
+                if intento == 19:
+                    raise
+                time.sleep(0.05)
+        return info
 
 
 # Tramo de la barra total que ocupa cada paso, según lo que suele tardar
@@ -328,8 +342,14 @@ def separar(carpeta, duracion, aviso):
         return leer
 
     try:
-        # Segmento corto para que quepa en una tarjeta de 2 GB
-        seguir(base + ["-d", "cuda", "--segment", "5", "audio.wav"], carpeta, medir("Quitando la voz"))
+        # Segmento corto para que quepa en una tarjeta de 2 GB; si aun así no cabe, uno más corto
+        try:
+            seguir(base + ["-d", "cuda", "--segment", "5", "audio.wav"], carpeta, medir("Quitando la voz"))
+        except RuntimeError as e:
+            if "out of memory" not in str(e):
+                raise
+            print("Sin memoria en la tarjeta: se reintenta con segmentos más cortos", flush=True)
+            seguir(base + ["-d", "cuda", "--segment", "2", "audio.wav"], carpeta, medir("Quitando la voz"))
     except RuntimeError as e:
         revisar()
         print(e)

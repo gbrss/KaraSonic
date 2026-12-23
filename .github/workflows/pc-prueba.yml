@@ -1,0 +1,37 @@
+# Instala KaraSonic desde cero en un Windows limpio y prepara una canción de verdad. Deja las capturas en la rama resultados-pc.
+name: Probar Windows
+on:
+  push:
+    branches: [prueba-pc]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $csc = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find 'MSBuild\**\Bin\Roslyn\csc.exe' | Select-Object -First 1
+          $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          $dlls = 'mscorlib','System','System.Core','System.Windows.Forms','System.Drawing','System.Web.Extensions','System.IO.Compression','System.IO.Compression.FileSystem'
+          $w = 'gui/webview2'
+          $recursos = 'app.py','pc.py','motor.py','letras.py','movil.py','sala.py','requirements.txt','icono.png','static/pc.html','static/movil.html','static/pantalla.html',"$w/Microsoft.Web.WebView2.Core.dll","$w/Microsoft.Web.WebView2.WinForms.dll","$w/WebView2Loader.dll"
+          $opciones = @('-nologo', '-noconfig', '-nostdlib+', '-target:winexe', '-optimize+', '-win32icon:icono.ico', '-out:KaraSonic.exe')
+          $opciones += $dlls | ForEach-Object { "-r:$fw\$_.dll" }
+          $opciones += "-r:$w/Microsoft.Web.WebView2.Core.dll", "-r:$w/Microsoft.Web.WebView2.WinForms.dll"
+          $opciones += $recursos | ForEach-Object { "-resource:$_,$(Split-Path $_ -Leaf)" }
+          & $csc @opciones gui/Karaoke.cs gui/Motor.cs gui/Datos.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Probar
+        shell: pwsh
+        run: ./pruebas/pc.ps1
+      - name: Guardar resultados
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p r && cd r && git init -q && git checkout -qb resultados-pc && git add -A
+          git -c user.name=prueba -c user.email=prueba@localhost commit -qm "Resultados" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" resultados-pc
