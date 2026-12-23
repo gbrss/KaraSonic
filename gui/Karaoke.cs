@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.15";
+    public const string Version = "1.16";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");

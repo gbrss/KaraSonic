@@ -4,16 +4,17 @@
 
 # KaraSonic
 
-**Tu karaoke, hecho en tu PC.**
+**Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.15-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.16-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
+[![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-Windows%20Forms-2dd4bf?style=for-the-badge)](#cómo-funciona)
 [![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-64748b?style=for-the-badge)](LICENSE)
 
-**[Descargar](release/KaraSonic.exe)** · **[Funciones](#funciones)** · **[Instalación](#instalación)** · **[Cómo funciona](#cómo-funciona)** · **[Compilar](#compilar)**
+**[Descargar para Windows](release/KaraSonic.exe)** · **[Descargar para Android](https://github.com/gbrss/KaraSonic/releases/latest/download/KaraSonic.apk)** · **[Funciones](#funciones)** · **[Instalación](#instalación)** · **[Cómo funciona](#cómo-funciona)** · **[Compilar](#compilar)**
 
 <img src="docs/banner.png" alt="KaraSonic" width="720" />
 
@@ -32,6 +33,8 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Compilar](#compilar)
 - [Preguntas frecuentes](#preguntas-frecuentes)
+- [KaraSonic para Android](#-karasonic-para-android)
+- [Usarlo desde el celular](#-usarlo-desde-el-celular)
 - [Aviso legal](#aviso-legal)
 - [Créditos](#créditos)
 
@@ -173,9 +176,24 @@ Hecho en Chile 🇨🇱 por **[Kadmiel](https://kadmiel.cl)**
 
 </div>
 
+## 🤖 KaraSonic para Android
+
+Hace todo dentro del teléfono, sin PC: descarga de YouTube, quita la voz, busca y sincroniza la letra y crea el video.
+
+1. Descarga [KaraSonic.apk](https://github.com/gbrss/KaraSonic/releases/latest/download/KaraSonic.apk) (Android 10 o superior, 64 bits, unos 3 GB libres) y permite instalar apps de origen desconocido.
+2. En YouTube, pulsa **Compartir → KaraSonic**, o pega el enlace de un video o de una playlist.
+3. Puedes usar otras apps mientras trabaja: el avance aparece en las notificaciones, y si se interrumpe sigue donde quedó.
+
+| Se descarga una vez | Tamaño | Para qué |
+|---|---|---|
+| UVR-MDX-NET Voc FT | 67 MB | Quitar la voz (obligatorio) |
+| Parakeet TDT 0.6B v3 | 488 MB | Escuchar la letra y sincronizarla palabra por palabra (opcional, en **Ajustes**) |
+
+El código está en [`telefono/`](telefono) y reutiliza el motor del PC. Se compila con `sh telefono/compilar.sh`. El APK se distribuye bajo GPL-3.0 por los programas que incluye: ver [licencias](telefono/LICENCIAS.md).
+
 ## 📱 Usarlo desde el celular
 
-El PC hace todo el trabajo; el celular solo lo controla. Ambos deben estar en el mismo Wi-Fi.
+Con **KaraSonic Remoto** el PC hace todo el trabajo y el celular solo lo controla: es mucho más rápido. Ambos deben estar en el mismo Wi-Fi.
 
 1. En el PC, abre KaraSonic y pulsa **Celular**. Si el celular no carga la página, pulsa **Abrir firewall** y confirma como administrador: abre el puerto 8765 solo para tu red local.
 2. En el celular, instala [KaraSonic Remoto](https://github.com/gbrss/KaraSonic/raw/main/release/KaraSonicRemoto.apk) (Android 7 o superior). Android pedirá permiso para instalar apps de origen desconocido.

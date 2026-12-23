@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>KaraSonic</title>
+<style>
+:root{--fondo:#000;--panel:#0e0e16;--panel2:#15141f;--campo:#1c1b2c;--borde:#26243a;--cal:#2dd4bf;--suave:#8f8caa;--texto:#eceaf6;--vio:#8b5cf6;--ind:#4f46e5;--rojo:#ff8a80}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--fondo)}
+body{margin:0;background:radial-gradient(120% 340px at 50% -90px,#241a4d 0,#0b0916 55%,#000 100%) no-repeat,var(--fondo);color:var(--texto);font:16px/1.4 system-ui,Roboto,sans-serif;padding-bottom:96px;min-height:100vh;overflow-wrap:anywhere}
+main{max-width:640px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;gap:12px;padding:18px 0 16px}
+header img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 24px #8b5cf655}
+h1{font-size:24px;line-height:1.1;margin:0;color:var(--cal);letter-spacing:-.3px}
+header small{color:var(--suave)}
+h2{font-size:17px;margin:0;color:var(--texto)}
+.t{background:var(--panel);border:1px solid var(--borde);border-radius:20px;padding:16px;margin-bottom:14px}
+.t>h2{margin-bottom:10px}
+.fila{display:flex;gap:10px;align-items:center}
+.crece{flex:1;min-width:0}
+.gris{color:var(--suave);font-size:13.5px}
+button,input,textarea,select{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--campo);min-height:48px;padding:0 14px}
+input,textarea{width:100%;outline:none}
+input:focus,textarea:focus{box-shadow:0 0 0 2px #8b5cf688}
+textarea{padding:12px 14px;min-height:240px;resize:vertical}
+::placeholder{color:#6f6c8b}
+button{font-weight:600;color:var(--cal);transition:transform .08s,opacity .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4}
+button.p{background:linear-gradient(95deg,var(--ind),var(--vio));color:#fff;width:100%;min-height:54px;font-size:17px;font-weight:700;box-shadow:0 8px 26px #5b45e540}
+button.chico{min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
+button.icono{width:48px;padding:0;display:grid;place-items:center;flex:none}
+button.plano{background:none}
+button.mal{color:var(--rojo)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.barra{height:6px;border-radius:3px;background:var(--campo);overflow:hidden}
+.barra i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--cal),var(--vio));transition:width .5s}
+.mini{width:92px;aspect-ratio:16/9;border-radius:10px;object-fit:cover;background:linear-gradient(135deg,#2a1b5e,#0d5a57);flex:none}
+.cancion{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--borde);width:100%;text-align:left;background:none;border-radius:0;color:var(--texto);min-height:72px}
+.cancion:first-child{border-top:0}
+.cancion b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:15px;line-height:1.3}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:#2dd4bf1f;color:var(--cal);margin-top:4px}
+.err{color:var(--rojo);font-size:13.5px;white-space:pre-wrap;margin:6px 0 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0b0a12ee;border-top:1px solid var(--borde);display:flex;justify-content:center;z-index:5}
+nav button{flex:1;max-width:180px;background:none;color:var(--suave);font-size:12px;min-height:68px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:0}
+nav button.si{color:var(--cal)}
+nav span{position:relative}
+nav em{position:absolute;top:-4px;left:14px;background:var(--vio);color:#fff;font:700 11px/16px system-ui;min-width:16px;border-radius:9px;padding:0 4px;text-align:center}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:42px;border:1px solid transparent;font-size:14px;color:var(--suave)}
+.chips button.si{color:#fff;border-color:var(--vio);background:#2b2352}
+.campo{margin-top:16px}.campo>span{display:flex;justify-content:space-between;color:var(--suave);font-size:14px;margin-bottom:8px}
+.campo>span b{color:var(--texto)}
+input[type=range]{padding:0;background:none;accent-color:var(--vio);min-height:36px}
+.pasos{display:flex;align-items:center;gap:8px}.pasos button{width:56px;font-size:22px;padding:0;flex:none}.pasos b{flex:1;text-align:center}
+.color{width:42px;height:42px;min-height:0;border-radius:50%;padding:0;border:3px solid var(--panel);flex:none}
+.color.si{box-shadow:0 0 0 2px #fff}
+video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:block}
+.linea{display:flex;gap:8px;align-items:center;margin-top:6px}
+.linea button{width:66px;min-height:44px;padding:0;font:600 13px ui-monospace,monospace;flex:none;border-radius:11px}
+.linea input{min-height:44px;border-radius:11px;background:var(--panel2)}
+.linea.si input{box-shadow:0 0 0 2px var(--vio)}.linea.suena button{background:#8b5cf6;color:#fff}
+.linea.vacia input{opacity:.6}
+#herr{position:sticky;bottom:8px;display:flex;gap:6px;background:#1c1930;border:1px solid #3b3470;border-radius:16px;padding:6px;margin-top:10px;box-shadow:0 10px 30px #000a;z-index:3}
+#herr button{flex:1;padding:0 2px;min-height:42px;font-size:13px;background:none}
+.capa{position:fixed;inset:0;background:var(--fondo);z-index:10;overflow-y:auto}
+.capa>.arriba{position:sticky;top:0;display:flex;align-items:center;gap:6px;background:#000d;backdrop-filter:blur(10px);padding:8px 10px;z-index:4}
+.capa>.arriba h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capa>main{padding-bottom:40px}
+#hoja{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#hoja>div{background:var(--panel2);border:1px solid var(--borde);border-radius:24px 24px 0 0;padding:20px 18px 24px;width:100%;max-width:640px;max-height:88vh;overflow-y:auto}
+#hoja h2{margin-bottom:8px}#hoja .p{margin-top:16px}
+#hoja .ops button{width:100%;text-align:left;margin-top:8px}
+#aviso{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#2b2352;border:1px solid var(--vio);padding:12px 18px;border-radius:14px;z-index:30;max-width:90vw;text-align:center;animation:sube .2s}
+@keyframes sube{from{opacity:0;translate:0 12px}}
+.sel{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--borde)}
+.sel input{width:24px;height:24px;min-height:0;accent-color:var(--vio);flex:none}
+.sel b{font-weight:500;font-size:14.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#sinc{display:flex;flex-direction:column;height:100%}
+#sinc .letras{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:16px;gap:16px}
+#sinc .ya{font-size:28px;font-weight:800;color:var(--cal);line-height:1.25}#sinc .luego{color:var(--suave);font-size:18px}
+#marcar{height:34vh;border-radius:28px;font-size:24px;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<main id="v-crear">
+  <header><img src="/icono.png" alt=""><div><h1>KaraSonic</h1><small>Tus canciones favoritas en karaoke</small></div></header>
+  <section class="t">
+    <div class="fila"><input id="url" type="url" inputmode="url" placeholder="Enlace de YouTube" aria-label="Enlace de YouTube" autocomplete="off">
+      <button class="icono" id="pegar" aria-label="Pegar"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></svg></button></div>
+    <div class="fila" id="vista-url" hidden style="margin-top:12px"><img class="mini" alt=""><div class="crece gris"></div></div>
+    <button class="p" id="preparar" style="margin-top:12px">Preparar canción</button>
+    <div class="dos" style="margin-top:10px"><button id="varias">Varias…</button><button id="archivo">Archivo…</button></div>
+    <p class="err" id="error" hidden></p>
+  </section>
+  <section class="t" id="cola" hidden><h2>En proceso</h2><div></div></section>
+  <section class="t" id="sugerir" hidden><h2>Haz que escuche la letra</h2>
+    <p class="gris" style="margin:0 0 12px">Con un modelo de <span class="mb"></span> MB, KaraSonic reconoce lo que se canta y ajusta la letra palabra por palabra. Se descarga una sola vez: hazlo con Wi-Fi.</p>
+    <div class="dos"><button id="sug-si">Instalar</button><button class="plano" id="sug-no">Ahora no</button></div></section>
+  <section class="t" id="vacio"><h2>Cómo empezar</h2><p class="gris" style="margin:0">En YouTube pulsa <b>Compartir</b> y elige <b>KaraSonic</b>, o pega aquí el enlace de un video o de una playlist completa. Todo se hace en tu teléfono, así que cada canción toma su tiempo: puedes usar otras apps mientras tanto.</p></section>
+</main>
+
+<main id="v-canciones" hidden>
+  <header><div class="crece"><h1>Mis canciones</h1><small id="cuantas"></small></div></header>
+  <input id="buscar" type="search" placeholder="Buscar" style="margin-bottom:14px" hidden>
+  <section class="t" id="lista" style="padding:4px 16px"></section>
+</main>
+
+<main id="v-ajustes" hidden>
+  <header><div><h1>Ajustes</h1><small id="version"></small></div></header>
+  <section class="t"><h2>Escuchar la letra</h2><p class="gris" id="letra-texto" style="margin:0 0 12px"></p>
+    <div id="letra-av" hidden><div class="gris"></div><div class="barra" style="margin:8px 0 12px"><i></i></div></div><p class="err" id="letra-err" hidden></p>
+    <button id="letra-b" style="width:100%"></button></section>
+  <section class="t"><h2>YouTube</h2><p class="gris" style="margin:0 0 12px">Descargador <span id="ytdlp"></span>. Se actualiza solo una vez al día; si un video falla, prueba a actualizarlo ahora.</p><button id="yt-b" style="width:100%">Actualizar YouTube</button></section>
+  <section class="t"><h2>Espacio</h2><p class="gris" id="espacio" style="margin:0"></p></section>
+  <section class="t"><h2>Acerca de</h2><p class="gris" style="margin:0 0 12px">KaraSonic es software libre, hecho por Kadmiel. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="nueva">Buscar versión</button><button id="web">Página web</button></div><button id="registro" style="width:100%;margin-top:10px">Enviar registro de errores</button></section>
+</main>
+
+<nav>
+  <button data-v="crear" class="si"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><em id="n" hidden></em></span>Crear</button>
+  <button data-v="canciones"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Canciones</button>
+  <button data-v="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button>
+</nav>
+
+<div class="capa" id="editor" hidden>
+  <div class="arriba"><button class="icono plano" id="volver" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="crece" id="titulo"></h2>
+    <button class="icono plano" id="mas" aria-label="Más opciones"><svg viewBox="0 0 24 24"><path d="M12 5v.01M12 12v.01M12 19v.01"/></svg></button></div>
+  <main>
+    <video id="video" controls playsinline></video>
+    <div class="chips" id="ver" style="margin-top:10px"></div>
+    <section class="t" id="listo" hidden style="margin-top:12px"><div class="dos"><button id="guardar">Guardar</button><button id="compartir">Compartir</button></div></section>
+    <section class="t" id="armando" hidden style="margin-top:12px"><div id="arm-paso"></div><div class="barra" style="margin:10px 0"><i></i></div><button id="arm-no" class="mal">Cancelar</button></section>
+    <p class="err" id="ed-err" hidden></p>
+    <section class="t" style="margin-top:12px"><div class="fila"><h2 class="crece">Letra</h2><button class="chico" id="deshacer" disabled>Deshacer</button></div>
+      <p class="gris" id="origen" style="margin:4px 0 12px"></p>
+      <div class="chips" id="fuentes"></div>
+      <div class="dos" style="margin-top:12px"><button id="sincronizar">Sincronizar</button><button id="pegar-letra">Pegar letra</button></div>
+      <div id="lineas" style="margin-top:12px"></div>
+      <div id="herr" hidden><button data-h="oir">Oír</button><button data-h="menos">−0,1 s</button><button data-h="mas">+0,1 s</button><button data-h="nueva">+ Línea</button><button data-h="quitar" class="mal">Quitar</button></div>
+    </section>
+    <section class="t"><h2>Estilo</h2>
+      <div class="campo" id="c-fondo"><span>Fondo</span><div class="chips" data-c="fondo"></div></div>
+      <div class="campo"><span>Color al cantar</span><div class="fila" id="colores" style="gap:14px"></div></div>
+      <div class="campo"><span>Tamaño de la letra</span><div class="chips" data-c="tam"></div></div>
+      <div class="campo"><span>Posición</span><div class="chips" data-c="pos"></div></div>
+    </section>
+    <section class="t"><h2>Sonido</h2>
+      <div class="campo"><span>Voz guía <b id="voz-n"></b></span><input type="range" id="voz" min="0" max="0.6" step="0.05" aria-label="Voz guía"></div>
+      <div class="campo"><span>Tono</span><div class="pasos"><button data-p="tono" data-d="-1" aria-label="Bajar tono">−</button><b id="tono"></b><button data-p="tono" data-d="1" aria-label="Subir tono">+</button></div></div>
+      <div class="campo"><span>Mover toda la letra</span><div class="pasos"><button data-p="adelanto" data-d="-0.1" aria-label="Adelantar letra">−</button><b id="adelanto"></b><button data-p="adelanto" data-d="0.1" aria-label="Atrasar letra">+</button></div></div>
+    </section>
+    <button id="previa" style="width:100%;margin-bottom:10px">Vista previa de 12 segundos</button>
+    <button class="p" id="crear">Crear video</button>
+  </main>
+</div>
+
+<div class="capa" id="c-sinc" hidden><div id="sinc">
+  <div class="arriba" style="display:flex;align-items:center;padding:8px 10px"><button class="icono plano" id="s-no" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 class="crece">Sincronizar</h2><button class="chico" id="s-atras">Deshacer</button>&nbsp;<button class="chico" id="s-ok">Guardar</button></div>
+  <div class="letras"><div class="gris" id="s-n"></div><div class="ya" id="s-ya"></div><div class="luego" id="s-luego"></div></div>
+  <div style="padding:16px"><button class="p" id="marcar">Toca al empezar cada línea</button></div>
+</div></div>
+<audio id="audio" preload="auto"></audio>
+<div id="hoja" hidden><div></div></div>
+<div id="aviso" hidden role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id), A = window.Android || {};
+const nodo = (tipo, datos = {}, ...hijos) => { const n = Object.assign(document.createElement(tipo), datos); n.append(...hijos.filter(h => h != null)); return n; };
+const VACIA = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>");
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+async function pedir(ruta, datos) {
+  let r;
+  try { r = await fetch(ruta, datos && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(datos)}); }
+  catch (e) { throw Error("El motor de KaraSonic no responde. Cierra la app y ábrela de nuevo."); }
+  const j = await r.json().catch(() => ({error: "El motor respondió con un error (" + r.status + ")"}));
+  if (!r.ok) throw Error(j.error || "Error " + r.status);
+  return j;
+}
+let relojAviso;
+function aviso(t) { $("aviso").textContent = t; $("aviso").hidden = false; clearTimeout(relojAviso); relojAviso = setTimeout(() => $("aviso").hidden = true, 3500); }
+function error(id, e) { $(id).textContent = e ? e.message || e : ""; $(id).hidden = !e; if (e) $(id).scrollIntoView({block: "center", behavior: "smooth"}); }
+const trabajar = () => A.trabajando && A.trabajando();
+const duracion = s => s ? Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0") : "";
+function foto(url) { const i = nodo("img", {className: "mini", alt: "", loading: "lazy"}); if (url) i.src = url; else i.src = VACIA; i.onerror = () => i.src = VACIA; return i; }
+
+// ---------- Hojas y navegación ----------
+let alCerrarHoja;
+function hoja(...hijos) {
+  const h = $("hoja"); h.firstElementChild.replaceChildren(...hijos); h.hidden = false;
+  return new Promise(r => alCerrarHoja = r);
+}
+function cerrarHoja(v) { $("hoja").hidden = true; const f = alCerrarHoja; alCerrarHoja = null; if (f) f(v); }
+$("hoja").onclick = e => { if (e.target === $("hoja")) cerrarHoja(); };
+function confirmar(titulo, texto, si, mal) {
+  return hoja(nodo("h2", {textContent: titulo}), nodo("p", {className: "gris", textContent: texto}),
+    nodo("div", {className: "dos"}, nodo("button", {textContent: "Volver", onclick: () => cerrarHoja(false)}), nodo("button", {textContent: si, className: mal ? "mal" : "", onclick: () => cerrarHoja(true)})));
+}
+function ver(v) {
+  for (const x of ["crear", "canciones", "ajustes"]) $("v-" + x).hidden = x !== v;
+  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("si", b.dataset.v === v);
+  scrollTo(0, 0);
+  if (v === "canciones") canciones(); if (v === "ajustes") ajustes();
+}
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => ver(b.dataset.v);
+window.atras = () => {  // botón Atrás de Android: devuelve si se usó
+  if (!$("hoja").hidden) cerrarHoja();
+  else if (!$("c-sinc").hidden) cerrarSinc();
+  else if (!$("editor").hidden) cerrarEditor();
+  else if ($("v-crear").hidden) ver("crear");
+  else return false;
+  return true;
+};
+
+// ---------- Crear ----------
+const ENLACE = /https:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/[^\s<>"']+/g;
+const idVideo = u => (u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/) || [])[1];
+$("url").oninput = () => {
+  const u = ($("url").value.match(ENLACE) || [])[0], id = u && idVideo(u), lista = u && /[?&]list=/.test(u);
+  $("vista-url").hidden = !u;
+  $("preparar").textContent = lista && !id ? "Ver la playlist" : "Preparar canción";
+  if (!u) return;
+  $("vista-url").firstElementChild.src = id ? "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg" : VACIA;
+  $("vista-url").lastElementChild.textContent = lista ? (id ? "Video de una playlist" : "Playlist de YouTube") : id ? "Video de YouTube" : "No reconozco ese enlace";
+};
+function ponerEnlace(t) { const u = ((t || "").match(ENLACE) || [])[0]; if (!u) return false; $("url").value = u; $("url").oninput(); return true; }
+$("pegar").onclick = async () => {
+  let t = "";
+  try { t = A.portapapeles ? A.portapapeles() : await navigator.clipboard.readText(); } catch (e) {}
+  if (!ponerEnlace(t)) aviso("No hay un enlace de YouTube copiado");
+};
+window.alCompartir = u => { cerrarTodo(); ver("crear"); if (ponerEnlace(u)) $("preparar").click(); };
+async function encolar(videos) {
+  if (!videos.length) return;
+  await pedir("/encolar", {videos}); trabajar();
+  $("url").value = ""; $("url").oninput(); error("error"); aviso(videos.length === 1 ? "Canción agregada" : videos.length + " canciones agregadas"); cola();
+}
+function elegirVideos(videos, titulo) {
+  const marcas = videos.map((v, i) => nodo("input", {type: "checkbox", checked: true}));
+  const boton = nodo("button", {className: "p", onclick: () => cerrarHoja(videos.filter((v, i) => marcas[i].checked))});
+  const contar = () => { const n = marcas.filter(m => m.checked).length; boton.disabled = !n; boton.textContent = n === 1 ? "Preparar 1 canción" : "Preparar " + n + " canciones"; todas.textContent = n ? "Ninguna" : "Todas"; };
+  const todas = nodo("button", {className: "chico", onclick: () => { const v = !marcas.some(m => m.checked); marcas.forEach(m => m.checked = v); contar(); }});
+  marcas.forEach(m => m.onchange = contar); contar();
+  boton.style.position = "sticky"; boton.style.bottom = "0";
+  return hoja(nodo("div", {className: "fila"}, nodo("h2", {className: "crece", textContent: titulo}), todas),
+    ...videos.map((v, i) => nodo("label", {className: "sel"}, marcas[i], foto(v.miniatura), nodo("b", {className: "crece", textContent: v.titulo}))), boton);
+}
+async function conCarga(b, f) {
+  const t = b.textContent; b.disabled = true; b.textContent = "Un momento…"; error("error");
+  try { await f(); } catch (e) { error("error", e); }
+  b.disabled = false; b.textContent = t;
+}
+$("preparar").onclick = () => conCarga($("preparar"), async () => {
+  const u = ($("url").value.match(ENLACE) || [])[0];
+  if (!u) throw Error("Pega un enlace de YouTube que empiece con https://");
+  const id = idVideo(u); let lista = /[?&]list=/.test(u);
+  if (lista && id) {
+    lista = await hoja(nodo("h2", {textContent: "Ese enlace trae una playlist"}), nodo("div", {className: "ops"},
+      nodo("button", {textContent: "Solo este video", onclick: () => cerrarHoja("uno")}), nodo("button", {textContent: "Elegir de la playlist", onclick: () => cerrarHoja("lista")})));
+    if (!lista) return; lista = lista === "lista";
+  }
+  const {videos} = await pedir("/lista", {url: lista || !id ? u : "https://youtu.be/" + id});
+  await encolar(lista ? await elegirVideos(videos, "Elige las canciones") || [] : videos);
+});
+$("varias").onclick = async () => {
+  const caja = nodo("textarea", {placeholder: "Pega enlaces de videos o playlists, uno por línea"});
+  const texto = await hoja(nodo("h2", {textContent: "Preparar varias"}), caja, nodo("button", {className: "p", textContent: "Continuar", onclick: () => cerrarHoja(caja.value)}));
+  const enlaces = [...new Set((texto || "").match(ENLACE) || [])];
+  if (texto === undefined) return;
+  conCarga($("varias"), async () => {
+    if (!enlaces.length) throw Error("No encontré enlaces de YouTube en ese texto");
+    let videos = [];
+    for (const url of enlaces) videos.push(...(await pedir("/lista", {url})).videos);
+    videos = videos.filter((v, i) => videos.findIndex(x => x.url === v.url) === i);
+    await encolar(await elegirVideos(videos, "Elige las canciones") || []);
+  });
+};
+$("archivo").onclick = () => A.elegirArchivo ? A.elegirArchivo() : aviso("Disponible en la app de Android");
+window.alElegir = async archivo => { try { await pedir("/encolar", {archivo}); trabajar(); aviso("Canción agregada"); cola(); } catch (e) { error("error", e); } };
+
+let habia = null;
+async function cola() {
+  let filas; try { filas = (await pedir("/cola")).cola; } catch (e) { return error("error", e); }
+  const pend = filas.filter(f => f.preparando), activos = pend.filter(f => f.ocupado).length;
+  $("cola").hidden = !pend.length; $("vacio").hidden = !!pend.length || !!localCanciones.length;
+  $("n").hidden = !activos; $("n").textContent = activos;
+  // solo se redibuja si cambió la lista: así un toque nunca se pierde a mitad de camino
+  const firma = JSON.stringify(pend.map(f => [f.job, f.titulo, f.error, f.paso === "En espera"]));
+  const detalle = f => f.paso.replace(/ · Total$/, "").replace(/^Paso \d de \d · /, "");
+  if (firma === $("cola").firma) pend.forEach((f, i) => {
+    const n = $("cola").lastElementChild.children[i], d = n.querySelector(".gris"), b = n.querySelector("i");
+    if (d) d.textContent = detalle(f); if (b) b.style.width = f.pct + "%";
+  });
+  else $("cola").lastElementChild.replaceChildren(...pend.map(f => {
+    const barra = nodo("i"); barra.style.width = f.pct + "%";
+    const quitar = nodo("button", {className: "chico plano mal", textContent: "Quitar", onclick: async () => {
+      if (f.ocupado && f.paso !== "En espera" && !await confirmar("¿Quitar esta canción?", "Se perderá lo que ya avanzó.", "Quitar", true)) return;
+      await pedir((f.ocupado ? "/cancelar/" : "/borrar/") + f.job, {}).catch(e => error("error", e)); cola();
+    }});
+    return nodo("div", {className: "cancion"}, foto(f.miniatura), nodo("div", {className: "crece"}, nodo("b", {textContent: f.titulo}),
+      f.error ? nodo("p", {className: "err", textContent: f.error}) : nodo("div", {className: "gris", textContent: detalle(f)}),
+      f.error || f.paso === "En espera" ? null : Object.assign(nodo("div", {className: "barra"}, barra), {style: "margin-top:6px"}),
+      nodo("div", {className: "fila", style: "justify-content:flex-end"}, f.error ? nodo("button", {className: "chico", textContent: "Reintentar", onclick: async () => { await pedir("/reintentar/" + f.job, {}).catch(e => error("error", e)); trabajar(); cola(); }}) : null, quitar)));
+  }));
+  $("cola").firma = firma;
+  if (habia !== null && activos < habia) canciones();
+  habia = activos;
+}
+let localCanciones = [];
+async function canciones() {
+  try { localCanciones = (await pedir("/biblioteca")).canciones; } catch (e) { return; }
+  $("cuantas").textContent = localCanciones.length === 1 ? "1 canción" : localCanciones.length + " canciones";
+  $("buscar").hidden = localCanciones.length < 8; pintarCanciones();
+}
+function pintarCanciones() {
+  const limpio = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), q = limpio($("buscar").value);
+  const hay = localCanciones.filter(c => limpio(c.titulo).includes(q));
+  $("lista").replaceChildren(...hay.map(c => nodo("button", {className: "cancion", onclick: () => abrir(c.job)}, foto(c.miniatura),
+    nodo("div", {className: "crece"}, nodo("b", {textContent: c.titulo}), nodo("span", {className: "gris", textContent: duracion(c.duracion) + " "}), c.video ? nodo("span", {className: "tag", textContent: "Video listo"}) : null))));
+  if (!hay.length) $("lista").append(nodo("p", {className: "gris", textContent: q ? "Ninguna canción coincide." : "Aquí aparecerán tus canciones cuando estén preparadas."}));
+}
+$("buscar").oninput = pintarCanciones;
+
+// ---------- Editor ----------
+let job, info, lineas = [], elegida = -1, historia = [], est = {}, viendo, armando = false;
+const COLORES = {amarillo: "#ffe500", calipso: "#2dd4bf", violeta: "#8b5cf6", rosa: "#ff69b4", verde: "#4ae666"};
+const OPC = {fondo: {video: "Video original", colores: "Colores animados"}, tam: {"pequeña": "Pequeña", mediana: "Mediana", grande: "Grande"}, pos: {abajo: "Abajo", centro: "Centro", arriba: "Arriba"}};
+const FUENTES = {canal: "Del canal", lrclib: "LRCLIB", whisper: "Escuchada", auto: "Automática de YouTube", propia: "Tuya"};
+const marca = t => { const c = Math.max(0, Math.round(t * 100)); return "[" + String(Math.floor(c / 6000)).padStart(2, "0") + ":" + (c % 6000 / 100).toFixed(2).padStart(5, "0") + "]"; };
+const corta = t => t == null ? "—" : Math.floor(t / 60) + ":" + (Math.floor(t % 60 * 10) / 10).toFixed(1).padStart(4, "0");
+const leer = lrc => (lrc || "").split(/\r?\n/).map(l => { const m = l.match(/^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); return m ? {t: +m[1] * 60 + +m[2], x: m[3].trim()} : {t: null, x: l.trim()}; }).filter(l => l.t != null || l.x);
+const letra = () => lineas.map(l => l.t == null ? l.x : marca(l.t) + (l.x ? " " + l.x : "")).join("\n");
+function recordar() { const a = letra(); if (historia.at(-1) !== a) historia.push(a); if (historia.length > 100) historia.shift(); $("deshacer").disabled = false; }
+$("deshacer").onclick = () => { const a = historia.pop(); if (a != null) { lineas = leer(a); elegir(-1); pintarLetra(); } $("deshacer").disabled = !historia.length; };
+
+async function abrir(id) {
+  try { info = await pedir("/abrir/" + id, {}); } catch (e) { return aviso(e.message); }
+  if (info.ocupado && !info.letra && info.letra !== "") return aviso("Esa canción se está preparando");
+  job = id; historia = []; $("deshacer").disabled = true; elegida = -1; error("ed-err");
+  est = {fondo: info.hay_video === false ? "colores" : info.fondo || "video", color: info.color || "amarillo", tam: info.tam || "mediana", pos: info.pos || "abajo", voz: +info.voz || 0, tono: +info.tono || 0, adelanto: +info.adelanto || 0};
+  $("titulo").textContent = info.titulo; $("editor").hidden = false; document.body.style.overflow = "hidden"; $("editor").scrollTop = 0;
+  ponerInfo(info); pintarEstilo(); mostrar(info.video ? "karaoke" : "original");
+  $("armando").hidden = true; armando = false; if (info.ocupado) esperar();
+}
+function cerrarEditor() { guardarLetra(); $("video").pause(); $("video").removeAttribute("src"); $("video").load(); $("editor").hidden = true; document.body.style.overflow = ""; job = null; canciones(); }
+function cerrarTodo() { if (!$("hoja").hidden) cerrarHoja(); if (!$("c-sinc").hidden) cerrarSinc(); if (!$("editor").hidden) cerrarEditor(); }
+$("volver").onclick = cerrarEditor;
+// La letra corregida se guarda sola al salir
+function guardarLetra() { if (job && letra() !== info.letra) pedir("/restaurar/" + job, {fuente: info.letra_fuente || "propia", letra: letra()}).catch(e => aviso(e.message)); }
+function ponerInfo(i) {
+  Object.assign(info, i); lineas = leer(info.letra); $("origen").textContent = info.origen || "";
+  const tiene = new Set(Object.keys(info.fuentes || {}));
+  $("fuentes").replaceChildren(...Object.entries(FUENTES).filter(([k]) => k !== "propia" || tiene.has(k)).filter(([k]) => k !== "whisper" || tiene.has(k) || info.tiene_modelo)
+    .filter(([k]) => !["canal", "auto"].includes(k) || tiene.has(k) || (info.fuente || "").startsWith("http"))
+    .map(([k, n]) => nodo("button", {textContent: n, className: k === info.letra_fuente ? "si" : "", onclick: () => cambiarFuente(k)})));
+  pintarLetra();
+}
+function pintarLetra() {
+  $("lineas").replaceChildren(...lineas.map((l, i) => {
+    const t = nodo("button", {textContent: corta(l.t), onclick: () => { elegir(i); oir(i); }});
+    const x = nodo("input", {value: l.x, placeholder: "(pausa)", ariaLabel: "Línea " + (i + 1), onfocus: () => { x.antes = letra(); elegir(i); }, oninput: () => { l.x = x.value; }, onchange: () => { if (historia.at(-1) !== x.antes) historia.push(x.antes); x.antes = letra(); $("deshacer").disabled = false; }});
+    return nodo("div", {className: "linea" + (i === elegida ? " si" : "") + (l.x ? "" : " vacia")}, t, x);
+  }));
+  if (!lineas.length) $("lineas").append(nodo("p", {className: "gris", textContent: "No hay letra todavía. Pulsa Pegar letra."}));
+}
+function elegir(i) { elegida = i; [...$("lineas").children].forEach((n, k) => n.classList.toggle("si", k === i)); $("herr").hidden = i < 0; }
+function oir(i) { if (lineas[i].t == null) return aviso("Esa línea aún no tiene tiempo: se le pone al crear el video"); if (viendo !== "original") mostrar("original"); const v = $("video"), ir = () => { v.currentTime = Math.max(0, lineas[i].t - 1); v.play(); }; v.readyState ? ir() : v.addEventListener("loadedmetadata", ir, {once: true}); }
+$("herr").onclick = e => {
+  const h = e.target.dataset.h, l = lineas[elegida]; if (!h || !l) return;
+  if (h === "oir") return oir(elegida);
+  recordar();
+  if (h === "menos" && l.t != null) l.t = Math.max(0, l.t - 0.1);
+  if (h === "mas" && l.t != null) l.t += 0.1;
+  if (h === "nueva") lineas.splice(++elegida, 0, {t: null, x: ""});
+  if (h === "quitar") { lineas.splice(elegida, 1); elegida = Math.min(elegida, lineas.length - 1); }
+  pintarLetra(); elegir(elegida);
+  if (h === "nueva") $("lineas").children[elegida].lastElementChild.focus();
+};
+$("video").ontimeupdate = () => {
+  if (viendo !== "original") return; const t = $("video").currentTime; let k = -1;
+  lineas.forEach((l, i) => { if (l.t != null && l.t <= t) k = i; }); [...$("lineas").children].forEach((n, i) => n.classList.toggle("suena", i === k && !$("video").paused));
+};
+async function cambiarFuente(k, texto) {
+  if (armando) return aviso("Espera a que termine el proceso"); error("ed-err"); const antes = letra();
+  const sin = !(info.fuentes || {})[k];
+  try {
+    if (k === "whisper" && sin) { await pedir("/escuchar/" + job, {}); trabajar(); return esperar(true); }
+    if (sin && !texto) aviso("Buscando la letra…");
+    ponerInfo(await pedir("/fuente/" + job, {fuente: k, letra: antes, texto: texto || ""})); elegir(-1); if (antes) { historia.push(antes); $("deshacer").disabled = false; }
+  } catch (e) { aviso(e.message); }
+}
+$("pegar-letra").onclick = async () => {
+  const caja = nodo("textarea", {placeholder: "Pega la letra completa. No necesita tiempos: KaraSonic se los pone.", value: ""});
+  const r = await hoja(nodo("h2", {textContent: "Pegar letra"}), caja, nodo("div", {className: "dos", style: "margin-top:10px"},
+    nodo("button", {textContent: "Importar .lrc", onclick: () => A.importarLetra ? A.importarLetra() : aviso("Disponible en la app")}), nodo("button", {textContent: "Usar la actual", onclick: () => caja.value = letra()})),
+    nodo("button", {className: "p", textContent: "Usar esta letra", onclick: () => cerrarHoja(caja.value)}));
+  if (r && r.trim()) cambiarFuente("propia", r);
+};
+window.alImportar = t => { const c = $("hoja").querySelector("textarea"); if (c) c.value = t; };
+
+function pintarEstilo() {
+  for (const c of document.querySelectorAll("[data-c]")) c.replaceChildren(...Object.entries(OPC[c.dataset.c]).map(([k, n]) => nodo("button", {textContent: n, className: est[c.dataset.c] === k ? "si" : "", onclick: () => { est[c.dataset.c] = k; pintarEstilo(); }})));
+  $("c-fondo").hidden = info.hay_video === false;
+  $("colores").replaceChildren(...Object.entries(COLORES).map(([k, v]) => { const b = nodo("button", {className: "color" + (est.color === k ? " si" : ""), ariaLabel: k, onclick: () => { est.color = k; pintarEstilo(); }}); b.style.background = v; return b; }));
+  $("voz").value = est.voz; $("voz-n").textContent = est.voz ? Math.round(est.voz * 100) + " %" : "Apagada";
+  $("tono").textContent = est.tono ? (est.tono > 0 ? "+" : "−") + Math.abs(est.tono) + (Math.abs(est.tono) === 1 ? " semitono" : " semitonos") : "Original";
+  const a = Math.round(est.adelanto * 10) / 10; $("adelanto").textContent = a ? Math.abs(a).toFixed(1).replace(".", ",") + " s " + (a < 0 ? "antes" : "después") : "Sin cambio";
+}
+$("voz").oninput = () => { est.voz = +$("voz").value; pintarEstilo(); };
+for (const b of document.querySelectorAll("[data-p]")) b.onclick = () => { const p = b.dataset.p, lim = p === "tono" ? 6 : 10; est[p] = Math.max(-lim, Math.min(lim, Math.round((est[p] + +b.dataset.d) * 10) / 10)); pintarEstilo(); };
+
+function mostrar(que, archivo) {
+  viendo = que; const v = $("video");
+  const op = {original: "Original"}; if (info.vista) op.vista = "Vista previa"; if (info.video) op.karaoke = "Karaoke";
+  $("ver").replaceChildren(...Object.entries(op).map(([k, n]) => nodo("button", {textContent: n, className: k === que ? "si" : "", onclick: () => mostrar(k)})));
+  $("ver").hidden = Object.keys(op).length < 2; $("listo").hidden = que !== "karaoke";
+  v.poster = que === "original" && info.miniatura ? info.miniatura.replace("mqdefault", "hqdefault") : VACIA;
+  v.src = que === "original" ? "/original/" + job : "/archivo/" + job + "/" + encodeURIComponent(que === "vista" ? info.vista : info.video) + "?v=" + (info.sello || 0);
+}
+async function esperar(escucha) {
+  const id = job; armando = true; for (const b of ["previa", "crear"]) $(b).disabled = true; $("armando").hidden = false; $("armando").scrollIntoView({block: "center", behavior: "smooth"});
+  let e;
+  try {
+    for (;;) {
+      e = await pedir("/estado/" + id); if (job !== id) return;
+      if (!e.ocupado) break;
+      $("arm-paso").textContent = e.paso === "En espera" ? "En espera: empieza cuando termine la canción que se está preparando" : (e.paso || "Preparando") + (e.pct ? " " + e.pct + " %" : "");
+      $("armando").querySelector("i").style.width = (e.pct || 0) + "%"; await dormir(1000);
+    }
+    if (e.error) throw Error(e.error);
+    if (escucha) ponerInfo(e);
+    else { info.sello = Date.now(); const vista = e.archivo.startsWith("vista"); info[vista ? "vista" : "video"] = e.archivo; if (e.letra) info.letra = e.letra; mostrar(vista ? "vista" : "karaoke"); $("editor").scrollTo({top: 0, behavior: "smooth"}); $("video").play().catch(() => {}); if (!vista) aviso("¡Video listo!"); }
+  } catch (x) { if (job === id && x.message !== "cancelado") error("ed-err", x); }
+  finally { if (job === id) { armando = false; $("armando").hidden = true; for (const b of ["previa", "crear"]) $(b).disabled = false; } }
+}
+$("arm-no").onclick = () => pedir("/cancelar/" + job, {}).catch(e => aviso(e.message));
+async function armar(vista) {
+  if (!lineas.some(l => l.x)) return aviso("Primero pon la letra de la canción"); error("ed-err"); $("video").pause();
+  const d = {...est, letra: letra(), vista}; if (vista && elegida >= 0 && lineas[elegida].t != null) d.desde = lineas[elegida].t;
+  try {
+    await pedir("/armar/" + job, d); trabajar(); await esperar();
+    // al armar, el motor pone tiempo a las líneas que no lo tenían
+    if (job && lineas.some(l => l.t == null)) { const i = await pedir("/abrir/" + job, {}); lineas = leer(i.letra); info.letra = i.letra; pintarLetra(); }
+  } catch (e) { error("ed-err", e); }
+}
+$("previa").onclick = () => armar(true); $("crear").onclick = () => armar(false);
+const limpio = () => info.titulo.replace(/[\\/:*?"<>|\x00-\x1f]/g, "").slice(0, 80).trim() || "Canción";
+$("guardar").onclick = () => A.guardar ? A.guardar(job, info.video, limpio() + " (karaoke).mp4") : aviso("Disponible en la app");
+$("compartir").onclick = () => A.compartir ? A.compartir(job, info.video, limpio() + " (karaoke).mp4") : aviso("Disponible en la app");
+$("mas").onclick = async () => {
+  const r = await hoja(nodo("h2", {textContent: info.titulo}), nodo("div", {className: "ops"},
+    ...[["pista", "Guardar la pista en MP3"], ["lrc", "Exportar la letra (.lrc)"], ["borrar", "Borrar canción"]].map(([k, n]) => nodo("button", {textContent: n, className: k === "borrar" ? "mal" : "", onclick: () => cerrarHoja(k)}))));
+  try {
+    if (r === "pista") { aviso("Creando el MP3…"); const p = await pedir("/pista/" + job, {tono: est.tono}); A.guardar ? A.guardar(job, p.archivo, p.archivo) : aviso(p.archivo); }
+    if (r === "lrc") A.exportarLetra ? A.exportarLetra(limpio() + ".lrc", letra()) : aviso("Disponible en la app");
+    if (r === "borrar" && await confirmar("¿Borrar esta canción?", "Se borra de KaraSonic. Lo que guardaste en la galería se conserva.", "Borrar", true)) { await pedir("/borrar/" + job, {}); info.letra = letra(); cerrarEditor(); aviso("Canción borrada"); }
+  } catch (e) { aviso(e.message); }
+};
+
+// ---------- Sincronizar a mano ----------
+let s = null;
+$("sincronizar").onclick = () => {
+  const l = lineas.filter(x => x.x); if (!l.length) return aviso("Primero pon la letra de la canción");
+  $("video").pause(); s = {l, m: []}; $("audio").src = "/original/" + job; $("audio").currentTime = 0; $("audio").play(); $("c-sinc").hidden = false; pintarSinc();
+};
+function pintarSinc() { const n = s.m.length; $("s-n").textContent = n + " de " + s.l.length; $("s-ya").textContent = n ? s.l[n - 1].x : "♪"; $("s-luego").textContent = n < s.l.length ? s.l[n].x : "Listo: pulsa Guardar"; $("s-ok").disabled = !n; }
+$("marcar").onpointerdown = () => { if (s.m.length < s.l.length) { s.m.push(Math.max(0, $("audio").currentTime - 0.1)); pintarSinc(); } };
+$("s-atras").onclick = () => { const t = s.m.pop(); $("audio").currentTime = Math.max(0, (t || 0) - 3); $("audio").play(); pintarSinc(); };
+function cerrarSinc() { $("audio").pause(); $("audio").removeAttribute("src"); $("c-sinc").hidden = true; s = null; }
+$("s-no").onclick = cerrarSinc;
+$("s-ok").onclick = () => {
+  recordar(); const n = s.m.length, corrido = s.l[n - 1].t == null ? null : s.m[n - 1] - s.l[n - 1].t;
+  // las líneas sin marcar conservan su distancia respecto de la última marcada
+  lineas = s.l.map((l, i) => ({x: l.x, t: i < n ? s.m[i] : l.t == null || corrido == null ? null : Math.max(s.m[n - 1], l.t + corrido)}));
+  cerrarSinc(); pintarLetra(); elegir(-1); aviso("Letra sincronizada");
+};
+
+// ---------- Ajustes ----------
+async function ajustes() {
+  let a; try { a = await pedir("/ajustes"); } catch (e) { return; }
+  $("ytdlp").textContent = a.ytdlp; const i = a.instalando;
+  $("letra-texto").textContent = a.letra ? "Instalado. Las canciones nuevas se escuchan para ajustar la letra palabra por palabra." : "Reconoce lo que se canta en español, inglés y otros idiomas europeos, y ajusta la letra palabra por palabra. Descarga " + a.letra_mb + " MB una sola vez y ocupa unos 670 MB.";
+  $("letra-av").hidden = !i.activo; $("letra-av").firstElementChild.textContent = i.paso + " " + i.pct + " %"; $("letra-av").querySelector("i").style.width = i.pct + "%";
+  $("letra-err").hidden = !i.error; $("letra-err").textContent = i.error || "";
+  $("letra-b").textContent = i.activo ? "Detener" : a.letra ? "Quitar" : "Instalar"; $("letra-b").className = a.letra || i.activo ? "mal" : "";
+  $("letra-b").onclick = async () => { if (a.letra && !await confirmar("¿Quitar el reconocimiento?", "Se liberan unos 670 MB. Para volver a usarlo habrá que descargarlo de nuevo.", "Quitar", true)) return; await pedir(i.activo || a.letra ? "/letra/quitar" : "/letra/instalar", {}).catch(e => aviso(e.message)); if (!a.letra && !i.activo) trabajar(); await dormir(400); ajustes(); };
+  $("espacio").textContent = "Tus canciones ocupan " + (a.canciones_mb / 1000).toFixed(1).replace(".", ",") + " GB. Quedan " + (a.libre_mb / 1000).toFixed(1).replace(".", ",") + " GB libres en el teléfono.";
+  for (const x of document.querySelectorAll(".mb")) x.textContent = a.letra_mb;
+  let no = false; try { no = localStorage.sugerir === "no"; } catch (e) {}
+  $("sugerir").hidden = a.letra || i.activo || no;
+  if (i.activo && !$("v-ajustes").hidden) setTimeout(ajustes, 1500);
+}
+$("sug-si").onclick = () => { ver("ajustes"); pedir("/letra/instalar", {}).then(() => { trabajar(); ajustes(); }).catch(e => aviso(e.message)); };
+$("sug-no").onclick = () => { try { localStorage.sugerir = "no"; } catch (e) {} $("sugerir").hidden = true; };
+$("yt-b").onclick = async () => { const b = $("yt-b"); b.disabled = true; b.textContent = "Buscando…"; try { aviso("Descargador al día: " + (await pedir("/actualizar", {})).version); } catch (e) { aviso(e.message); } b.disabled = false; b.textContent = "Actualizar YouTube"; ajustes(); };
+$("version").textContent = A.version ? "Versión " + A.version() : "";
+$("web").onclick = () => A.abrir && A.abrir("https://kadmiel.cl/KaraSonic");
+$("registro").onclick = () => A.compartirRegistro && A.compartirRegistro();
+$("nueva").onclick = async () => {
+  if (!A.version) return;
+  try {
+    const r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json();
+    const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
+    if (n(r.version) <= n(A.version())) return aviso("Ya tienes la última versión");
+    if (await confirmar("Hay una versión nueva: " + r.version, r.notas, "Descargar")) A.abrir("https://github.com/gbrss/KaraSonic/releases/latest/download/KaraSonic.apk");
+  } catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
+};
+(async () => {
+  await canciones(); await cola(); ajustes();
+  const u = new URLSearchParams(location.search).get("url"); if (u) window.alCompartir(u);
+  if (habia) trabajar();
+  for (;;) { await dormir(1500); if (!document.hidden) await cola(); }
+})();
+</script>
+</html>

@@ -41,6 +41,8 @@ def buscar(titulo, duracion):
     except Exception as e:
         print("LRCLIB no disponible:", e)
         return None
+    # Un video puede durar algo más que el disco, pero si la diferencia es enorme es otra canción
+    res = [x for x in res if not duracion or abs((x.get("duration") or 0) - duracion) <= max(60, duracion * 0.4)]
     if not res:
         return None
     return min(res, key=lambda x: abs((x.get("duration") or 0) - duracion))["syncedLyrics"]

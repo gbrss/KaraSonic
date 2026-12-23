@@ -1,5 +1,5 @@
 {
-  "version": "1.15",
-  "sha256": "dd7b0e1b53be7329e2b406bb83b603aecb8ff696ae766f0fbe13d3bdbbecfc2d",
-  "notas": "La app de Android ahora se llama KaraSonic Remoto"
+  "version": "1.16",
+  "sha256": "a07903ca5f64bcfb254223ea8a4357a56c958ace7f4f228236d3a48924facb0d",
+  "notas": "No usa la letra de otra canción cuando la duración no coincide"
 }
