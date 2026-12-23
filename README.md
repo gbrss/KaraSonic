@@ -14,7 +14,7 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 [![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-64748b?style=for-the-badge)](LICENSE)
 
-**[Descargar para Windows](release/KaraSonic.exe)** · **[Descargar para Android](https://github.com/gbrss/KaraSonic/releases/latest/download/KaraSonic.apk)** · **[Funciones](#funciones)** · **[Instalación](#instalación)** · **[Cómo funciona](#cómo-funciona)** · **[Compilar](#compilar)**
+**[Descargar para Windows](release/KaraSonic.exe)** · **[Descargar para Android](https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk)** · **[Funciones](#funciones)** · **[Instalación](#instalación)** · **[Cómo funciona](#cómo-funciona)** · **[Compilar](#compilar)**
 
 <img src="docs/banner.png" alt="KaraSonic" width="720" />
 
@@ -180,7 +180,7 @@ Hecho en Chile 🇨🇱 por **[Kadmiel](https://kadmiel.cl)**
 
 Hace todo dentro del teléfono, sin PC: descarga de YouTube, quita la voz, busca y sincroniza la letra y crea el video.
 
-1. Descarga [KaraSonic.apk](https://github.com/gbrss/KaraSonic/releases/latest/download/KaraSonic.apk) (Android 10 o superior, 64 bits, unos 3 GB libres) y permite instalar apps de origen desconocido.
+1. Descarga [KaraSonic.apk](https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk) (Android 10 o superior, 64 bits, unos 3 GB libres) y permite instalar apps de origen desconocido.
 2. En YouTube, pulsa **Compartir → KaraSonic**, o pega el enlace de un video o de una playlist.
 3. Puedes usar otras apps mientras trabaja: el avance aparece en las notificaciones, y si se interrumpe sigue donde quedó.
 

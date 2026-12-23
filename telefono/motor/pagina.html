@@ -504,7 +504,7 @@ $("nueva").onclick = async () => {
     const r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json();
     const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
     if (n(r.version) <= n(A.version())) return aviso("Ya tienes la última versión");
-    if (await confirmar("Hay una versión nueva: " + r.version, r.notas, "Descargar")) A.abrir("https://github.com/gbrss/KaraSonic/releases/latest/download/KaraSonic.apk");
+    if (await confirmar("Hay una versión nueva: " + r.version, r.notas, "Descargar")) A.abrir("https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk");
   } catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
 };
 (async () => {
