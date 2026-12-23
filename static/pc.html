@@ -432,17 +432,19 @@ function tarjeta(c) {
   const m = foto(c.hay_video ? "/miniatura/" + c.job : ""); if (c.duracion) m.append(nodo("span", {className: "q", textContent: reloj(c.duracion)}));
   const b = (t, cl, f) => nodo("button", {textContent: t, className: cl, onclick: e => { e.stopPropagation(); f(); }});
   m.append(nodo("div", {className: "enc"}, c.video ? b("Cantar", "p", () => cantar(c)) : null, b(c.video ? "Editar" : "Abrir", c.video ? "" : "p", () => abrir(c.job))));
-  return nodo("div", {className: "cancion", onclick: () => abrir(c.job), oncontextmenu: e => { e.preventDefault(); menu({getBoundingClientRect: () => ({left: e.clientX, bottom: e.clientY})}, [["Editar", () => abrir(c.job)], c.video && ["Cantar", () => cantar(c)], ["Abrir su carpeta", () => windows("carpeta", {job: c.job})], ["Borrar", () => borrar(c), "mal"]]); }},
+  return nodo("div", {className: "cancion", tabIndex: -1, job: c.job, onclick: () => abrir(c.job), oncontextmenu: e => { e.preventDefault(); menu({getBoundingClientRect: () => ({left: e.clientX, bottom: e.clientY})}, [["Editar", () => abrir(c.job)], c.video && ["Cantar", () => cantar(c)], ["Abrir su carpeta", () => windows("carpeta", {job: c.job})], ["Borrar", () => borrar(c), "mal"]]); }},
     m, nodo("div", {className: "d"}, nodo("b", {className: "corta", textContent: c.titulo, title: c.titulo}), nodo("span", {className: "g", textContent: dia(c.fecha) + (c.video ? ", con video" : ", sin video")})));
 }
 function pintarCanciones() {
   const q = sinTildes($("buscar").value), con = biblio.filter(c => c.video).length;
+  const marcada = document.activeElement.closest(".cancion"), donde = marcada && marcada.parentElement;
   $("s-recientes").hidden = !biblio.length; $("s-vacio").hidden = !!biblio.length;
   $("recientes").replaceChildren(...biblio.slice(0, 8).map(tarjeta));
   $("cuantas").textContent = (biblio.length === 1 ? "1 canción" : biblio.length + " canciones") + ", " + con + " con video";
   const hay = biblio.filter(c => sinTildes(c.titulo).includes(q) && (!filtro || (filtro === "con") === c.video));
   $("lista").replaceChildren(...hay.map(tarjeta));
   if (!hay.length) $("lista").append(nodo("p", {className: "g", textContent: biblio.length ? "Ninguna canción coincide." : "Aquí aparecerán tus canciones cuando estén preparadas."}));
+  if (donde) [...donde.children].find(n => n.job === marcada.job)?.focus({preventScroll: true});
 }
 $("buscar").oninput = pintarCanciones;
 for (const b of document.querySelectorAll("[data-filtro]")) b.onclick = () => { filtro = b.dataset.filtro; document.querySelectorAll("[data-filtro]").forEach(x => x.classList.toggle("si", x === b)); pintarCanciones(); };
@@ -687,6 +689,26 @@ addEventListener("keydown", e => {
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); irA(Math.max(0, maestro().currentTime + (e.key === "ArrowLeft" ? -5 : 5))); }
 });
 addEventListener("keyup", e => { if (e.code === "Space" && !e.target.closest("input,textarea") && (s || !$("editor").hidden) && !$("hoja")) e.preventDefault(); }); // que la barra no pulse además un botón
+
+// Flechas para moverse por las canciones; Enter abre la marcada
+addEventListener("keydown", e => {
+  const paso = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key], actual = e.target.closest(".cancion");
+  if (!$("editor").hidden || $("hoja") || document.querySelector(".menu") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  if (e.key === "Enter" && actual && e.target === actual) { e.preventDefault(); return abrir(actual.job); }
+  if (!paso) return;
+  // En un cuadro de texto las flechas mueven el cursor; si está vacío, bajar salta a las canciones
+  if (e.target.matches("input,textarea") && (e.target.value || e.key !== "ArrowDown")) return;
+  const lista = $($("v-crear").hidden ? "lista" : "recientes"); if ($("v-crear").hidden && $("v-canciones").hidden) return;
+  const hay = [...lista.querySelectorAll(".cancion")].filter(n => n.offsetHeight > 20); if (!hay.length) return;
+  e.preventDefault();
+  const marcar = n => { n.focus({preventScroll: true, focusVisible: true}); n.scrollIntoView({block: "nearest"}); };
+  if (!hay.includes(actual)) return marcar(hay[0]);
+  const [dx, dy] = paso, r = actual.getBoundingClientRect();
+  if (dx) { const n = hay[hay.indexOf(actual) + dx]; if (n) marcar(n); return; }
+  const otras = hay.map(n => [n, n.getBoundingClientRect()]).filter(([, o]) => (o.top - r.top) * dy > 10);
+  otras.sort(([, a], [, b]) => Math.abs(a.top - r.top) - Math.abs(b.top - r.top) || Math.abs(a.left - r.left) - Math.abs(b.left - r.left));
+  if (otras.length) marcar(otras[0][0]);
+});
 
 // ---------- Ajustes ----------
 let version = "", hayNueva = null;

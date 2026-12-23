@@ -27,7 +27,12 @@ Invoke-WebRequest https://github.com/k2-fsa/sherpa-onnx/releases/download/source
 & $ff -v error -i C:\ks\voz.wav -f lavfi -i testsrc2=s=1280x720:r=25 -t 30 -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac 'C:\ks\Canción de prueba.mp4'
 node pruebas/pc.js 1 2>&1 | Tee-Object -Append r/salida.txt; Foto '10-editor-escritorio'
 node pruebas/pc.js 2 2>&1 | Tee-Object -Append r/salida.txt; Start-Sleep 6; Foto '11-cantando'
-[System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 3; Foto '12-tras-esc'
+# Cierra la pantalla de cantar con el mouse, en el botón de la esquina
+Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e);'
+$m = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+foreach ($x in 400, 300, 200, 90) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($m.Right - $x), 57; Start-Sleep -Milliseconds 300 }
+Start-Sleep -Milliseconds 500; Foto '12-boton-cerrar'
+[W.M]::mouse_event(2, 0, 0, 0, 0); [W.M]::mouse_event(4, 0, 0, 0, 0); Start-Sleep 3; Foto '12-tras-cerrar'
 Set-Clipboard 'https://youtu.be/dQw4w9WgXcQ'; Start-Sleep 3
 node pruebas/pc.js 3 2>&1 | Tee-Object -Append r/salida.txt; Foto '13-final'
 Start-Sleep 6

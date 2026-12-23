@@ -27,9 +27,11 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     console.log("pantallas", (await lista()).map(x => x.url).join(" "), await ev(() => JSON.stringify(sala)));
   }
   if (process.argv[2] === "3") {
-    await dormir(1); console.log("sala tras Esc", await ev(() => JSON.stringify(sala)), "avisos:", await ev(() => $("avisos").innerText)); await foto("06-enlace");
+    await dormir(1); console.log("sala tras cerrar", await ev(() => JSON.stringify(sala)), "avisos:", await ev(() => $("avisos").innerText)); await foto("06-enlace");
     console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
-    await ev(() => cerrarEditor()); await ev(() => ver("canciones")); await dormir(1); await foto("07-canciones"); await ev(() => ver("ajustes")); await dormir(2); await foto("08-ajustes");
+    await ev(() => cerrarEditor()); await ev(() => ver("canciones")); await dormir(1);
+    for (const key of ["ArrowRight", "Enter"]) for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: key === "Enter" ? 13 : 39});
+    await dormir(2); console.log("flecha y Enter abren", await ev(() => !$("editor").hidden && $("titulo").textContent)); await ev(() => cerrarEditor()); await ev(() => ver("canciones")); await dormir(1); await foto("07-canciones"); await ev(() => ver("ajustes")); await dormir(2); await foto("08-ajustes");
     console.log("versión", await ev(() => $("version").textContent)); await ev(() => windows("max")); await dormir(1); await foto("09-maximizada"); await ev(() => windows("max")); await dormir(1);
     ev(() => { cerrar(); }); await dormir(1);
   }

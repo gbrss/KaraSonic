@@ -13,10 +13,14 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 #grande{font-size:7vh;font-weight:800;line-height:1.15}
 #chico{font-size:3.5vh;color:#a9a4c9}
 #clic{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#05040acc;font-size:6vh;cursor:pointer}
+#salir{position:fixed;top:20px;right:20px;z-index:2;display:flex;align-items:center;gap:9px;padding:12px 20px;border:1px solid #ffffff40;border-radius:999px;background:#0b0a12cc;color:#fff;font:600 16px system-ui;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#salir.si{opacity:1;visibility:visible}#salir:hover{background:#c0344d;border-color:#c0344d}#salir[hidden]{display:none}
+body.quieto,body.quieto #clic{cursor:none}
 </style>
 <video id="video" playsinline></video>
 <div id="cartel"><div id="marca">🎤 KaraSonic</div><div id="grande">Elige una canción</div><div id="chico">Desde KaraSonic o desde tu celular. Esc cierra esta pantalla.</div></div>
 <div id="clic" hidden>▶ Haz clic para empezar</div>
+<button id="salir" hidden title="Cerrar la pantalla (Esc)">✕ Cerrar</button>
 <script>
 const $ = id => document.getElementById(id);
 const video = $("video"), ESPERA = 5;
@@ -67,7 +71,19 @@ async function latir() {
   setTimeout(latir, 600);
 }
 // en el programa de Windows, Esc cierra la ventana
-addEventListener("keydown", e => { if (e.key === "Escape" && window.chrome && chrome.webview) chrome.webview.postMessage({que: "cerrar-pantalla"}); });
+const salir = () => chrome.webview.postMessage({que: "cerrar-pantalla"});
+addEventListener("keydown", e => { if (e.key === "Escape" && window.chrome && chrome.webview) salir(); });
+// El botón y el cursor aparecen al mover el mouse y se esconden solos, para no tapar la letra
+if (window.chrome && chrome.webview) {
+  const boton = $("salir"); let reloj, x, y;
+  boton.hidden = false; boton.onclick = salir; document.body.classList.add("quieto");
+  addEventListener("mousemove", e => {
+    if (e.screenX === x && e.screenY === y) return;
+    const primero = x === undefined; x = e.screenX; y = e.screenY; if (primero) return;  // el aviso que llega al abrir no cuenta
+    boton.classList.add("si"); document.body.classList.remove("quieto"); clearTimeout(reloj);
+    reloj = setTimeout(() => { if (boton.matches(":hover")) return; boton.classList.remove("si"); document.body.classList.add("quieto"); }, 2500);
+  });
+}
 latir();
 </script>
 </html>
