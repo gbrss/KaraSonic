@@ -13,8 +13,13 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
   if (process.argv[2] === "1") {
     console.log("ventana", await ev(() => [innerWidth, innerHeight, devicePixelRatio, navigator.userAgent].join(" ")));
     console.log("equipo", await ev(() => pedir("/equipo").then(JSON.stringify, e => e.message)), await ev(() => pedir("/ajustes").then(JSON.stringify, e => e.message)));
+    const ps = c => require("child_process").execSync(c, {encoding: "utf8"});
     await ev(() => encolar({archivos: ["C:\\ks\\Canción de prueba.mp4"]})); await dormir(12); await foto("03-preparando");
+    console.log("pedidos de energía:", ps("powercfg /requests").split(/\r?\n\r?\n/).find(x => x.startsWith("SYSTEM")));
+    await ev(() => windows("min"));
     console.log("canción lista en", await hasta(() => biblio.length > 0 || antes && [...antes.values()].some(f => f.error), 1500), "s", await ev(() => JSON.stringify([...antes.values()])));
+    console.log(ps("powershell -File pruebas\\volver.ps1")); await dormir(2);
+    console.log("pedidos al terminar:", ps("powercfg /requests").split(/\r?\n\r?\n/).find(x => x.startsWith("SYSTEM")));
     await dormir(3); await foto("04-lista"); await ev(() => abrir(biblio[0].job)); await dormir(2);
     console.log("letra", await ev(() => letra()));
     await ev(() => { if (!lineas.length) { lineas = leer("[00:02.00] It always seems like\n[00:05.00] time stands still"); pintarLetra(); cambio(); } est.voz = 0.2; pintarEstilo(); cambio(true); }); await dormir(2);
@@ -22,12 +27,19 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     console.log("sincronía", await ev(() => [aPista.currentTime, aVoz.currentTime, vid.currentTime, vid.videoWidth, aPista.paused, $("estado").textContent].join(" ")));
   }
   if (process.argv[2] === "2") {
-    await ev(() => pausar()); await ev(() => armar()); console.log("video en", await hasta(() => !armando && !!info.video, 400), "s"); await dormir(2); await foto("05-video");
+    await ev(() => pausar());
+    await ev(() => { $("duo").click(); lineas.forEach((l, i) => l.v = i % 3 + 1); pintarLetra(); cambio(); est.formato = "v"; est.calidad = "1080"; pintarEstilo(); pintarFinal(); cambio(true); modo("vivo"); });
+    await dormir(2); await ev(() => irA(lineas[0].t + 1)); await dormir(1); await foto("05-duo-vertical");
+    await ev(() => armar()); await hasta(() => !armando && !!info.video, 400); await dormir(3); await foto("05-video-vertical");
+    console.log("vertical", await ev(() => [info.video, vid.videoWidth, vid.videoHeight, letra()].join(" ")));
+    await ev(() => { est.formato = "h"; est.calidad = "720"; pintarFinal(); cambio(true); modo("vivo"); });
+    await ev(() => armar()); console.log("video en", await hasta(() => !armando && !!info.video, 400), "s"); await dormir(2); await foto("05-video");
     await ev(() => { document.querySelector("#final .p").click(); }); await hasta(() => sala && sala.pantalla, 30); await dormir(3);
     console.log("pantallas", (await lista()).map(x => x.url).join(" "), await ev(() => JSON.stringify(sala)));
   }
   if (process.argv[2] === "3") {
     await dormir(1); console.log("sala tras cerrar", await ev(() => JSON.stringify(sala)), "avisos:", await ev(() => $("avisos").innerText)); await foto("06-enlace");
+    console.log("búsqueda:", await ev(() => pedir("/buscar", {texto: "rick astley never gonna give you up"}).then(r => JSON.stringify(r.videos.slice(0, 3)), e => e.message)));
     console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
     await ev(() => cerrarEditor()); await ev(() => ver("canciones")); await dormir(1);
     for (const key of ["ArrowRight", "Enter"]) for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", {type, key, code: key, windowsVirtualKeyCode: key === "Enter" ? 13 : 39});

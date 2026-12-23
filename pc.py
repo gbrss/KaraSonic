@@ -94,6 +94,44 @@ class Turnos:
 base.turno = Turnos()
 
 
+# ---------- Avisos de Windows y que el PC no se duerma ----------
+
+def avisar_windows(titulo, texto):
+    print("@AVISO " + titulo + "|" + " ".join(texto.split()), flush=True)  # KaraSonic.exe muestra la notificación
+
+
+armar_solo = motor.armar
+
+
+def armar_avisando(carpeta, ajustes, aviso):
+    try:
+        nombre = armar_solo(carpeta, ajustes, aviso)
+    except motor.Cancelado:
+        raise
+    except Exception:
+        avisar_windows("No se pudo crear el video", motor.leer_info(carpeta).get("titulo", ""))
+        raise
+    if not ajustes.get("vista"):
+        avisar_windows("Video listo", motor.leer_info(carpeta).get("titulo", ""))
+    return nombre
+
+
+motor.armar = armar_avisando
+
+
+def sin_dormir():
+    """Mientras haya algo en proceso, Windows no suspende el PC. La pantalla sí puede apagarse."""
+    import ctypes
+    antes = False
+    while True:
+        ocupado = any(e.get("ocupado") for e in list(estados.values()))
+        if ocupado != antes:  # el pedido vale para este hilo hasta que él mismo lo quite
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if ocupado else 0x80000000)
+            print("Suspensión " + ("bloqueada" if ocupado else "permitida"), flush=True)
+            antes = ocupado
+        time.sleep(3)
+
+
 # ---------- Cola de canciones: sigue donde quedó si se cierra el programa ----------
 
 def error_claro(e):
@@ -143,11 +181,13 @@ def iniciar(job, pendiente):
             mensaje = error_claro(str(e) or type(e).__name__)
             print(f"Falló {job}: {e}", flush=True)
             escribir(carpeta / "pendiente.json", {**pendiente, "error": mensaje})
+            avisar_windows("No se pudo preparar", pendiente["titulo"])
             raise RuntimeError(mensaje) from None
         (carpeta / "pendiente.json").unlink(missing_ok=True)
         for resto in ("sep", "audio.wav"):  # copias intermedias
             borrar_ruta(carpeta / resto)
         estados[job]["preparando"] = False
+        avisar_windows("Canción lista", info.get("titulo", ""))
         return info
 
     base.lanzar(job, tarea, lambda: quitar(job))
@@ -246,6 +286,18 @@ def lista():
         return jsonify(error="Pega un enlace de YouTube que empiece con https://"), 400
     try:
         videos = motor.leer_lista(url)
+    except Exception as e:
+        return jsonify(error=error_claro(str(e))), 400
+    return jsonify(videos=[{**v, "miniatura": miniatura_yt(v["url"])} for v in videos])
+
+
+@app.post("/buscar")
+def buscar():
+    texto = str(request.get_json().get("texto", "")).strip()[:200]
+    if not texto:
+        return jsonify(error="Escribe el nombre de la canción"), 400
+    try:
+        videos = motor.buscar_youtube(texto)
     except Exception as e:
         return jsonify(error=error_claro(str(e))), 400
     return jsonify(videos=[{**v, "miniatura": miniatura_yt(v["url"])} for v in videos])
@@ -498,6 +550,8 @@ def main():
         except (OSError, SystemExit) as e:
             print("No pude activar el control desde el celular:", e, flush=True)
     reanudar()
+    if os.name == "nt":
+        threading.Thread(target=sin_dormir, daemon=True).start()
     print(f"KaraSonic en http://127.0.0.1:{puerto}", flush=True)
     servidor.serve_forever()
 

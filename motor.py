@@ -221,6 +221,16 @@ def restaurar(carpeta, fuente, lrc):
 ID_VIDEO = re.compile(r"(?:youtu\.be/|[?&]v=|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})")
 
 
+def buscar_youtube(texto):
+    """Los primeros videos que YouTube encuentra con ese nombre."""
+    import yt_dlp
+    with yt_dlp.YoutubeDL({"extract_flat": True, "quiet": True, **OPCIONES_YT}) as y:
+        datos = y.extract_info("ytsearch15:" + texto, download=False)
+    return [{"url": "https://youtu.be/" + e["id"], "titulo": e.get("title") or e["id"],
+             "canal": e.get("channel") or e.get("uploader") or "", "duracion": e.get("duration") or 0}
+            for e in datos.get("entries") or [] if e and len(e.get("id") or "") == 11]
+
+
 def leer_lista(url):
     """Videos de un enlace: los de la lista de reproducción, o solo ese."""
     mezcla = re.search(r"[?&]list=RD", url)  # los Mix de YouTube no terminan nunca
@@ -449,6 +459,35 @@ def pista_en_tono(carpeta, tono):
 DURA_VISTA = 12
 
 
+def video_hd(carpeta, info, aviso):
+    """El video original en 1080p, o None para usar el de 720p que ya está."""
+    fuente = info.get("fuente") or ""
+    if not fuente.startswith("http"):  # un archivo del PC: sirve directo, si sigue en su lugar
+        return fuente if os.path.isfile(fuente) else None
+
+    def bajado():
+        return next((p.name for p in carpeta.glob("original_hd.*") if p.suffix in (".mp4", ".webm", ".mkv")), None)
+
+    if not bajado():
+        import yt_dlp
+
+        def gancho(d):
+            revisar()
+            total = d.get("total_bytes") or d.get("total_bytes_estimate")
+            if d["status"] == "downloading" and total:
+                aviso("Descargando en 1080p", int(d["downloaded_bytes"] * 100 / total))
+
+        aviso("Descargando en 1080p", 0)
+        try:
+            with yt_dlp.YoutubeDL({"format": "bv*[height<=1080]", "outtmpl": str(carpeta / "original_hd.%(ext)s"),
+                                   "noplaylist": True, "progress_hooks": [gancho], **OPCIONES_YT}) as y:
+                y.download([fuente])
+        except Exception as e:
+            revisar()
+            print("No se pudo bajar en 1080p; se usa el video que ya estaba:", e, flush=True)
+    return bajado()
+
+
 def armar(carpeta, ajustes, aviso):
     """Crea el video completo, o unos segundos si ajustes["vista"] es verdadero."""
     lrc, fondo = ajustes["letra"], ajustes["fondo"]
@@ -457,17 +496,21 @@ def armar(carpeta, ajustes, aviso):
     tono = max(-6, min(6, int(ajustes.get("tono", 0))))
     estilo = {k: ajustes.get(k, v) for k, v in (("color", "amarillo"), ("tam", "mediana"), ("pos", "abajo"))}
     vista = bool(ajustes.get("vista"))
+    # Lo que un control remoto no conoce se toma de lo guardado
+    previo = leer_info(carpeta)
+    salida = {k: ajustes.get(k) or previo.get(k) or v for k, v in (("color2", "rosa"), ("formato", "h"), ("calidad", "720"))}
     lrc = completar(carpeta, lrc)
 
     fuentes = leer_info(carpeta).get("fuentes", {})
     fuentes[leer_info(carpeta).get("letra_fuente", "propia")] = lrc
-    info = guardar_info(carpeta, fuentes=fuentes, letra=lrc, fondo=fondo, voz=voz_guia, adelanto=adelanto, tono=tono, **estilo)
+    info = guardar_info(carpeta, fuentes=fuentes, letra=lrc, fondo=fondo, voz=voz_guia, adelanto=adelanto, tono=tono, **estilo, **salida)
     oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
     filas = [(max(0, t + adelanto), x) for t, x in letras.leer_lrc(lrc)]
     if not any(x for _, x in filas):
         raise RuntimeError("La letra está vacía o le faltan las marcas [mm:ss.xx]")
     oidas = [(a + adelanto, b + adelanto, p) for a, b, p in oidas]
-    (carpeta / "letra.ass").write_text(letras.ass(letras.cronometrar(filas, oidas), **estilo), encoding="utf-8")
+    (carpeta / "letra.ass").write_text(letras.ass(letras.cronometrar(filas, oidas), **estilo, formato=salida["formato"],
+                                                color2=salida["color2"]), encoding="utf-8")
 
     total = float(sondear("pista.wav", carpeta)["format"]["duration"])
     inicio = 0.0
@@ -477,19 +520,30 @@ def armar(carpeta, ajustes, aviso):
         desde = primera if desde is None else float(desde) + adelanto
         inicio = max(0.0, min(desde - 2, total - DURA_VISTA))
     salto = ["-ss", f"{inicio:.2f}"] if inicio else []
-    entradas = [*salto, "-i", "original.mp4", *salto, "-i", "pista.wav", *salto, "-i", "voz.wav"]
+    vertical, hd = salida["formato"] == "v", str(salida["calidad"]) == "1080" and not vista
+    corto, largo_ = (1080, 1920) if hd else (720, 1280)
+    ancho, alto = (corto, largo_) if vertical else (largo_, corto)
+    con_video = fondo == "video" and info.get("hay_video", True)
+    origen = (video_hd(carpeta, info, aviso) if hd and con_video else None) or "original.mp4"
+    entradas = [*salto, "-i", origen, *salto, "-i", "pista.wav", *salto, "-i", "voz.wav"]
     # La letra se dibuja con los tiempos de la canción aunque la vista parta a la mitad
     ass = f"setpts=PTS+{inicio:.2f}/TB,ass=letra.ass,setpts=PTS-{inicio:.2f}/TB"
     audio = (f"[2:a]volume={voz_guia}[g];[1:a][g]amix=inputs=2:duration=first:normalize=0,"
              f"{filtro_tono(tono)}[a]")
-    if fondo == "video" and info.get("hay_video", True):
-        video = ("[0:v]scale=1280:720:force_original_aspect_ratio=decrease,"
-                 f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,{ass}[v]")
+    if con_video and vertical:  # el video al centro y, detrás, una copia ampliada y difuminada
+        video = ("[0:v]split[d][c];[d]scale=180:320:force_original_aspect_ratio=increase,crop=180:320,"
+                 f"boxblur=5:2,scale={ancho}:{alto},eq=brightness=-0.15[bg];"
+                 f"[c]scale={ancho}:{alto}:force_original_aspect_ratio=decrease[fg];"
+                 f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,{ass}[v]")
+    elif con_video:
+        video = (f"[0:v]scale={ancho}:{alto}:force_original_aspect_ratio=decrease,"
+                 f"pad={ancho}:{alto}:(ow-iw)/2:(oh-ih)/2,setsar=1,{ass}[v]")
     else:
-        video = ("gradients=s=1280x720:r=30:c0=0x1b0b3a:c1=0x7b1fa2:c2=0x006d77:c3=0x0b132b:n=4:speed=0.015[bg];"
-                 "[1:a]showwaves=s=1280x200:mode=cline:colors=0xffffff@0.35:r=30,format=rgba,"
+        ondas = round(200 * corto / 720)
+        video = (f"gradients=s={ancho}x{alto}:r=30:c0=0x1b0b3a:c1=0x7b1fa2:c2=0x006d77:c3=0x0b132b:n=4:speed=0.015[bg];"
+                 f"[1:a]showwaves=s={ancho}x{ondas}:mode=cline:colors=0xffffff@0.35:r=30,format=rgba,"
                  "colorkey=black:0.01[ondas];"
-                 f"[bg][ondas]overlay=0:180:shortest=1,{ass}[v]")
+                 f"[bg][ondas]overlay=0:{alto // 4}:shortest=1,{ass}[v]")
 
     nombre = "Creando la vista previa" if vista else "Armando el video"
     largo = min(DURA_VISTA, total) if vista else total
@@ -504,12 +558,12 @@ def armar(carpeta, ajustes, aviso):
     except Exception:
         temporal.unlink(missing_ok=True)
         raise
-    return publicar_video(carpeta, temporal, vista)
+    return publicar_video(carpeta, temporal, vista, "vertical" if vertical else "karaoke")
 
 
-def publicar_video(carpeta, temporal, vista):
+def publicar_video(carpeta, temporal, vista, tipo="karaoke"):
     """Deja el video terminado. Si el anterior está abierto en el reproductor, usa otro nombre."""
-    base = "vista" if vista else "karaoke"
+    base = "vista" if vista else tipo
     for viejo in carpeta.glob("vista*.mp4"):
         try:
             viejo.unlink()

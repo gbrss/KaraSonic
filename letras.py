@@ -10,6 +10,15 @@ import urllib.request
 LINEA = re.compile(r"^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$")
 
 
+# Dúos: la línea empieza con {2} si la canta la segunda voz o {3} si cantan las dos
+VOZ = re.compile(r"^\{([23])\}\s*")
+
+
+def separar_voz(texto):
+    m = VOZ.match(texto)
+    return (int(m[1]), texto[m.end():]) if m else (1, texto)
+
+
 def norm(p):
     p = unicodedata.normalize("NFD", p.lower())
     return "".join(c for c in p if c.isalnum() and not unicodedata.combining(c))
@@ -50,7 +59,7 @@ def buscar(titulo, duracion):
 
 def emparejar(filas, oidas):
     """Cruza las palabras de la letra con las que escuchó Whisper: {(línea, i): (ini, fin)}."""
-    letra = [(n, i, norm(p)) for n, (_, t) in enumerate(filas) for i, p in enumerate(t.split())]
+    letra = [(n, i, norm(p)) for n, (_, t) in enumerate(filas) for i, p in enumerate(separar_voz(t)[1].split())]
     sm = difflib.SequenceMatcher(None, [x[2] for x in letra], [norm(o[2]) for o in oidas], autojunk=False)
     res = {}
     for a, b, k in sm.get_matching_blocks():
@@ -72,6 +81,7 @@ def cronometrar(filas, oidas):
     pares = emparejar(filas, oidas)
     lineas = []
     for n, (ini, texto) in enumerate(filas):
+        voz, texto = separar_voz(texto)
         ps = texto.split()
         if not ps:
             continue
@@ -97,14 +107,14 @@ def cronometrar(filas, oidas):
                 d = (anclas[b] - anclas[a]) * len(p) / total
                 palabras.append((t, t + d, p))
                 t += d
-        lineas.append({"ini": ini, "fin": fin, "palabras": palabras})
+        lineas.append({"ini": ini, "fin": fin, "voz": voz, "palabras": palabras})
     return lineas
 
 
 def coincidencia(lrc, oidas):
     """Qué parte de las palabras de la letra se escuchan en la canción (0 a 1)."""
     filas = leer_lrc(lrc)
-    total = sum(len(t.split()) for _, t in filas)
+    total = sum(len(separar_voz(t)[1].split()) for _, t in filas)
     return len(emparejar(filas, oidas)) / total if total else 0.0
 
 
@@ -135,7 +145,7 @@ def sincronizar_texto(texto, oidas, duracion):
     for n, l in enumerate(lineas):
         hallados = sorted(i for linea, i in pares if linea == n)
         # Una sola palabra suelta puede ser casualidad
-        if len(hallados) >= min(2, len(l.split())):
+        if len(hallados) >= min(2, len(separar_voz(l)[1].split())):
             t = max(0.0, pares[(n, hallados[0])][0] - 0.35 * hallados[0])
             if t > previo:
                 anclas[n] = previo = t
@@ -197,7 +207,7 @@ def completar(lrc, oidas, duracion):
         ultimo = desde
         for k, fila in enumerate(nuevas):
             hallados = sorted(i for linea, i in pares if linea == k)
-            if len(hallados) >= min(2, len(fila[1].split())):
+            if len(hallados) >= min(2, len(separar_voz(fila[1])[1].split())):
                 oido = pares[(k, hallados[0])][0] - 0.35 * hallados[0]
                 if ultimo < oido < hasta:
                     t = oido
@@ -234,29 +244,51 @@ TAMANOS = {"pequeña": 46, "mediana": 56, "grande": 68}
 ALTURAS = {"abajo": (150, 60), "centro": (370, 285), "arriba": (590, 515)}  # (línea actual, siguiente)
 
 
-def ass(lineas, color="amarillo", tam="mediana", pos="abajo"):
+# En el video vertical (720 × 1280): altura donde termina la línea actual; la siguiente va debajo
+ALTURAS_V = {"abajo": 1040, "centro": 690, "arriba": 330}
+
+
+def color_juntos(color, color2):
+    """El color de lo que cantan las dos voces: uno que no esté usando ninguna."""
+    return next(c for c in ("verde", "violeta", "amarillo") if c not in (color, color2))
+
+
+def ass(lineas, color="amarillo", tam="mediana", pos="abajo", formato="h", color2="rosa"):
     grande = TAMANOS.get(tam, 56)
-    canta, sigue = ALTURAS.get(pos, ALTURAS["abajo"])
+    vertical = formato == "v"
+    ancho, alto, margen = (720, 1280, 36) if vertical else (1280, 720, 60)
+    if vertical:  # la siguiente cuelga desde arriba, para que una línea larga no tape a la otra
+        corte = ALTURAS_V.get(pos, ALTURAS_V["abajo"])
+        canta, sigue, alinea = alto - corte, corte + 22, 8
+        cuenta = canta + grande * 3 + 14
+    else:
+        canta, sigue = ALTURAS.get(pos, ALTURAS["abajo"])
+        cuenta, alinea = canta + grande + 14, 2
     cab = """[Script Info]
 ScriptType: v4.00+
-PlayResX: 1280
-PlayResY: 720
+PlayResX: @W
+PlayResY: @H
 WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Canta,Arial,@G,&H00@C,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,@A,1
-Style: Cuenta,Arial,@N,&H00@C,&H00@C,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,60,60,@D,1
-Style: Sigue,Arial,@P,&H60FFFFFF,&H60FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,3,1,2,60,60,@B,1
+Style: Canta,Arial,@G,&H00@C,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,@M,@M,@A,1
+Style: Cuenta,Arial,@N,&H00@C,&H00@C,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,@M,@M,@D,1
+Style: Sigue,Arial,@P,&H60FFFFFF,&H60FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,3,1,@L,@M,@M,@B,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    for marca_, valor in (("@G", grande), ("@C", COLORES.get(color, COLORES["amarillo"])), ("@P", round(grande * 0.64)),
-                          ("@A", canta), ("@B", sigue),
-                          ("@N", round(grande * 0.7)), ("@D", canta + grande + 14)):
+    for marca_, valor in (("@W", ancho), ("@H", alto), ("@M", margen), ("@L", alinea), ("@G", grande),
+                          ("@C", COLORES.get(color, COLORES["amarillo"])), ("@P", round(grande * 0.64)),
+                          ("@A", canta), ("@B", sigue), ("@N", round(grande * 0.7)), ("@D", cuenta)):
         cab = cab.replace(marca_, str(valor))
     limpia = lambda p: p.replace("{", "(").replace("}", ")").replace("\\", "/")
+    duo = any(l.get("voz", 1) != 1 for l in lineas)
+    nombres = {1: color, 2: color2, 3: color_juntos(color, color2)}
+    # En un dúo cada línea lleva el color de quien la canta
+    tinte = lambda l: f"{{\\1c&H{COLORES.get(nombres[l.get('voz', 1)], COLORES['amarillo'])}&}}" if duo else ""
+    punto = lambda l: ("●● " if l.get("voz") == 3 else "● ") if duo else ""
     ev, anterior = [], 0.0
     for n, l in enumerate(lineas):
         # La línea aparece hasta 2 s antes para alcanzar a leerla
@@ -265,7 +297,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if l["ini"] - (lineas[n - 1]["fin"] if n else 0.0) >= 5:
             entra = max(anterior, l["ini"] - 3.0)
             for quedan in (3, 2, 1):
-                ev.append(f"Dialogue: 2,{_t(l['ini'] - quedan)},{_t(l['ini'] - quedan + 1)},Cuenta,,0,0,0,,{' '.join('●' * quedan)}")
+                ev.append(f"Dialogue: 2,{_t(l['ini'] - quedan)},{_t(l['ini'] - quedan + 1)},Cuenta,,0,0,0,,{tinte(l)}{' '.join('●' * quedan)}")
         cursor, txt = entra, ""
         for ini, fin, p in l["palabras"]:
             pausa = round((ini - cursor) * 100)
@@ -278,7 +310,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             sig = lineas[n + 1]
             sale = min(sale, sig["ini"])
             frase = " ".join(limpia(p[2]) for p in sig["palabras"])
-            ev.append(f"Dialogue: 0,{_t(entra)},{_t(sale)},Sigue,,0,0,0,,{frase}")
-        ev.append(f"Dialogue: 1,{_t(entra)},{_t(sale)},Canta,,0,0,0,,{txt.strip()}")
+            ev.append(f"Dialogue: 0,{_t(entra)},{_t(sale)},Sigue,,0,0,0,,{tinte(sig)}{'{' + chr(92) + '1a&H20&}' if duo else ''}{punto(sig)}{frase}")
+        ev.append(f"Dialogue: 1,{_t(entra)},{_t(sale)},Canta,,0,0,0,,{tinte(l)}{punto(l)}{txt.strip()}")
         anterior = sale
     return cab + "\n".join(ev) + "\n"

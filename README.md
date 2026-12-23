@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.2-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.3-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-WebView2-2dd4bf?style=for-the-badge)](#cómo-funciona)
@@ -58,6 +58,11 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 | 📱 | **Desde el celular** | Manda enlaces y mira el video desde tu Android, por la red de tu casa. |
 | 🔁 | **Cola de canciones** | Prepara varios enlaces o una playlist mientras editas otra. Si cierras, sigue al volver a abrir. |
 | 🎙️ | **Cantar** | Pantalla completa con cola, en el segundo monitor o televisor si hay uno. Se cierra con **Esc** o con el botón que aparece al mover el mouse. |
+| 🔍 | **Buscar en YouTube** | Escribe el nombre de la canción y elige entre los resultados. |
+| 👥 | **Dúos** | Marca quién canta cada línea: cada voz con su color. |
+| 📲 | **Video vertical** | Para Shorts, Reels o TikTok. |
+| ✨ | **1080p** | Opcional, al crear el video. |
+| 🔔 | **Avisos** | Notificación de Windows al terminar, y el PC no se suspende mientras procesa. |
 | ⌨️ | **Teclado** | Muévete entre tus canciones con las flechas y abre con Enter. |
 | 🔢 | **Cuenta regresiva** | Tres puntos avisan cuándo entrar tras la introducción o un solo. |
 | ↩️ | **Deshacer** | Vuelve atrás tras cambiar la fuente, sincronizar, añadir o importar. |

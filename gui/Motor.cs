@@ -193,7 +193,8 @@ partial class Ventana
 
     ProcessStartInfo Info(string args)
     {
-        var i = new ProcessStartInfo(py, args) { WorkingDirectory = motor, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        var i = new ProcessStartInfo(py, args) { WorkingDirectory = motor, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false) };
         i.EnvironmentVariables["PATH"] = Path.Combine(H, "bin") + ";" + Environment.GetEnvironmentVariable("PATH");
         i.EnvironmentVariables["TORCH_HOME"] = Path.Combine(H, "modelos", "torch");
         i.EnvironmentVariables["HF_HOME"] = Path.Combine(H, "modelos", "hf");
@@ -210,6 +211,11 @@ partial class Ventana
         {
             if (e.Data == null) return;
             if (e.Data == "@PANTALLA") { BeginInvoke((Action)AbrirPantalla); return; }
+            if (e.Data.StartsWith("@AVISO "))
+            {
+                var partes = e.Data.Substring(7).Split(new[] { '|' }, 2);
+                if (partes.Length == 2) BeginInvoke((Action)(() => Avisar(partes[0], partes[1])));
+            }
             if (mostrar && Medir(e.Data)) return;
             lock (this) { try { File.AppendAllText(log, e.Data + Environment.NewLine); } catch (IOException) { } if (cola != null) { cola.AppendLine(e.Data); if (cola.Length > 1500) cola.Remove(0, cola.Length - 1500); } }
             if (mostrar)

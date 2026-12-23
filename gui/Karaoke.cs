@@ -111,7 +111,7 @@ class BotonVentana : Control
 // La ventana: muestra la página del motor (static/pc.html) y le presta lo que solo Windows puede hacer
 partial class Ventana : Form
 {
-    public const string Version = "2.2";
+    public const string Version = "2.3";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
 
@@ -426,6 +426,33 @@ partial class Ventana : Form
         if (t.Length < 300 && Regex.IsMatch(t, @"^https?://(www\.|music\.|m\.)?(youtube\.com/|youtu\.be/)\S+$")) Enviar(new { evento = "enlace", texto = t });
     }
 
+    // ---------- Avisos de Windows ----------
+
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    NotifyIcon globo;
+
+    // Solo si se está en otra cosa: con la ventana a la vista basta el aviso de adentro
+    void Avisar(string titulo, string texto)
+    {
+        if (pantalla != null || GetForegroundWindow() == Handle && WindowState != FormWindowState.Minimized) return;
+        if (globo == null)
+        {
+            globo = new NotifyIcon { Icon = Icon, Text = "KaraSonic" };
+            globo.BalloonTipClicked += (s, e) => Traer();
+            globo.Click += (s, e) => Traer();
+            globo.BalloonTipClosed += (s, e) => globo.Visible = false;
+        }
+        globo.Visible = true;
+        globo.ShowBalloonTip(8000, titulo, texto.Length > 0 ? texto : "KaraSonic", ToolTipIcon.None);
+        try { File.AppendAllText(Path.Combine(H, "registro.txt"), "Aviso de Windows: " + titulo + " · " + texto + Environment.NewLine); } catch (IOException) { }
+    }
+    void Traer()
+    {
+        if (WindowState == FormWindowState.Minimized) ShowWindow(Handle, 9);
+        Activate(); globo.Visible = false;
+    }
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr ventana, int como);
+
     // ---------- Pantalla para cantar ----------
 
     void AbrirPantalla()
@@ -541,6 +568,7 @@ partial class Ventana : Form
             return;
         }
         puedeCerrar = true; Recordar();
+        if (globo != null) globo.Dispose();
         if (pantalla != null) pantalla.Close();
         Cerrar();
     }
