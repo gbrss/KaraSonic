@@ -38,7 +38,12 @@ echo "{\"version\":\"9.9\",\"sha256\":\"$(sha256sum /tmp/nueva/KaraSonic-linux.t
 rm -rf /tmp/nueva/x; chmod -R 755 /tmp/nueva
 if [ -z "$IMAGEN" ]; then cp -r /tmp/nueva "$HOME/nueva"; FUENTE="file://$HOME/nueva/"; else docker cp /tmp/nueva ks:/home/u/nueva; docker exec ks chmod -R 755 /home/u/nueva; FUENTE=file:///home/u/nueva/; fi
 
-correr "cat \$HOME/.local/share/applications/karasonic.desktop; (KARASONIC_FUENTE=$FUENTE KARASONIC_NAVEGADOR='$NAV' setsid xvfb-run -a -s '-screen 0 1366x768x24' $CASA/karasonic </dev/null >/dev/null 2>&1 &)"
+correr "cat \$HOME/.local/share/applications/karasonic.desktop; (KARASONIC_FUENTE=$FUENTE KARASONIC_NAVEGADOR='$NAV' KARASONIC_NAVEGADOR_PANTALLA='${NAV/9222/9223}' setsid xvfb-run -a -s '-screen 0 1366x768x24' $CASA/karasonic </dev/null >/dev/null 2>&1 &)"
+if [ -z "$IMAGEN" ]; then
+  sleep 45; ps -eo args | grep -i "[c]hrom" | head -3 | cut -c1-600; curl -s -m 5 http://127.0.0.1:9222/json/version; ss -ltnp | grep -i chrom
+  X=$(ps -eo args | grep -o "[X]vfb :[0-9]*" | grep -o ":[0-9]*" | head -1); A=$(ps -eo args | grep -o "\-auth /tmp/xvfb-run[^ ]*" | head -1 | cut -d" " -f2)
+  XAUTHORITY=$A ffmpeg -v error -y -f x11grab -video_size 1366x768 -i $X -frames:v 1 r/00-escritorio.png
+fi
 node pruebas/linux.js "$ARCHIVO"
 sleep 8
-correr "pgrep -af 'anfitrion.py|demucs|ffmpeg' | grep -v pgrep || echo 'nada quedó abierto'; cat $CASA/registro.txt | tail -60"
+correr "pgrep -af 'anfitrion.py|demucs|ffmpeg' | grep -v pgrep || echo 'nada quedó abierto'; echo REGISTRO; grep -v '\" 200 -' $CASA/registro.txt | tail -40"

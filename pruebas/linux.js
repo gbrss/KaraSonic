@@ -1,6 +1,6 @@
 // Maneja la ventana real por el puerto de depuración de Chromium
 const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000));
-const lista = async () => { try { return await (await fetch("http://127.0.0.1:9222/json")).json(); } catch (e) { return []; } };
+const lista = async () => (await Promise.all([9222, 9223].map(async n => { try { return await (await fetch(`http://127.0.0.1:${n}/json`)).json(); } catch (e) { return []; } }))).flat();
 async function conectar(filtro, s = 90) {
   let t; for (let i = 0; i < s && !(t = (await lista()).find(filtro)); i++) await dormir(1);
   if (!t) throw Error("no apareció la ventana: " + (await lista()).map(x => x.url).join(" "));

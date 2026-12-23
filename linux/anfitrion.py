@@ -6,6 +6,7 @@ y actualizaciones. La página le habla por /anfitrion.
 import fcntl
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
@@ -94,11 +95,11 @@ def navegador():
     return None
 
 
-def ventana(url, perfil, *mas):
+def ventana(url, perfil, *mas, extra="KARASONIC_NAVEGADOR"):
     return subprocess.Popen([navegador(), f"--app={url}", f"--user-data-dir={CASA / perfil}", "--class=KaraSonic",
                              "--no-first-run", "--no-default-browser-check", "--password-store=basic",
                              "--autoplay-policy=no-user-gesture-required",
-                             *os.environ.get("KARASONIC_NAVEGADOR", "").split(), *mas],
+                             *os.environ.get(extra, "").split(), *mas],
                             start_new_session=True)  # lo que diga el navegador queda en registro.txt
 
 
@@ -112,7 +113,7 @@ def abrir_pantalla(url):
         return
     if pantalla and pantalla.poll() is None:
         return
-    pantalla = ventana(url + "?cerrar", "pantalla", "--start-fullscreen")
+    pantalla = ventana(url + "?cerrar", "pantalla", "--start-fullscreen", extra="KARASONIC_NAVEGADOR_PANTALLA")
 
     def al_cerrar(p):
         p.wait()
@@ -349,6 +350,7 @@ def main():
         print("KaraSonic ya está abierto")
         return
     base.TRABAJOS.mkdir(parents=True, exist_ok=True)
+    logging.getLogger("werkzeug").setLevel(logging.WARNING)
     servidor = make_server("127.0.0.1", int(os.environ.get("KARAOKE_PUERTO", "0")), app, threaded=True)
     url = f"http://127.0.0.1:{servidor.server_port}"
     pc.preparar_sala(servidor.server_port)
