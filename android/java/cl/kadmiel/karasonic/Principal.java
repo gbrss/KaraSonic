@@ -66,6 +66,8 @@ public class Principal extends Activity {
         web.setBackgroundColor(0xff05040a);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setAllowFileAccess(false);
+        // al elegir una canción el video parte solo, sin tocar "reproducir"
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new Paginas());
         web.setWebChromeClient(new Video());
         web.setDownloadListener(new Descargas());

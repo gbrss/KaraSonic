@@ -76,23 +76,27 @@ async function hacer(f) {
   try { await f(); } catch (e) { fallo(e); }
   bloquear(false); lista().catch(fallo);
 }
-function mostrarVideo() {
+function mostrarVideo(reproducir) {
   const v = "/video/" + job, t = Date.now();
   $("final").innerHTML = `<video controls playsinline src="${v}?v=${t}"></video><p><a href="${v}?bajar=1&v=${t}">Guardar en el celular</a></p>`;
+  if (!reproducir) return;
+  const video = $("final").firstChild;
+  video.scrollIntoView({block: "center"});
+  video.play().catch(() => {});  // si el navegador no deja partir solo, queda el botón
 }
-async function abrir(id) {
+async function abrir(id, reproducir) {
   job = id;
   const e = await esperar(id);
   $("titulo").textContent = e.titulo; $("origen").textContent = e.origen; $("letra").value = e.letra;
-  $("final").innerHTML = ""; if (e.video) mostrarVideo();
-  $("editor").hidden = false;
+  $("final").innerHTML = ""; $("editor").hidden = false;
+  if (e.video) mostrarVideo(reproducir); else if (reproducir) scrollTo(0, 0);
 }
 async function lista() {
   const canciones = (await pedir("/biblioteca")).canciones;
   $("lista").replaceChildren(...canciones.map(c => {
     const b = document.createElement("button");
     b.className = "s"; b.textContent = (c.video ? "🎬 " : "🎵 ") + c.titulo;
-    b.onclick = () => hacer(async () => { await abrir(c.job); scrollTo(0, 0); });
+    b.onclick = () => hacer(() => abrir(c.job, true));
     return b;
   }));
 }

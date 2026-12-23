@@ -1,5 +1,5 @@
 {
-  "version": "1.16",
-  "sha256": "a07903ca5f64bcfb254223ea8a4357a56c958ace7f4f228236d3a48924facb0d",
-  "notas": "No usa la letra de otra canción cuando la duración no coincide"
+  "version": "1.17",
+  "sha256": "e059409e1b9aa5b73c1fa2d94e8ebae94af730441f2d57462207b53f379fbe3b",
+  "notas": "Al elegir una canción en el control remoto, el video parte solo"
 }
