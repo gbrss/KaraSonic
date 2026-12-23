@@ -416,6 +416,7 @@ function mostrar(que, archivo) {
   const op = {original: "Original"}; if (info.vista) op.vista = "Vista previa"; if (info.video) op.karaoke = "Karaoke";
   $("ver").replaceChildren(...Object.entries(op).map(([k, n]) => nodo("button", {textContent: n, className: k === que ? "si" : "", onclick: () => mostrar(k)})));
   $("ver").hidden = Object.keys(op).length < 2; $("listo").hidden = que !== "karaoke";
+  v.poster = que === "original" && info.miniatura ? info.miniatura.replace("mqdefault", "hqdefault") : VACIA;
   v.src = que === "original" ? "/original/" + job : "/archivo/" + job + "/" + encodeURIComponent(que === "vista" ? info.vista : info.video) + "?v=" + (info.sello || 0);
 }
 async function esperar(escucha) {

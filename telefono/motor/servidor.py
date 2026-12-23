@@ -240,10 +240,10 @@ def preparar(origen, carpeta, aviso, es_archivo=False):
     fuentes = {**bajado["fuentes"], "lrclib": motor.de_lrclib(titulo, duracion, oidas),
                "whisper": letras.desde_whisper(oidas) if con_modelo else None}
     fuentes = {k: v for k, v in fuentes.items() if v}
-    if "canal" in fuentes and (len(oidas) < 10 or letras.coincidencia(fuentes["canal"], oidas) >= 0.2):
-        elegida = "canal"
-    else:
-        elegida = next((f for f in ("lrclib", "whisper", "auto") if f in fuentes), "nada")
+    # Una letra ajena solo manda si coincide con lo que de verdad se canta
+    sirve = [f for f in ("canal", "lrclib") if f in fuentes
+             and (len(oidas) < 10 or letras.coincidencia(fuentes[f], oidas) >= 0.2)]
+    elegida = next((f for f in sirve + ["whisper", "auto", "lrclib"] if f in fuentes), "nada")
     motor.revisar()
     info = motor.guardar_info(
         carpeta, titulo=titulo, letra=fuentes.get(elegida, ""), origen=motor.ORIGENES[elegida],

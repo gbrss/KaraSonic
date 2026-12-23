@@ -9,6 +9,7 @@ adb push /tmp/Prueba.mp4 /data/local/tmp/ >/dev/null
 adb shell run-as $P mkdir -p files/datos/importar
 adb shell "cat /data/local/tmp/Prueba.mp4 | run-as $P sh -c 'cat > files/datos/importar/Prueba.mp4'"
 sleep 5
+python3 -m pip install -q "yt-dlp[default]" deno 2>/dev/null; python3 -m yt_dlp --js-runtimes node -f 18/b -o /tmp/pc.mp4 https://youtu.be/dQw4w9WgXcQ > r/desde-pc.txt 2>&1
 adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r')
 timeout 2400 node telefono/pruebas/emulador.js 2>&1 | tee r/salida.txt
 adb exec-out screencap -p > r/99-final.png
