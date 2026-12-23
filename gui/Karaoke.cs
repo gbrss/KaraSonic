@@ -111,7 +111,7 @@ class BotonVentana : Control
 // La ventana: muestra la página del motor (static/pc.html) y le presta lo que solo Windows puede hacer
 partial class Ventana : Form
 {
-    public const string Version = "2.0";
+    public const string Version = "2.1";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
 
@@ -156,10 +156,7 @@ partial class Ventana : Form
         BackColor = T.Fondo; ForeColor = T.Texto; Font = T.F(10);
         AutoScaleMode = AutoScaleMode.None; FormBorderStyle = FormBorderStyle.None; DoubleBuffered = true; ResizeRedraw = true;
         StartPosition = FormStartPosition.Manual;
-        var area = Screen.PrimaryScreen.WorkingArea;
-        Minimo();
-        Size = new Size(Math.Min(E(1290), area.Width), Math.Min(E(850), area.Height));
-        Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
+        Ubicar();
 
         estado.TextAlign = ContentAlignment.TopCenter; estado.ForeColor = Color.FromArgb(157, 154, 184); estado.Font = T.F(11); estado.BackColor = T.Fondo;
         reintentar.Click += async (s, e) => await Iniciar();
@@ -177,6 +174,41 @@ partial class Ventana : Form
     {
         var area = Screen.FromHandle(Handle).WorkingArea;
         MinimumSize = new Size(Math.Min(E(960), area.Width), Math.Min(E(640), area.Height));
+    }
+
+    // Abre donde y como se dejó la última vez; la primera, al centro y en el tamaño mínimo
+    string Recuerdo { get { return Path.Combine(H, "ventana.txt"); } }
+    void Ubicar()
+    {
+        Minimo();
+        try
+        {
+            var n = Array.ConvertAll(File.ReadAllText(Recuerdo).Split(','), int.Parse);
+            var r = new Rectangle(n[0], n[1], n[2], n[3]);
+            // Si ese monitor ya no está o cambió la resolución, se acomoda en el más cercano
+            var a = Screen.FromRectangle(r).WorkingArea;
+            Location = new Point(Math.Max(a.X, Math.Min(r.X, a.Right - 100)), Math.Max(a.Y, Math.Min(r.Y, a.Bottom - 100)));
+            Minimo();
+            int ancho = Math.Max(MinimumSize.Width, Math.Min(r.Width, a.Width)), alto = Math.Max(MinimumSize.Height, Math.Min(r.Height, a.Height));
+            Bounds = new Rectangle(Math.Max(a.X, Math.Min(r.X, a.Right - ancho)), Math.Max(a.Y, Math.Min(r.Y, a.Bottom - alto)), ancho, alto);
+            if (n[4] == 1) { Limitar(); WindowState = FormWindowState.Maximized; }
+        }
+        catch (Exception) // no hay recuerdo, o no se entiende
+        {
+            var a = Screen.PrimaryScreen.WorkingArea;
+            Size = MinimumSize;
+            Location = new Point(a.X + (a.Width - Width) / 2, a.Y + (a.Height - Height) / 2);
+        }
+    }
+    void Recordar()
+    {
+        try
+        {
+            var r = completa ? lugarAntes : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            bool grande = (completa ? estadoAntes : WindowState) == FormWindowState.Maximized;
+            File.WriteAllText(Recuerdo, string.Join(",", r.X, r.Y, r.Width, r.Height, grande ? 1 : 0));
+        }
+        catch (Exception) { } // sin recuerdo se abre como la primera vez
     }
 
     // ---------- Pantalla de inicio ----------
@@ -508,7 +540,7 @@ partial class Ventana : Form
             var t = new Timer { Interval = 6000, Enabled = true }; t.Tick += (x, y) => { pidioCerrar = false; t.Dispose(); };
             return;
         }
-        puedeCerrar = true;
+        puedeCerrar = true; Recordar();
         if (pantalla != null) pantalla.Close();
         Cerrar();
     }
