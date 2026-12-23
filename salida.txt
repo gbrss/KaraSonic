@@ -1,0 +1,10 @@
+Performing Streamed Install
+Success
+antes: versionName=1.0.5
+botón: Buscar actualización
+avance: [[-2],[-2]]
+toco allow from this source
+  mCurrentFocus=Window{e8484c4 u0 com.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+toco update|install
+despues: versionName=9.9.9
+  mCurrentFocus=Window{8297867 u0 cl.kadmiel.karasonic.app/cl.kadmiel.karasonic.app.Principal}
