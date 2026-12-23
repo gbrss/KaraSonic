@@ -5,7 +5,8 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
   const ws = new WebSocket((await lista()).find(x => x.url.startsWith("http://127.0.0.1") && !x.url.includes("/pantalla")).webSocketDebuggerUrl), espera = {};
   await new Promise(r => ws.onopen = r); let n = 0;
   ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) espera[d.id](d); else if (d.method === "Runtime.exceptionThrown") console.log("ERROR DE PÁGINA", JSON.stringify(d.params.exceptionDetails).slice(0, 400)); };
-  const cdp = (method, params = {}) => new Promise(r => { espera[++n] = r; ws.send(JSON.stringify({id: n, method, params})); });
+  const cdp = (method, params = {}, sessionId) => new Promise(r => { espera[++n] = r; ws.send(JSON.stringify({id: n, method, params, sessionId})); setTimeout(() => r({}), 120000); });
+  const sesiones = []; ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.method === "Target.attachedToTarget") sesiones.push(d.params.sessionId); });
   await cdp("Runtime.enable");
   const ev = async f => { const r = (await cdp("Runtime.evaluate", {expression: `(${f})()`, awaitPromise: true, returnByValue: true, userGesture: true})).result; if (r.exceptionDetails) console.log("FALLÓ", f.toString().slice(0, 90), r.exceptionDetails.exception?.description); return r.result?.value; };
   const foto = async n => fs.writeFileSync(`r/${n}.png`, Buffer.from((await cdp("Page.captureScreenshot")).result.data, "base64"));
@@ -38,6 +39,7 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     console.log("pantallas", (await lista()).map(x => x.url).join(" "), await ev(() => JSON.stringify(sala)));
   }
   if (process.argv[2] === "3") {
+    await cdp("Target.setAutoAttach", {autoAttach: true, waitForDebuggerOnStart: false, flatten: true});
     await dormir(1); console.log("sala tras cerrar", await ev(() => JSON.stringify(sala)), "avisos:", await ev(() => $("avisos").innerText)); await foto("06-enlace");
     console.log("búsqueda:", await ev(() => pedir("/buscar", {texto: "rick astley never gonna give you up"}).then(r => JSON.stringify(r.videos.slice(0, 3)), e => e.message)));
     await ev(() => ver("crear")); await ev(() => { $("url").value = "rick astley never gonna give you up"; alEscribir(); $("preparar").click(); });
@@ -47,10 +49,11 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
       await ev(x => { const f = document.querySelector(".repro iframe"), r = window.__r = {}; window.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === "onError") r.error = d.info; if (d.info && typeof d.info === "object") { if ("playerState" in d.info) r.estado = d.info.playerState; if ("currentTime" in d.info) r.t = d.info.currentTime; if (d.info.videoData && d.info.videoData.errorCode) r.codigo = d.info.videoData.errorCode; } } catch (_) {} };
         f.onload = () => [1, 2, 3, 4].forEach(k => setTimeout(() => f.contentWindow.postMessage(JSON.stringify({event: "listening", id: 1, channel: "widget"}), "*"), k * 700)); f.src = x + "?autoplay=1&rel=0&enablejsapi=1"; }, u);
       await dormir(14); await foto("07-" + n); console.log("jugador", n, await ev(() => JSON.stringify(window.__r)));
-      for (const t of (await lista()).filter(x => x.url.includes("youtube"))) {
-        const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => w.onopen = r);
-        const r = await new Promise(r => { w.onmessage = m => r(JSON.parse(m.data)); w.send(JSON.stringify({id: 1, method: "Runtime.evaluate", params: {returnByValue: true, expression: "(()=>{const v=document.querySelector('video');return JSON.stringify([v&&v.currentTime,v&&v.paused,v&&v.readyState,document.body.innerText.slice(0,200)])})()"}})); });
-        console.log("dentro", n, t.type, r.result?.result?.value); w.close(); } }
+      const expr = "(()=>{const v=document.querySelector('video');return JSON.stringify([location.href.slice(0,60),v&&v.currentTime,v&&v.paused,v&&v.readyState,document.body.innerText.slice(0,200)])})()";
+      for (const id of sesiones) console.log("dentro", n, (await cdp("Runtime.evaluate", {expression: expr, returnByValue: true}, id)).result?.result?.value);
+      const hijos = (await cdp("Page.getFrameTree")).result.frameTree.childFrames || [];
+      for (const h of hijos) { const c = (await cdp("Page.createIsolatedWorld", {frameId: h.frame.id})).result?.executionContextId; console.log("marco", n, h.frame.url.slice(0, 60), c && (await cdp("Runtime.evaluate", {expression: expr, returnByValue: true, contextId: c})).result?.result?.value); }
+      console.log("sesiones", sesiones.length, "marcos", hijos.length); }
     console.log("origen", await ev(() => location.href));
     await ev(() => { cerrarHoja(); $("url").value = ""; alEscribir(); });
     console.log("dentro de YouTube:", await ev(() => pedir("/lista", {url: "https://youtu.be/dQw4w9WgXcQ"}).then(r => JSON.stringify(r).slice(0, 200), e => e.message)));
