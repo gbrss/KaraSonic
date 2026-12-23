@@ -356,6 +356,22 @@ public class Principal extends Activity {
             });
         }
 
+        /** true si Android ya deja trabajar a la app sin restricciones de batería. */
+        @JavascriptInterface
+        public boolean bateriaLibre() {
+            return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        }
+
+        @JavascriptInterface
+        public void liberarBateria() {
+            Uri app = Uri.parse("package:" + getPackageName());
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app));
+            } catch (android.content.ActivityNotFoundException sinDialogo) {
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+            }
+        }
+
         @JavascriptInterface
         public void elegirArchivo() {
             elegir(CANCION, "audio/*", "video/*");

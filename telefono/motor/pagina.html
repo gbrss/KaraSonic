@@ -97,6 +97,9 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
     <p class="err" id="error" hidden></p>
   </section>
   <section class="t" id="cola" hidden><h2>En proceso</h2><div></div></section>
+  <section class="t" id="bateria" hidden><h2>Que no se corte a la mitad</h2>
+    <p class="gris" style="margin:0 0 12px">Android puede cerrar KaraSonic para ahorrar batería mientras convierte una canción. Permite que trabaje sin restricciones.</p>
+    <div class="dos"><button id="bat-si">Permitir</button><button class="plano" id="bat-no">Ahora no</button></div></section>
   <section class="t" id="sugerir" hidden><h2>Haz que escuche la letra</h2>
     <p class="gris" style="margin:0 0 12px">Con un modelo de <span class="mb"></span> MB, KaraSonic reconoce lo que se canta y ajusta la letra palabra por palabra. Se descarga una sola vez: hazlo con Wi-Fi.</p>
     <div class="dos"><button id="sug-si">Instalar</button><button class="plano" id="sug-no">Ahora no</button></div></section>
@@ -115,6 +118,7 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
     <div id="letra-av" hidden><div class="gris"></div><div class="barra" style="margin:8px 0 12px"><i></i></div></div><p class="err" id="letra-err" hidden></p>
     <button id="letra-b" style="width:100%"></button></section>
   <section class="t"><h2>YouTube</h2><p class="gris" style="margin:0 0 12px">Descargador <span id="ytdlp"></span>. Se actualiza solo una vez al día; si un video falla, prueba a actualizarlo ahora.</p><button id="yt-b" style="width:100%">Actualizar YouTube</button></section>
+  <section class="t" id="bat-aj" hidden><h2>Batería</h2><p class="gris" id="bat-texto" style="margin:0 0 12px"></p><button id="bat-b" style="width:100%">Permitir sin restricciones</button></section>
   <section class="t"><h2>Espacio</h2><p class="gris" id="espacio" style="margin:0"></p></section>
   <section class="t"><h2>Acerca de</h2><p class="gris" style="margin:0 0 12px">KaraSonic es software libre, hecho por Kadmiel. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="nueva">Buscar versión</button><button id="web">Página web</button></div><button id="registro" style="width:100%;margin-top:10px">Enviar registro de errores</button></section>
 </main>
@@ -507,11 +511,24 @@ $("nueva").onclick = async () => {
     if (await confirmar("Hay una versión nueva: " + r.version, r.notas, "Descargar")) A.abrir("https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk");
   } catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
 };
+// ---------- Batería ----------
+let bateriaDespues = false;
+function bateria() {
+  if (!A.bateriaLibre) return;
+  const libre = A.bateriaLibre();
+  $("bateria").hidden = libre || bateriaDespues;
+  $("bat-aj").hidden = false; $("bat-b").hidden = libre;
+  $("bat-texto").textContent = libre ? "✓ Sin restricciones: Android no cerrará KaraSonic para ahorrar batería." : "Android puede cerrar KaraSonic para ahorrar batería mientras convierte una canción.";
+}
+$("bat-si").onclick = $("bat-b").onclick = () => A.liberarBateria();
+$("bat-no").onclick = () => { bateriaDespues = true; bateria(); };
+
 (async () => {
+  bateria();
   await canciones(); await cola(); ajustes();
   const u = new URLSearchParams(location.search).get("url"); if (u) window.alCompartir(u);
   if (habia) trabajar();
-  for (;;) { await dormir(1500); if (!document.hidden) await cola(); }
+  for (;;) { await dormir(1500); if (!document.hidden) { bateria(); await cola(); } }
 })();
 </script>
 </html>
