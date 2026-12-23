@@ -71,10 +71,11 @@ async function latir() {
   setTimeout(latir, 600);
 }
 // en el programa de Windows, Esc cierra la ventana
-const salir = () => chrome.webview.postMessage({que: "cerrar-pantalla"});
-addEventListener("keydown", e => { if (e.key === "Escape" && window.chrome && chrome.webview) salir(); });
+const enLinux = location.search.includes("cerrar");  // allá es una ventana del navegador y se cierra sola
+const salir = () => enLinux ? window.close() : chrome.webview.postMessage({que: "cerrar-pantalla"});
+addEventListener("keydown", e => { if (e.key === "Escape" && (enLinux || window.chrome && chrome.webview)) salir(); });
 // El botón y el cursor aparecen al mover el mouse y se esconden solos, para no tapar la letra
-if (window.chrome && chrome.webview) {
+if (enLinux || window.chrome && chrome.webview) {
   const boton = $("salir"); let reloj, x, y;
   boton.hidden = false; boton.onclick = salir; document.body.classList.add("quieto");
   addEventListener("mousemove", e => {

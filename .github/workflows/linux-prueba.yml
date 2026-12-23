@@ -1,0 +1,29 @@
+# Instala KaraSonic desde cero en varias distribuciones y prepara una canción de verdad. Resultados en resultados-linux-*.
+name: Probar Linux
+on:
+  push:
+    branches: [prueba-linux]
+permissions:
+  contents: write
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {nombre: ubuntu, imagen: ""}
+          - {nombre: debian, imagen: "debian:12"}
+          - {nombre: fedora, imagen: "fedora:latest"}
+          - {nombre: arch, imagen: "archlinux:latest"}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar y probar
+        run: IMAGEN="${{ matrix.imagen }}" bash pruebas/linux.sh
+      - name: Guardar resultados
+        if: always()
+        run: |
+          mkdir -p r && cd r && git init -q && git checkout -qb resultados && git add -A
+          git -c user.name=prueba -c user.email=prueba@localhost commit -qm "Resultados" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" resultados:resultados-linux-${{ matrix.nombre }}

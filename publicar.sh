@@ -10,3 +10,4 @@ v = re.search(r'Version = "([\d.]+)"', open("gui/Karaoke.cs", encoding="utf-8").
 h = hashlib.sha256(open("release/KaraSonic.exe", "rb").read()).hexdigest()
 json.dump({"version": v, "sha256": h, "notas": sys.argv[1]}, open("release/version.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
+sh linux/empaquetar.sh "$1"

@@ -211,7 +211,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 <div id="avisos" role="status"></div><div id="soltar" hidden>Suelta aquí tus canciones</div>
 
 <script>
-const $ = id => document.getElementById(id), W = window.chrome && window.chrome.webview;
+const $ = id => document.getElementById(id), LINUX = !!window.ANFITRION;
+// En Windows las órdenes van a KaraSonic.exe; en Linux, al anfitrión de Python, que contesta con los mismos eventos
+const W = LINUX ? (() => { let oyente = () => {}; return {addEventListener: (_, f) => oyente = f, postMessage: async d => {
+  try { const r = await fetch("/anfitrion", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(d)}); for (const data of (await r.json()).eventos || []) oyente({data}); } catch (e) {} }}; })() : window.chrome && window.chrome.webview;
 const nodo = (tipo, datos = {}, ...hijos) => { const n = document.createElement(tipo); for (const [k, v] of Object.entries(datos)) k === "style" ? n.style.cssText = v : n[k] = v; n.append(...hijos.filter(h => h != null)); return n; };
 const icono = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.innerHTML = d; return s; };
 const PLAY = '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', PAUSA = '<path d="M9 6v12M15 6v12" stroke-width="3.500"/>';
@@ -240,7 +243,8 @@ const falla = e => aviso(e.message || String(e), null, null, 7000);
 const windows = (que, datos = {}) => { if (W) W.postMessage({que, ...datos}); return !!W; };
 $("cabeza").onmousedown = e => { if (e.button === 0 && !e.target.closest("button")) windows(e.detail === 2 ? "max" : "arrastrar"); };
 for (const b of document.querySelectorAll("#cabeza button")) b.onclick = () => b.dataset.v === "cerrar" ? cerrar() : windows(b.dataset.v);
-$("cabeza").hidden = !W && !location.search.includes("marco");
+$("cabeza").hidden = LINUX || !W && !location.search.includes("marco");  // en Linux la barra la pone el escritorio
+if (LINUX) addEventListener("focus", () => windows("mirar"));
 let activos = 0;
 async function cerrar() {
   if (activos && !await confirmar("Hay una canción en proceso", "Si cierras ahora, KaraSonic seguirá con ella cuando lo vuelvas a abrir. Un video a medio crear hay que empezarlo de nuevo.", "Cerrar")) return;
@@ -317,7 +321,7 @@ async function alEscribir() {
 }
 $("url").oninput = alEscribir; $("url").onkeydown = e => { if (e.key === "Enter") $("preparar").click(); };
 $("url").onfocus = () => $("url").select();
-$("pegar").onclick = async () => { if (windows("portapapeles")) return; try { if (!ponerEnlace(await navigator.clipboard.readText())) aviso("No hay un enlace de YouTube copiado"); } catch (e) {} };
+$("pegar").onclick = async () => { if (!LINUX && windows("portapapeles")) return; try { if (!ponerEnlace(await navigator.clipboard.readText())) aviso("No hay un enlace de YouTube copiado"); } catch (e) {} };
 function error(e) { $("error").textContent = e ? e.message || e : ""; $("error").hidden = !e; }
 async function encolar(que) {
   try { const {jobs} = await pedir("/encolar", que); aviso(jobs.length === 1 ? "Canción agregada" : jobs.length + " canciones agregadas"); mirar(); return true; }
