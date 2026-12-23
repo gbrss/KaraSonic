@@ -1,5 +1,5 @@
 {
-  "version": "1.17",
-  "sha256": "e059409e1b9aa5b73c1fa2d94e8ebae94af730441f2d57462207b53f379fbe3b",
-  "notas": "Al elegir una canción en el control remoto, el video parte solo"
+  "version": "1.18",
+  "sha256": "ed5ad01f890f8cce696d8aa8250ed7860815db777549c7d4ab93a295a00b5731",
+  "notas": "Control remoto completo: cantar en la pantalla del PC, cola, listas de YouTube, estilo de letra, búsqueda y MP3"
 }

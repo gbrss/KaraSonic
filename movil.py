@@ -1,6 +1,7 @@
 """Control desde el celular por la red de casa. Solo existe mientras se activa desde KaraSonic.
 
 Es un servidor aparte del local, con clave y con menos funciones: no abre archivos del PC ni borra nada.
+La pantalla de karaoke que se ve en el PC también la sirve él, solo para el propio equipo.
 """
 import hmac
 import json
@@ -13,6 +14,8 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file
 from werkzeug.serving import make_server
+
+import sala
 
 PUERTO = 8765
 DATOS = Path(__file__).parent / "celular.json"
@@ -56,6 +59,9 @@ def crear_app(nucleo):
     app.config["MAX_CONTENT_LENGTH"] = 1_000_000
     datos = credenciales()
     fallos = [0]
+    escenario = sala.Sala(f"http://127.0.0.1:{PUERTO}/pantalla")
+    encargos = sala.Encargos(nucleo, escenario)
+    locales = ("pantalla", "latido", "video_pantalla")
 
     def autorizado():
         return hmac.compare_digest(request.cookies.get("ks", "").encode(), datos["token"].encode())
@@ -65,7 +71,10 @@ def crear_app(nucleo):
         # Solo por dirección IP: así una web ajena no puede llegar aquí usando un nombre de dominio
         if not re.fullmatch(r"(\d{1,3}\.){3}\d{1,3}", request.host.split(":")[0]):
             abort(403)
-        if request.endpoint not in ("inicio", "entrar") and not autorizado():
+        if request.endpoint in locales:  # la pantalla solo se abre en este mismo PC
+            if request.remote_addr != "127.0.0.1":
+                abort(403)
+        elif request.endpoint not in ("inicio", "entrar") and not autorizado():
             abort(401)
 
     def carpeta(job):
@@ -83,7 +92,15 @@ def crear_app(nucleo):
         e = nucleo.estados[job]
         r = {k: e[k] for k in ESTADO if k in e}
         r["video"] = (nucleo.TRABAJOS / job / nombre_video(job)).is_file()
+        info = nucleo.motor.leer_info(nucleo.TRABAJOS / job)
+        r["ajustes"] = {k: info[k] for k in AJUSTES if k != "letra" and k in info}
+        r["fuente"] = info.get("letra_fuente")
         return r
+
+    def terminado(job):
+        """El video guardado de la canción (no una vista previa), o None."""
+        ruta = carpeta(job) / nucleo.motor.leer_info(nucleo.TRABAJOS / job).get("video", "karaoke.mp4")
+        return ruta if ruta.is_file() else None
 
     @app.get("/")
     def inicio():
@@ -133,6 +150,91 @@ def crear_app(nucleo):
         d = request.get_json()
         nucleo.armado(job, {k: d[k] for k in AJUSTES if k in d})
         return jsonify(job=job)
+
+    @app.post("/lista")
+    def lista():
+        url = str(request.get_json().get("url", "")).strip()
+        if not re.match(YOUTUBE, url):
+            return jsonify(error="Pega un enlace de YouTube que empiece con https://"), 400
+        try:
+            return jsonify(videos=nucleo.motor.leer_lista(url))
+        except Exception as e:
+            return jsonify(error=str(e)), 400
+
+    @app.post("/encargos")
+    def encargar():
+        d = request.get_json()
+        videos = [{"url": str(v["url"]), "titulo": str(v["titulo"])[:200]} for v in d.get("videos", [])[:200]
+                  if re.match(YOUTUBE, str(v.get("url", "")))]
+        if not videos:
+            return jsonify(error="Elige al menos una canción"), 400
+        estilo = {"fondo": "video", **{k: d["estilo"][k] for k in AJUSTES if k != "letra" and k in d.get("estilo", {})}}
+        encargos.agregar(videos, estilo, bool(d.get("cola")))
+        return jsonify(ok=True)
+
+    @app.post("/encargos/quitar")
+    def quitar_encargo():
+        encargos.quitar(request.get_json().get("id"))
+        return jsonify(ok=True)
+
+    @app.get("/sala")
+    def ver_sala():
+        return jsonify(**escenario.estado(), encargos=encargos.resumen())
+
+    @app.post("/sala/sumar/<job>")
+    def sumar(job):
+        if not terminado(job):
+            return jsonify(error="Primero crea el video de esa canción"), 409
+        titulo = nucleo.motor.leer_info(nucleo.TRABAJOS / job).get("titulo", "Canción")
+        escenario.sumar(job, titulo, bool(request.get_json().get("ya")))
+        return jsonify(ok=True)
+
+    @app.post("/sala/<que>")
+    def orden(que):
+        escenario.orden(que, request.get_json().get("valor"))
+        return jsonify(ok=True)
+
+    @app.get("/pantalla")
+    def pantalla():
+        return send_file(Path(__file__).parent / "static" / "pantalla.html")
+
+    @app.post("/pantalla/latido")
+    def latido():
+        # exige JSON: así una página ajena abierta en el PC no puede saltar canciones
+        d = request.get_json()
+        return jsonify(escenario.latido(d.get("vez"), float(d.get("pos") or 0), float(d.get("dur") or 0),
+                                        bool(d.get("terminado"))))
+
+    @app.get("/pantalla/video/<job>")
+    def video_pantalla(job):
+        ruta = terminado(job)
+        if not ruta:
+            abort(404)
+        return send_file(ruta, conditional=True)
+
+    @app.post("/fuente/<job>")
+    def fuente(job):
+        c = carpeta(job)
+        if nucleo.estados[job].get("ocupado"):
+            return jsonify(error="Esa canción todavía se está procesando"), 409
+        d = request.get_json()
+        try:
+            info = nucleo.motor.cambiar_fuente(c, str(d.get("fuente", "")), str(d.get("letra", "")),
+                                               str(d.get("texto", "")))
+        except Exception as e:
+            return jsonify(error=str(e)), 400
+        nucleo.estados[job].update(letra=info["letra"], origen=info["origen"], letra_fuente=info["letra_fuente"])
+        return jsonify(letra=info["letra"], origen=info["origen"])
+
+    @app.get("/mp3/<job>")
+    def mp3(job):
+        c = carpeta(job)
+        try:
+            tono = max(-6, min(6, int(request.args.get("tono", 0))))
+            nombre = nucleo.motor.pista_en_tono(c, tono)
+        except (RuntimeError, ValueError) as e:
+            return jsonify(error=str(e)), 400
+        return send_file(c / nombre, as_attachment=True, download_name=nombre)
 
     @app.get("/audio/<job>")
     def audio(job):

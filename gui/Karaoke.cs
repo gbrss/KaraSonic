@@ -202,7 +202,7 @@ class Ventana : Form
 {
     readonly Miniatura miniatura = new Miniatura();
     string video, preparado, tituloListo, origenListo; // ids de YouTube y textos de la canción preparada
-    public const string Version = "1.17";
+    public const string Version = "1.18";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
     readonly Boton actualizar = new Boton("Buscar actualizaciones");
@@ -656,7 +656,7 @@ class Ventana : Form
     void Extraer()
     {
         Directory.CreateDirectory(Path.Combine(motor, "static"));
-        foreach (var n in new[] { "app.py", "motor.py", "letras.py", "movil.py", "requirements.txt", "index.html", "movil.html" })
+        foreach (var n in new[] { "app.py", "motor.py", "letras.py", "movil.py", "sala.py", "requirements.txt", "index.html", "movil.html", "pantalla.html" })
         {
             var destino = Path.Combine(motor, n.EndsWith(".html") ? "static" : "", n);
             using (var origen_ = Assembly.GetExecutingAssembly().GetManifestResourceStream(n))

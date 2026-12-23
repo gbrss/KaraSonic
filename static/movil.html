@@ -5,17 +5,32 @@
 <title>KaraSonic</title>
 <style>
 *{box-sizing:border-box}
-body{background:#05040a;color:#e8e8f0;font:16px system-ui;margin:0 auto;padding:16px;max-width:640px}
-h1{color:#2dd4bf;font-size:26px;margin:4px 0 16px}h2{color:#2dd4bf;font-size:18px;margin:0 0 4px}
-.t{background:#11101a;border-radius:16px;padding:16px;margin-bottom:14px}
+[hidden]{display:none!important}
+body{background:#05040a;color:#e8e8f0;font:16px system-ui;margin:0 auto;padding:16px 16px 170px;max-width:640px}
+h1{color:#2dd4bf;font-size:24px;margin:2px 0 14px}h2{color:#2dd4bf;font-size:18px;margin:0 0 6px}
+.t{background:#11101a;border-radius:16px;padding:14px;margin-bottom:12px}
 input,textarea,select,button{font:inherit;width:100%;border-radius:10px;border:0;padding:12px;background:#1d1b2e;color:#e8e8f0}
-textarea{height:260px;font:13px monospace}
-button{background:linear-gradient(90deg,#4f46e5,#8b5cf6);color:#fff;font-weight:700;margin-top:10px}
+textarea{height:240px;font:13px monospace}
+button{background:linear-gradient(90deg,#4f46e5,#8b5cf6);color:#fff;font-weight:700;margin-top:8px}
 button.s{background:#1d1b2e;color:#2dd4bf}button:disabled{opacity:.4}
-label{display:block;margin-top:10px;color:#9aa}video,audio{width:100%;margin-top:10px}
-#barra{height:8px;background:#1d1b2e;border-radius:4px;overflow:hidden;margin-top:8px}
-#barra div{height:100%;width:0;background:#8b5cf6}
-#error{color:#ff8a80;white-space:pre-wrap}a{color:#2dd4bf}small{color:#778}
+label{display:block;margin-top:10px;color:#9aa}video{width:100%;margin-top:10px}
+input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#8b5cf6}
+.fila{display:flex;gap:8px;align-items:center}.fila>*{flex:1}
+.elegir{display:flex;gap:10px;align-items:center;padding:8px 0;color:#e8e8f0;margin:0}
+.elegir span{min-width:0;overflow-wrap:anywhere}
+.cancion{border-bottom:1px solid #24213a;padding:10px 0}.cancion:last-child{border:0}
+.nombre{font-weight:600;overflow-wrap:anywhere}
+.cancion .fila button{padding:9px 6px;font-size:14px}
+.barra{height:6px;background:#1d1b2e;border-radius:4px;overflow:hidden;margin-top:6px}
+.barra div{height:100%;width:0;background:#8b5cf6}
+#error{color:#ff8a80;white-space:pre-wrap;position:sticky;top:0;background:#05040a;margin:0;z-index:2}
+#error:not(:empty){padding:8px 0}
+a{color:#2dd4bf}small{color:#889}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0d0c15;border-top:1px solid #24213a;z-index:3}
+footer>div{max-width:640px;margin:auto;padding:6px 12px}
+footer .fila button{margin:0;padding:10px 4px}
+nav button{background:none;color:#778;font-size:13px}nav button.activa{color:#2dd4bf}
+#mini .nombre{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;margin-bottom:4px}
 </style>
 <h1>🎤 KaraSonic</h1>
 <p id="error"></p>
@@ -25,26 +40,103 @@ label{display:block;margin-top:10px;color:#9aa}video,audio{width:100%;margin-top
   <button id="entrar">Conectar</button>
 </div>
 <main id="app" hidden>
-  <div class="t"><input id="url" type="url" placeholder="Pega o comparte un enlace de YouTube"><button id="preparar">Preparar canción</button></div>
-  <div class="t" id="avance" hidden><div id="paso"></div><div id="barra"><div></div></div><button class="s" id="cancelar">Cancelar</button></div>
-  <div class="t" id="editor" hidden>
-    <h2 id="titulo"></h2><small id="origen"></small>
-    <div id="final"></div>
-    <label>Letra</label><textarea id="letra" spellcheck="false"></textarea>
-    <label>Fondo</label><select id="fondo"><option value="video">Video original</option><option value="colores">Colores animados</option></select>
-    <label>Voz guía</label><input type="range" id="voz" min="0" max="0.6" step="0.05" value="0">
-    <label>Tono (semitonos)</label><select id="tono"></select>
-    <label>Ajuste de la letra en segundos (negativo la adelanta)</label><input type="number" id="adelanto" step="0.1" value="0">
-    <button id="armar">Crear video</button>
-  </div>
-  <div class="t"><h2>Mis canciones</h2><div id="lista"></div></div>
+  <section id="v-canciones">
+    <div id="biblioteca">
+      <input id="buscar" type="search" placeholder="🔍 Buscar en mis canciones">
+      <div class="t" style="margin-top:12px"><div id="lista"></div></div>
+    </div>
+    <div id="editor" hidden>
+      <button class="s" id="volver">← Volver a las canciones</button>
+      <div class="t" style="margin-top:12px">
+        <h2 id="titulo"></h2><small id="origen"></small>
+        <div id="final"></div>
+        <div id="enpc" class="fila" hidden><button id="ya">🖥️ Cantar en el PC</button><button class="s" id="sumar">+ A la cola</button></div>
+      </div>
+      <div class="t">
+        <h2>Letra</h2>
+        <textarea id="letra" spellcheck="false"></textarea>
+        <label>Cambiar la fuente de la letra</label>
+        <div class="fila"><select id="fuente">
+          <option value="canal">Subtítulos del canal</option><option value="lrclib">LRCLIB</option>
+          <option value="whisper">Transcripción automática</option><option value="auto">Subtítulos automáticos de YouTube</option>
+          <option value="propia">Sincronizar lo que escribí arriba</option>
+        </select><button class="s" id="usar" style="flex:0 0 90px;margin:0">Usar</button></div>
+      </div>
+      <div class="t">
+        <h2>Estilo del video</h2>
+        <label>Color de la letra</label><select id="color"><option value="amarillo">Amarillo</option><option value="calipso">Calipso</option><option value="violeta">Violeta</option><option value="rosa">Rosa</option><option value="verde">Verde</option></select>
+        <div class="fila">
+          <div><label>Tamaño</label><select id="tam"><option value="pequeña">Pequeña</option><option value="mediana" selected>Mediana</option><option value="grande">Grande</option></select></div>
+          <div><label>Posición</label><select id="pos"><option value="abajo">Abajo</option><option value="centro">Centro</option><option value="arriba">Arriba</option></select></div>
+        </div>
+        <label>Fondo</label><select id="fondo"><option value="video">Video original</option><option value="colores">Colores animados</option></select>
+        <label>Voz guía</label><input type="range" id="voz" min="0" max="0.6" step="0.05" value="0">
+        <label>Tono (semitonos)</label><select id="tono"></select>
+        <label>Ajuste de la letra en segundos (negativo la adelanta)</label><input type="number" id="adelanto" step="0.1" value="0">
+        <button id="armar">Crear video</button>
+        <button class="s" id="mp3">Descargar MP3 sin voz</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-agregar" hidden>
+    <div class="t">
+      <h2>Agregar desde YouTube</h2><small>Un video o una lista de reproducción.</small>
+      <input id="url" type="url" placeholder="Pega o comparte un enlace" style="margin-top:8px">
+      <button id="preparar">Continuar</button>
+    </div>
+    <div class="t" id="selector" hidden>
+      <h2 id="cuantas"></h2>
+      <label class="elegir"><input type="checkbox" id="todas" checked><span><b>Todas</b></span></label>
+      <div id="videos" style="max-height:45vh;overflow:auto"></div>
+      <label class="elegir"><input type="checkbox" id="alacola"><span>Sumarlas a la cola para cantar</span></label>
+      <small>El PC las prepara una por una y crea cada video con tu último estilo.</small>
+      <button id="encargar">Preparar las elegidas</button>
+    </div>
+    <div class="t" id="encargos" hidden><h2>En preparación</h2><div id="trabajos"></div><button class="s" id="limpiar">Cancelar y limpiar todo</button></div>
+  </section>
+
+  <section id="v-pc" hidden>
+    <div class="t">
+      <h2 id="sonando">Nada sonando</h2><small id="tiempo"></small>
+      <div class="barra"><div id="progreso"></div></div>
+      <div class="fila">
+        <button class="s" id="reiniciar">⏮ Reiniciar</button>
+        <button id="pausa">⏸ Pausa</button>
+        <button class="s" id="siguiente">Siguiente ⏭</button>
+      </div>
+      <label>Volumen <span id="vol"></span></label><input type="range" id="volumen" min="0" max="100" step="5" value="100">
+      <div class="fila"><button class="s" id="abrirpantalla">Abrir pantalla en el PC</button><button class="s" id="parar">Detener todo</button></div>
+    </div>
+    <div class="t"><h2>Cola para cantar</h2><div id="cola"></div></div>
+  </section>
+
+  <footer>
+    <div id="avance" hidden><div class="fila"><small id="paso" style="flex:1"></small><button class="s" id="cancelar" style="flex:0 0 100px">Cancelar</button></div><div class="barra"><div id="pasobarra"></div></div></div>
+    <div id="mini" hidden><div class="nombre" id="mininombre"></div><div class="fila"><button class="s" id="minipausa">⏸</button><button class="s" id="minisiguiente">⏭</button></div></div>
+    <div><nav class="fila">
+      <button data-v="canciones" class="activa">🎵 Canciones</button><button data-v="agregar">➕ Agregar</button><button data-v="pc">🖥️ En el PC</button>
+    </nav></div>
+  </footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let job, ocupado = false;
+const ESTILO = ["color", "tam", "pos", "fondo"];
+let job, ocupado = false, canciones = [], videos = [], sala = null, listos = "", moviendoVolumen = false, vista = "canciones";
 for (let i = 6; i >= -6; i--) $("tono").add(new Option(i > 0 ? "+" + i : i === 0 ? "Original" : i, i, i === 0, i === 0));
-const pendiente = new URLSearchParams(location.search).get("url");
-if (pendiente) $("url").value = pendiente;
+
+// el estilo elegido se recuerda para las canciones siguientes
+function estiloGuardado() { try { return JSON.parse(localStorage.estilo) || {}; } catch (e) { return {}; } }
+function estilo() { const e = {}; for (const k of ESTILO) e[k] = $(k).value; return e; }
+for (const k of ESTILO) { if (estiloGuardado()[k]) $(k).value = estiloGuardado()[k]; $(k).onchange = () => { try { localStorage.estilo = JSON.stringify(estilo()); } catch (e) {} }; }
+
+function nuevo(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto != null) e.textContent = texto;  // los títulos vienen de YouTube: nunca como HTML
+  return e;
+}
+function boton(texto, clase, f) { const b = nuevo("button", clase, texto); b.onclick = f; return b; }
 
 async function pedir(ruta, datos) {
   const r = await fetch(ruta, datos && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(datos)});
@@ -54,11 +146,20 @@ async function pedir(ruta, datos) {
   return j;
 }
 function fallo(e) { $("error").textContent = e.message; $("avance").hidden = true; }
-function bloquear(si) { ocupado = si; $("preparar").disabled = $("armar").disabled = si; }
+const intentar = f => async () => { $("error").textContent = ""; try { await f(); } catch (e) { fallo(e); } };
+function bloquear(si) { ocupado = si; for (const id of ["preparar", "armar", "usar", "encargar"]) $(id).disabled = si; }
+
+function ir(v) {
+  vista = v;
+  for (const s of ["canciones", "agregar", "pc"]) $("v-" + s).hidden = s !== v;
+  for (const b of document.querySelectorAll("nav button")) b.className = b.dataset.v === v ? "activa" : "";
+  if (v !== "canciones") { const video = document.querySelector("#final video"); if (video) video.pause(); }
+  pintarSala();
+}
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => ir(b.dataset.v);
 
 async function esperar(id) {
   $("avance").hidden = false; $("cancelar").onclick = () => pedir("/cancelar/" + id, {}).catch(fallo);
-  $("avance").scrollIntoView({block: "nearest"});
   for (;;) {
     let e;
     // si el celular bloquea la pantalla o cambia de red un momento, se sigue intentando
@@ -66,19 +167,21 @@ async function esperar(id) {
     if (e.error) throw Error(e.error === "cancelado" ? "Cancelado." : e.error);
     if (!e.ocupado) { $("avance").hidden = true; return e; }
     $("paso").textContent = e.paso + (e.pct != null ? " " + e.pct + " %" : "");
-    $("barra").firstChild.style.width = (e.pct || 0) + "%";
+    $("pasobarra").style.width = (e.pct || 0) + "%";
     await new Promise(r => setTimeout(r, 1500));
   }
 }
 async function hacer(f) {
-  if (ocupado) return;
+  if (ocupado) { $("error").textContent = "Espera a que termine lo que se está haciendo."; return; }
   $("error").textContent = ""; bloquear(true);
   try { await f(); } catch (e) { fallo(e); }
-  bloquear(false); lista().catch(fallo);
+  $("avance").hidden = true; bloquear(false); lista().catch(fallo);
 }
+
 function mostrarVideo(reproducir) {
   const v = "/video/" + job, t = Date.now();
   $("final").innerHTML = `<video controls playsinline src="${v}?v=${t}"></video><p><a href="${v}?bajar=1&v=${t}">Guardar en el celular</a></p>`;
+  $("enpc").hidden = false;
   if (!reproducir) return;
   const video = $("final").firstChild;
   video.scrollIntoView({block: "center"});
@@ -88,33 +191,158 @@ async function abrir(id, reproducir) {
   job = id;
   const e = await esperar(id);
   $("titulo").textContent = e.titulo; $("origen").textContent = e.origen; $("letra").value = e.letra;
-  $("final").innerHTML = ""; $("editor").hidden = false;
-  if (e.video) mostrarVideo(reproducir); else if (reproducir) scrollTo(0, 0);
+  if (e.fuente) $("fuente").value = e.fuente;
+  const a = Object.assign({color: "amarillo", tam: "mediana", pos: "abajo", fondo: "video"}, estiloGuardado(), {voz: 0, tono: 0, adelanto: 0}, e.ajustes);
+  for (const k of [...ESTILO, "voz", "tono", "adelanto"]) $(k).value = a[k];
+  $("final").innerHTML = ""; $("enpc").hidden = true;
+  $("biblioteca").hidden = true; $("editor").hidden = false; ir("canciones"); scrollTo(0, 0);
+  if (e.video) mostrarVideo(reproducir);
 }
-async function lista() {
-  const canciones = (await pedir("/biblioteca")).canciones;
-  $("lista").replaceChildren(...canciones.map(c => {
-    const b = document.createElement("button");
-    b.className = "s"; b.textContent = (c.video ? "🎬 " : "🎵 ") + c.titulo;
-    b.onclick = () => hacer(() => abrir(c.job, true));
-    return b;
+function filtrar() {
+  const limpio = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const q = limpio($("buscar").value.trim());
+  const vistas = canciones.filter(c => limpio(c.titulo).includes(q));
+  $("lista").replaceChildren(...vistas.map(c => {
+    const d = nuevo("div", "cancion"), f = nuevo("div", "fila");
+    d.append(nuevo("div", "nombre", c.titulo));
+    f.append(boton("Abrir", "s", () => hacer(() => abrir(c.job, true))));
+    if (c.video) f.append(boton("🖥️ En el PC", "", cantar(c.job, true)), boton("+ Cola", "s", cantar(c.job, false)));
+    else f.append(nuevo("small", "", "Falta crear el video"));
+    d.append(f);
+    return d;
   }));
+  if (!vistas.length) $("lista").append(nuevo("small", "", canciones.length ? "Ninguna canción coincide." : "Todavía no hay canciones. Agrega una en ➕ Agregar."));
 }
-$("preparar").onclick = () => hacer(async () => {
-  $("editor").hidden = true;
-  await abrir((await pedir("/preparar", {url: $("url").value.trim()})).job);
+async function lista() { canciones = (await pedir("/biblioteca")).canciones; filtrar(); }
+const cantar = (id, ya) => intentar(async () => {
+  await pedir("/sala/sumar/" + id, {ya});
+  if (ya) ir("pc");
+  await mirar();
+});
+$("buscar").oninput = filtrar;
+$("volver").onclick = () => { $("final").innerHTML = ""; $("editor").hidden = true; $("biblioteca").hidden = false; lista().catch(fallo); };
+$("ya").onclick = () => cantar(job, true)();
+$("sumar").onclick = () => cantar(job, false)();
+$("usar").onclick = () => hacer(async () => {
+  const propia = $("fuente").value === "propia", texto = $("letra").value;
+  // con letra nueva no se pisa la que ya estaba guardada de la fuente anterior
+  const r = await pedir("/fuente/" + job, {fuente: $("fuente").value, letra: propia ? "" : texto, texto: propia ? texto : ""});
+  $("letra").value = r.letra; $("origen").textContent = r.origen;
 });
 $("armar").onclick = () => hacer(async () => {
-  $("final").innerHTML = "";
-  await pedir("/armar/" + job, {letra: $("letra").value, fondo: $("fondo").value, voz: $("voz").value, tono: +$("tono").value, adelanto: $("adelanto").value});
+  $("final").innerHTML = ""; $("enpc").hidden = true;
+  await pedir("/armar/" + job, {letra: $("letra").value, ...estilo(), voz: $("voz").value, tono: +$("tono").value, adelanto: $("adelanto").value});
   await esperar(job); mostrarVideo(); scrollTo(0, 0);
 });
+$("mp3").onclick = () => { location.href = "/mp3/" + job + "?tono=" + $("tono").value; };
+
+$("preparar").onclick = () => hacer(async () => {
+  const url = $("url").value.trim();
+  $("selector").hidden = true;
+  if (!/[?&]list=/.test(url)) {
+    const r = await pedir("/preparar", {url});
+    $("url").value = "";
+    await abrir(r.job);
+    return;
+  }
+  $("paso").textContent = "Leyendo la lista…"; $("pasobarra").style.width = "0"; $("avance").hidden = false; $("cancelar").onclick = () => {};
+  videos = (await pedir("/lista", {url})).videos;
+  $("cuantas").textContent = videos.length === 1 ? "1 canción" : videos.length + " canciones";
+  $("todas").checked = true;
+  $("videos").replaceChildren(...videos.map(v => {
+    const l = nuevo("label", "elegir"), c = nuevo("input");
+    c.type = "checkbox"; c.checked = true;
+    l.append(c, nuevo("span", "", v.titulo));
+    return l;
+  }));
+  $("selector").hidden = false;
+});
+$("todas").onchange = () => { for (const c of $("videos").querySelectorAll("input")) c.checked = $("todas").checked; };
+$("encargar").onclick = intentar(async () => {
+  const marcas = $("videos").querySelectorAll("input");
+  await pedir("/encargos", {videos: videos.filter((v, i) => marcas[i].checked), estilo: estilo(), cola: $("alacola").checked});
+  $("selector").hidden = true; $("url").value = "";
+  await mirar();
+});
+$("limpiar").onclick = intentar(async () => { await pedir("/encargos/quitar", {}); await mirar(); });
+
+const orden = (que, valor) => intentar(async () => { await pedir("/sala/" + que, {valor}); await mirar(); });
+for (const id of ["reiniciar", "pausa", "siguiente", "parar"]) $(id).onclick = orden(id);
+$("minipausa").onclick = orden("pausa"); $("minisiguiente").onclick = orden("siguiente");
+$("abrirpantalla").onclick = orden("abrir");
+$("volumen").oninput = () => { moviendoVolumen = true; $("vol").textContent = $("volumen").value + " %"; };
+$("volumen").onchange = async () => { await orden("volumen", +$("volumen").value)(); moviendoVolumen = false; };
+
+const reloj = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function pintarSala() {
+  if (!sala) return;
+  const a = sala.actual;
+  $("sonando").textContent = a ? a.titulo : "Nada sonando";
+  $("tiempo").textContent = !a ? "Elige una canción en 🎵 Canciones." : !sala.pantalla ? "Abriendo la pantalla en el PC…" : reloj(sala.pos) + " / " + reloj(sala.dur);
+  $("progreso").style.width = a && sala.dur ? (100 * sala.pos / sala.dur) + "%" : "0";
+  for (const id of ["reiniciar", "pausa", "siguiente"]) $(id).disabled = !a;
+  $("pausa").textContent = sala.pausado ? "▶ Seguir" : "⏸ Pausa";
+  $("minipausa").textContent = sala.pausado ? "▶" : "⏸";
+  $("mini").hidden = !a || vista === "pc";
+  $("mininombre").textContent = a ? "🖥️ " + a.titulo : "";
+  if (!moviendoVolumen) { $("volumen").value = sala.volumen; $("vol").textContent = sala.volumen + " %"; }
+}
+// las listas se redibujan solo si cambiaron, para no tragarse un toque
+let colaVista = "", encargosVistos = "";
+function pintarListas() {
+  const cola = JSON.stringify(sala.cola);
+  if (cola !== colaVista) {
+    colaVista = cola;
+    $("cola").replaceChildren(...sala.cola.map((x, i) => {
+      const d = nuevo("div", "cancion fila"), n = nuevo("div", "nombre", (i + 1) + ". " + x.titulo);
+      n.style.flex = "1"; n.style.minWidth = "0";
+      const s = boton("▲", "s", orden("subir", x.id)), q = boton("✕", "s", orden("quitar", x.id));
+      s.style.flex = q.style.flex = "0 0 44px"; s.disabled = i === 0;
+      d.append(n, s, q);
+      return d;
+    }));
+    if (!sala.cola.length) $("cola").append(nuevo("small", "", "Vacía. Usa “+ Cola” en tus canciones."));
+  }
+  const enc = JSON.stringify(sala.encargos);
+  if (enc !== encargosVistos) {
+    encargosVistos = enc;
+    $("encargos").hidden = !sala.encargos.length;
+    $("trabajos").replaceChildren(...sala.encargos.map(x => {
+      const d = nuevo("div", "cancion");
+      d.append(nuevo("div", "nombre", x.titulo));
+      const texto = {espera: "En espera", listo: "✅ Lista", error: "⚠️ " + x.error}[x.estado] ||
+        (x.paso || "Empezando") + (x.pct != null ? " " + x.pct + " %" : "");
+      d.append(nuevo("small", "", texto));
+      if (x.estado === "espera" || x.estado === "haciendo") d.append(boton("Quitar", "s", orden2(x.id)));
+      return d;
+    }));
+  }
+}
+const orden2 = id => intentar(async () => { await pedir("/encargos/quitar", {id}); await mirar(); });
+async function mirar() {
+  sala = await pedir("/sala");
+  pintarSala(); pintarListas();
+  const ahora = sala.encargos.filter(x => x.estado === "listo").map(x => x.id).join();
+  if (ahora !== listos) { listos = ahora; await lista(); }
+}
+let mirando = false;
+async function vigilar() {
+  if (!$("app").hidden) { try { await mirar(); } catch (e) {} }
+  setTimeout(vigilar, 1500);
+}
+
 $("entrar").onclick = async () => {
   try { await pedir("/entrar", {clave: $("clave").value.trim()}); $("error").textContent = ""; iniciar(); }
   catch (e) { fallo(e); }
 };
 async function iniciar() {
-  try { await lista(); $("entrada").hidden = true; $("app").hidden = false; } catch (e) { if (e.message) fallo(e); }
+  try {
+    await lista(); $("entrada").hidden = true; $("app").hidden = false;
+    const compartido = new URLSearchParams(location.search).get("url");
+    if (compartido) { $("url").value = compartido; history.replaceState(null, "", "/"); ir("agregar"); }
+    await mirar();
+    if (!mirando) { mirando = true; vigilar(); }
+  } catch (e) { if (e.message) fallo(e); }
 }
 iniciar();
 </script>

@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.17-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.18-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-Windows%20Forms-2dd4bf?style=for-the-badge)](#cómo-funciona)
@@ -198,5 +198,13 @@ Con **KaraSonic Remoto** el PC hace todo el trabajo y el celular solo lo control
 1. En el PC, abre KaraSonic y pulsa **Celular**. Si el celular no carga la página, pulsa **Abrir firewall** y confirma como administrador: abre el puerto 8765 solo para tu red local.
 2. En el celular, instala [KaraSonic Remoto](https://github.com/gbrss/KaraSonic/raw/main/release/KaraSonicRemoto.apk) (Android 7 o superior). Android pedirá permiso para instalar apps de origen desconocido.
 3. Ábrela y escribe la clave que muestra el PC. Desde YouTube puedes usar **Compartir → KaraSonic Remoto**.
+
+Desde el celular puedes:
+
+- **Cantar en la pantalla del PC** (o en el TV conectado): pausa, siguiente, reiniciar y volumen. El PC abre una ventana a pantalla completa; con **F11** puedes sacarla de ese modo, moverla al TV y volver a ponerla completa.
+- **Armar la cola para cantar**, reordenarla y quitar canciones.
+- **Agregar listas de YouTube**, elegir los temas y dejar que el PC los prepare uno por uno, con su video.
+- **Cambiar el estilo de la letra** (color, tamaño y posición) y la **fuente de la letra**.
+- **Buscar** entre tus canciones, verlas en el celular y descargar el **MP3 sin voz**.
 
 La conexión no va cifrada: úsala solo en la red de tu casa, no en redes públicas. Con **Desactivar** se cierra el acceso.
