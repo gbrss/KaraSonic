@@ -14,32 +14,31 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 [![Python](https://img.shields.io/badge/motor-Python-f59e0b?style=for-the-badge&logo=python&logoColor=white)](#cómo-funciona)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-64748b?style=for-the-badge)](LICENSE)
 
-**[Descargar para Windows](release/KaraSonic.exe)** · **[Descargar para Android](https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk)** · **[Funciones](#funciones)** · **[Instalación](#instalación)** · **[Cómo funciona](#cómo-funciona)** · **[Compilar](#compilar)**
+**[Descargar para Windows](release/KaraSonic.exe)** · **[Linux](#-linux)** · **[Android](https://github.com/gbrss/KaraSonic/raw/apk/KaraSonic.apk)** · **[Remoto](release/KaraSonicRemoto.apk)** · **[Página del proyecto](https://kadmiel.cl/KaraSonic)**
 
-<img src="docs/banner.png" alt="KaraSonic" width="720" />
+<img src="docs/banner.jpg" alt="KaraSonic: tu karaoke, hecho en tu PC" width="100%" />
+
+<br /><br />
+
+<img src="docs/hero.webp" alt="Video karaoke hecho con KaraSonic" width="640" />
+
+<sub>Video creado con el propio KaraSonic · letra de ejemplo</sub>
 
 </div>
 
 ---
 
-## 🐧 Linux
-
-Ubuntu 22.04 o superior, Linux Mint, Debian, Fedora, Arch y derivadas (64 bits). En una terminal:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/gbrss/KaraSonic/main/linux/instalar.sh | bash
-```
-
-Instala todo en `~/KaraSonic` y lo agrega al menú de aplicaciones. Pide la clave solo si falta algún programa del sistema.
-Con tarjeta NVIDIA la usa para quitar la voz; sin ella trabaja con el procesador. Se actualiza desde **Ajustes**
-y se quita con `~/KaraSonic/desinstalar.sh`.
 
 ## Tabla de contenidos
 
+- [Lo nuevo](#-lo-nuevo)
+- [Pantallas y efectos](#-pantallas-y-efectos)
+- [Hasta 4 voces](#-hasta-4-voces)
 - [Funciones](#funciones)
 - [Capturas](#capturas)
 - [Requisitos](#requisitos)
 - [Instalación](#instalación)
+- [Linux](#-linux)
 - [Uso](#uso)
 - [Cómo funciona](#cómo-funciona)
 - [Estructura del repositorio](#estructura-del-repositorio)
@@ -49,6 +48,41 @@ y se quita con `~/KaraSonic/desinstalar.sh`.
 - [Usarlo desde el celular](#-usarlo-desde-el-celular)
 - [Aviso legal](#aviso-legal)
 - [Créditos](#créditos)
+
+## 🆕 Lo nuevo
+
+- **Hasta 4 voces**, cada una con su nombre y color, y líneas que cantan todos.
+- **8 pantallas animadas**, imagen propia, efectos y dibujo de la música.
+- **Linux**, instalable con un solo comando.
+- **Interfaz renovada**: crear, canciones y editor en pantallas separadas.
+- **Búsqueda en YouTube** con reproductor para escuchar antes de elegir.
+- **KaraSonic para Android**, que trabaja sin PC, y **KaraSonic Remoto** para controlar el PC desde el celular.
+
+## 🌈 Pantallas y efectos
+
+En el editor, **✨ Pantallas y efectos** arma el fondo: video original, una de las 8 pantallas animadas o tu propia imagen con movimiento.
+
+<div align="center">
+<img src="docs/escenas.jpg" alt="Las ocho pantallas animadas" width="100%" />
+<sub>Synthwave · Escenario · Túnel de neón · Mar profundo · Luces de ciudad · Noche estrellada · Aurora · Brasas</sub>
+</div>
+
+- **Efectos** (hasta 4 a la vez): destellos, confeti, nieve, lluvia, burbujas, corazones, notas musicales y luciérnagas.
+- **Dibujo de la música:** onda, barras o línea que se mueven con la canción.
+- **Oscurecer el fondo** para que la letra se lea mejor.
+
+Disponible en la versión de PC (Windows y Linux).
+
+## 👥 Hasta 4 voces
+
+<div align="center">
+<img src="docs/voces.webp" alt="Video karaoke a cuatro voces" width="640" />
+</div>
+
+1. Pulsa **Voces** sobre la letra.
+2. Escribe los nombres; con **+** agregas la tercera y la cuarta voz, y el círculo cambia el color.
+3. En cada línea elige quién canta, o **Todos**.
+4. Crea el video: cada línea sale con el color y el nombre de quien la canta.
 
 ## Funciones
 
@@ -90,11 +124,13 @@ y se quita con `~/KaraSonic/desinstalar.sh`.
 
 <div align="center">
 
-<img src="docs/interfaz.png" alt="Editor de KaraSonic, con el video y la letra" width="720" />
+<img src="docs/editor.jpg" alt="Editor con video, letra a cuatro voces y estilo" width="100%" />
 
-<img src="docs/canciones.png" alt="Mis canciones" width="720" />
+| <img src="docs/pantallas.jpg" alt="Pantallas y efectos" /> | <img src="docs/canciones.jpg" alt="Mis canciones" /> |
+|:---:|:---:|
+| **Pantallas y efectos** | **Mis canciones** |
 
-<img src="docs/video.png" alt="Video karaoke con fondo animado" width="720" />
+<img src="docs/crear.jpg" alt="Crear: pega un enlace o busca por nombre" width="720" />
 
 <sub>Capturas de ejemplo con letra inventada.</sub>
 
@@ -116,6 +152,17 @@ y se quita con `~/KaraSonic/desinstalar.sh`.
 
 Para llevarlo a otro PC, copia la carpeta completa. Para desinstalarlo, bórrala.
 
+## 🐧 Linux
+
+Ubuntu 22.04 o superior, Linux Mint, Debian, Fedora, Arch y derivadas (64 bits). En una terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gbrss/KaraSonic/main/linux/instalar.sh | bash
+```
+
+Instala todo en `~/KaraSonic` y lo agrega al menú de aplicaciones. Pide la clave solo si falta algún programa del sistema.
+Con tarjeta NVIDIA la usa para quitar la voz; sin ella trabaja con el procesador. Se actualiza desde **Ajustes**
+y se quita con `~/KaraSonic/desinstalar.sh`.
 ## Uso
 
 1. En **Crear**, copia un enlace de YouTube (se pega solo), elige un archivo o arrástralo a la ventana, y pulsa **Preparar canción**.
@@ -147,7 +194,10 @@ La ventana es de C# y muestra con WebView2 la interfaz (`static/pc.html`) que si
 ├── pc.py             Motor del programa: cola, vista previa y pantalla
 ├── app.py            Base común con Android
 ├── motor.py          Descarga, voz, transcripción y video
-├── letras.py         LRCLIB, sincronización y subtítulos
+├── letras.py         LRCLIB, sincronización, voces y subtítulos
+├── fondos.py         Pantallas animadas y efectos
+├── linux/            Instalador y empaquetado para Linux
+├── telefono/         App de Android
 ├── sala.py, movil.py Pantalla para cantar y control desde el celular
 ├── pruebas/          Prueba completa en un Windows de GitHub Actions
 ├── icono.py          Genera el ícono
