@@ -1,5 +1,5 @@
 {
-  "version": "2.8",
-  "sha256": "f79e8516d7af63d238719bc2c1c5bfecdf3f8813983ba0ff1a6859515c6a863d",
-  "notas": "Pantallas animadas, fondo con tu imagen, efectos a elección y dibujo de la música"
+  "version": "2.9",
+  "sha256": "9a3d43668f764e90a57498cfef86fed4c0abc2af520dfa46a87c074de58bcec8",
+  "notas": "Cantar a 3 o 4 voces: cada una con su nombre y color, y líneas que cantan todos."
 }
