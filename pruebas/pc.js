@@ -34,6 +34,11 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     console.log("vertical", await ev(() => [info.video, vid.videoWidth, vid.videoHeight, letra()].join(" ")));
     await ev(() => { est.formato = "h"; est.calidad = "720"; pintarFinal(); cambio(true); modo("vivo"); });
     await ev(() => armar()); console.log("video en", await hasta(() => !armando && !!info.video, 400), "s"); await dormir(2); await foto("05-video");
+    await ev(() => disenar()); await hasta(() => !!$("dis"), 30);
+    await ev(() => { Object.assign(est, {fondo: "colores", escena: "synthwave", efectos: ["destellos", "notas"], visual: "barras"}); aplicarFondo(); });
+    await hasta(() => !!$("dis-cuadro").querySelector("video") && $("dis-cuadro").querySelector("em").hidden, 200); await dormir(2); await foto("05-pantallas");
+    await ev(() => cerrarHoja()); await ev(() => armar()); console.log("video con pantalla y efectos en", await hasta(() => !armando && !!info.video, 600), "s"); await dormir(3); await foto("05-video-pantalla");
+    console.log("fondo", await ev(() => pedir("/abrir/" + job, {}).then(e => JSON.stringify([e.error, e.fondo, e.escena, e.efectos, e.hecho && e.hecho.visual]))));
     await ev(() => { document.querySelector("#final .p").click(); }); await hasta(() => sala && sala.pantalla, 30); await dormir(3);
     console.log("pantallas", (await lista()).map(x => x.url).join(" "), await ev(() => JSON.stringify(sala)));
   }

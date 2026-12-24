@@ -21,7 +21,7 @@ jobs:
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           $dlls = 'mscorlib','System','System.Core','System.Windows.Forms','System.Drawing','System.Web.Extensions','System.IO.Compression','System.IO.Compression.FileSystem'
           $w = 'gui/webview2'
-          $recursos = 'app.py','pc.py','motor.py','letras.py','movil.py','sala.py','requirements.txt','icono.png','static/pc.html','static/movil.html','static/pantalla.html',"$w/Microsoft.Web.WebView2.Core.dll","$w/Microsoft.Web.WebView2.WinForms.dll","$w/WebView2Loader.dll"
+          $recursos = 'app.py','pc.py','motor.py','letras.py','movil.py','sala.py','fondos.py','requirements.txt','icono.png','static/pc.html','static/movil.html','static/pantalla.html',"$w/Microsoft.Web.WebView2.Core.dll","$w/Microsoft.Web.WebView2.WinForms.dll","$w/WebView2Loader.dll"
           $opciones = @('-nologo', '-noconfig', '-nostdlib+', '-target:winexe', '-optimize+', '-win32icon:icono.ico', '-out:KaraSonic.exe')
           $opciones += $dlls | ForEach-Object { "-r:$fw\$_.dll" }
           $opciones += "-r:$w/Microsoft.Web.WebView2.Core.dll", "-r:$w/Microsoft.Web.WebView2.WinForms.dll"

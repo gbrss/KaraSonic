@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/.*Version = "\([0-9.]*\)".*/\1/p' gui/Karaoke.cs | head -1)
 t=$(mktemp -d)
-cp app.py pc.py motor.py letras.py movil.py sala.py requirements.txt linux/anfitrion.py "$t/"
+cp app.py pc.py motor.py letras.py movil.py sala.py fondos.py requirements.txt linux/anfitrion.py "$t/"
 mkdir "$t/static"
 cp static/pc.html static/movil.html static/pantalla.html static/icono.png "$t/static/"
 echo "$version" > "$t/version.txt"

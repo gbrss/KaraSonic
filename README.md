@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.7-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.8-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-WebView2-2dd4bf?style=for-the-badge)](#cómo-funciona)
@@ -58,7 +58,7 @@ y se quita con `~/KaraSonic/desinstalar.sh`.
 | 📝 | **Letra sincronizada** | Elige entre subtítulos del canal, LRCLIB, transcripción (Whisper), subtítulos automáticos o tu letra pegada. |
 | 🖼️ | **Miniatura** | Al pegar el enlace muestra la miniatura y el título del video. |
 | ✏️ | **Editor de letra** | Corrige cada línea y su tiempo al lado del video. Todo se guarda solo. |
-| 🌈 | **Dos fondos** | El video original o colores animados con ondas. |
+| 🌈 | **Pantallas y efectos** | Video original, 8 pantallas animadas o tu propia imagen, con hasta 4 efectos (confeti, nieve, notas, destellos…) y el dibujo de la música. En PC (Windows y Linux). |
 | 🎚️ | **Voz guía y ajuste** | Deja la voz a bajo volumen y adelanta o atrasa la letra. |
 | 📋 | **Portapapeles** | Si copias un enlace de YouTube, se pega solo. También puedes arrastrar archivos a la ventana. |
 | 📁 | **Archivos propios** | También acepta audio y video de tu PC. |
@@ -120,7 +120,7 @@ Para llevarlo a otro PC, copia la carpeta completa. Para desinstalarlo, bórrala
 
 1. En **Crear**, copia un enlace de YouTube (se pega solo), elige un archivo o arrástralo a la ventana, y pulsa **Preparar canción**.
 2. Ábrela y revisa la letra junto al video. Pulsa un tiempo para oír desde ahí; si va corrida, usa **Sincronizar**.
-3. Elige fondo, color, tamaño, posición, voz guía y tono: la **Vista previa** cambia al instante.
+3. Con **✨ Pantallas y efectos** arma el fondo a tu gusto. Elige color, tamaño, posición, voz guía y tono: la **Vista previa** cambia al instante.
 4. Pulsa **Crear video** y luego **Cantar**. **Esc** cierra la pantalla completa.
 5. En **Canciones** están todas las que ya preparaste.
 

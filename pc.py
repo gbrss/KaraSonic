@@ -2,6 +2,7 @@
 
 Lo abre KaraSonic.exe, que muestra static/pc.html en su ventana. Para desarrollar: python pc.py
 """
+import hashlib
 import heapq
 import importlib.metadata
 import json
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import uuid
 import wave
 from pathlib import Path
@@ -462,6 +464,105 @@ def video_pantalla(job):
     if not ruta:
         abort(404)
     return send_file(ruta, conditional=True)
+
+
+# ---------- Fondos: pantallas animadas, imagen propia y efectos ----------
+
+FONDOS = TRABAJOS.parent / "fondos"
+PREVIAS = FONDOS / "previas"
+IMAGEN = re.compile(r"[\w-]{1,60}\.(jpg|jpeg|png|webp|bmp)", re.I)
+dibujando = threading.Lock()
+
+
+def imagenes():
+    lista = [p for p in FONDOS.glob("*") if p.is_file() and IMAGEN.fullmatch(p.name)]
+    return [p.name for p in sorted(lista, key=lambda p: -p.stat().st_mtime)]
+
+
+@app.get("/fondo/catalogo")
+def catalogo():
+    import fondos
+    return jsonify(escenas=fondos.ESCENAS, efectos=fondos.EFECTOS, imagenes=imagenes())
+
+
+@app.get("/fondo/miniatura/<escena>")
+def miniatura_fondo(escena):
+    import fondos
+    if escena not in fondos.ESCENAS:
+        abort(404)
+    ruta = PREVIAS / f"mini_{escena}_{fondos.VERSION}.jpg"
+    with dibujando:
+        if not ruta.is_file():
+            PREVIAS.mkdir(parents=True, exist_ok=True)
+            cuadro = fondos.compositor(320, 180, escena=escena)(0.17)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "320x180", "-i", "-",
+                            "-frames:v", "1", str(ruta)], input=cuadro.tobytes(), check=True, **OCULTA)
+    return send_file(ruta, max_age=86400)
+
+
+@app.post("/fondo/imagen")
+def subir_imagen():
+    """La imagen llega tal cual en el cuerpo; el nombre, en una cabecera."""
+    original = Path(urllib.parse.unquote(request.headers.get("X-Nombre", ""))).name
+    extension = Path(original).suffix.lower()
+    if extension not in (".jpg", ".jpeg", ".png", ".webp", ".bmp"):
+        return jsonify(error="Usa una imagen JPG, PNG o WEBP"), 400
+    datos = request.get_data()
+    if not 100 < len(datos) <= 30_000_000:
+        return jsonify(error="La imagen está vacía o pesa más de 30 MB"), 400
+    limpio = re.sub(r"[^\w-]+", "_", Path(original).stem)[:40].strip("_") or "imagen"
+    nombre = f"{limpio}-{hashlib.sha1(datos).hexdigest()[:6]}{extension}"
+    FONDOS.mkdir(parents=True, exist_ok=True)
+    (FONDOS / nombre).write_bytes(datos)
+    return jsonify(nombre=nombre, imagenes=imagenes())
+
+
+@app.get("/fondo/imagen/<nombre>")
+def ver_imagen(nombre):
+    if not IMAGEN.fullmatch(nombre) or not (FONDOS / nombre).is_file():
+        abort(404)
+    return send_file(FONDOS / nombre, max_age=86400)
+
+
+@app.post("/fondo/borrar")
+def borrar_imagen():
+    nombre = request.get_json().get("nombre", "")
+    if IMAGEN.fullmatch(nombre):
+        borrar_ruta(FONDOS / nombre)
+    return jsonify(imagenes=imagenes())
+
+
+@app.post("/fondo/previa")
+def previa_fondo():
+    """El mismo dibujo del video final, en pequeño, para verlo antes en el editor."""
+    import fondos
+    d = request.get_json()
+    mira = motor.apariencia(d, {})
+    que = {"efectos": [e for e in mira["efectos"] if e in fondos.EFECTOS]}
+    if d.get("fondo") == "imagen":
+        if not IMAGEN.fullmatch(mira["imagen"]) or not (FONDOS / mira["imagen"]).is_file():
+            return jsonify(error="Elige una imagen para el fondo"), 400
+        que.update(imagen=FONDOS / mira["imagen"], mover=mira["mover"], oscuro=mira["oscuro"])
+    elif d.get("fondo") == "colores":
+        que.update(escena=mira["escena"] if mira["escena"] in fondos.ESCENAS else "aurora", oscuro=mira["oscuro"])
+    elif not que["efectos"]:
+        return jsonify(url="")
+    an, al = (360, 640) if d.get("formato") == "v" else (640, 360)
+    try:
+        with dibujando:
+            nombre = fondos.crear(PREVIAS, an, al, fps=24, **que)
+    except (RuntimeError, OSError) as e:
+        return jsonify(error=str(e)), 400
+    for viejo in sorted(PREVIAS.glob("fondo_*.mp4"), key=os.path.getmtime)[:-24]:
+        borrar_ruta(viejo)
+    return jsonify(url="/fondo/bucle/" + nombre)
+
+
+@app.get("/fondo/bucle/<nombre>")
+def bucle_fondo(nombre):
+    if not re.fullmatch(r"fondo_[0-9a-f]+\.mp4", nombre) or not (PREVIAS / nombre).is_file():
+        abort(404)
+    return send_file(PREVIAS / nombre, conditional=True)
 
 
 # ---------- Ajustes ----------

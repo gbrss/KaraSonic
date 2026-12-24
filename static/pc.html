@@ -78,6 +78,26 @@ main{flex:1;min-height:0;overflow-y:auto;padding:14px 30px 26px 12px;display:fle
 #detras{position:absolute;inset:0;width:100%;height:100%;filter:blur(12px) brightness(.75);transform:scale(1.12)}
 .vertical #letra-viva{--b:.0056}.vertical #letra-viva div{left:5%;right:5%}
 #colores-vivos{position:absolute;inset:0;background:linear-gradient(120deg,#1b0b3a,#7b1fa2,#006d77,#0b132b,#1b0b3a);background-size:300% 300%;animation:fluye 14s linear infinite}@keyframes fluye{to{background-position:300% 0}}
+#fondo-vivo{position:absolute;inset:0;pointer-events:none}#cuadro #fondo-vivo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#cuadro #fondo-vivo.encima video{object-fit:contain;mix-blend-mode:screen}#fondo-vivo.encima{mix-blend-mode:screen}
+#musica{position:absolute;left:0;width:100%;pointer-events:none}
+#disenar{width:100%;margin-top:10px;background:linear-gradient(95deg,#4f46e533,#8b5cf633);color:#fff;box-shadow:inset 0 0 0 1px #8b5cf688}#disenar:hover{box-shadow:inset 0 0 0 1px var(--vio),0 8px 26px #5b45e540}
+.velo>div.ancha{width:min(980px,95vw);max-height:90vh;padding:20px 22px}
+#dis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;min-height:0;flex:1}
+#dis-ver{display:flex;flex-direction:column;gap:12px;min-width:0}#dis-cuadro{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#05040a;container-type:inline-size}
+#dis-cuadro.vertical{aspect-ratio:9/16;height:min(52vh,420px);align-self:center}
+#dis-cuadro img,#dis-cuadro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#dis-cuadro video.encima{mix-blend-mode:screen}
+#dis-cuadro b{position:absolute;left:0;right:0;bottom:9%;text-align:center;font:700 5.6cqw Arial,sans-serif;color:#fff;text-shadow:0 0 .6cqw #000,0 .3cqw .6cqw #000}
+#dis-cuadro em{position:absolute;top:10px;left:12px;font-style:normal;font-size:13px;background:#0b0a12cc;border-radius:999px;padding:4px 12px}
+#dis-cuadro em[hidden]{display:none}
+#dis-op{overflow:auto;display:flex;flex-direction:column;gap:14px;padding-right:6px;min-height:0}#dis-op h3{margin-bottom:8px}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
+.galeria button{height:auto;padding:0;flex-direction:column;gap:0;border-radius:13px;overflow:hidden;background:var(--campo);color:var(--suave);font-size:12.5px;position:relative}
+.galeria img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;transition:scale .25s}.galeria button:hover img{scale:1.08}
+.galeria span{padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;position:relative}
+.galeria button.si{box-shadow:0 0 0 2px var(--vio),0 8px 22px #5b45e566;color:#fff}
+.galeria button.mas{min-height:84px;justify-content:center;color:var(--cal);font-size:13.5px;border:1px dashed #2dd4bf66}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{height:36px;border-radius:999px;padding:0 14px;font-size:13.5px}
+@media (max-width:860px){#dis{grid-template-columns:1fr;overflow:auto}#dis-op{overflow:visible}}
 #letra-viva{position:absolute;inset:0;font-family:Arial,sans-serif;text-align:center;pointer-events:none;--b:.0032;color:#fff}
 #letra-viva div{position:absolute;left:4.7%;right:4.7%;line-height:1.117;white-space:pre-wrap;text-shadow:calc(var(--b)*100cqw) 0 #101010,calc(var(--b)*-100cqw) 0 #101010,0 calc(var(--b)*100cqw) #101010,0 calc(var(--b)*-100cqw) #101010,calc(var(--b)*70cqw) calc(var(--b)*70cqw) #101010,calc(var(--b)*-70cqw) calc(var(--b)*70cqw) #101010,calc(var(--b)*70cqw) calc(var(--b)*-70cqw) #101010,calc(var(--b)*-70cqw) calc(var(--b)*-70cqw) #101010,.3cqw .4cqw .3cqw #000a}
 #canta{font-weight:700}#canta span{position:relative;display:inline-block;white-space:pre}#canta span:after{content:attr(data-t);position:absolute;inset:0;color:var(--color);clip-path:inset(-20% calc(100% - var(--p,0%)) -20% -5%);text-shadow:none}
@@ -189,11 +209,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <button class="chico" id="mp3"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="txt">Pista MP3</span></button>
     <button class="chico ico" id="mas" aria-label="Más opciones"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M5 12v.01M12 12v.01M19 12v.01"/></svg></button></header>
   <div id="ed"><div id="izq">
-    <div id="marco"><div id="cuadro"><canvas id="detras" width="36" height="64" hidden></canvas><video id="vid" preload="auto"></video><div id="colores-vivos"></div><div id="letra-viva"><div id="cuenta"></div><div id="canta"></div><div id="sigue"></div></div></div>
+    <div id="marco"><div id="cuadro"><canvas id="detras" width="36" height="64" hidden></canvas><video id="vid" preload="auto"></video><div id="colores-vivos"></div><div id="fondo-vivo" hidden><video loop muted playsinline></video></div><canvas id="musica" width="640" height="100" hidden></canvas><div id="letra-viva"><div id="cuenta"></div><div id="canta"></div><div id="sigue"></div></div></div>
       <div id="modos"></div>
       <div id="mandos"><button id="jugar" aria-label="Reproducir o pausar"></button><span id="ahora">0:00</span><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Posición" style="--c:var(--cal);flex:1"><span id="total">0:00</span>
         <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg><input type="range" id="vol" min="0" max="100" aria-label="Volumen" style="--c:#fff;width:84px"><button class="ico" id="grande" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
-    <div id="ajustes-ed"><section class="t"><h3>Estilo</h3><div class="f" id="f-fondo"><span class="g">Fondo</span></div><div class="f" id="f-color"><span class="g">Al cantar</span></div><div class="f" id="f-tam"><span class="g">Tamaño</span></div><div class="f" id="f-pos"><span class="g">Posición</span></div></section>
+    <div id="ajustes-ed"><section class="t"><h3>Estilo</h3><div class="f" id="f-fondo"><span class="g">Fondo</span></div><div class="f" id="f-color"><span class="g">Al cantar</span></div><div class="f" id="f-tam"><span class="g">Tamaño</span></div><div class="f" id="f-pos"><span class="g">Posición</span></div><button class="chico" id="disenar">✨ Pantallas y efectos</button></section>
       <section class="t" id="sonido"><h3>Sonido</h3><div class="fila" style="margin-top:9px"><span class="g crece">Voz guía</span><b id="voz-n" style="font-size:14px"></b></div><input type="range" id="voz" min="0" max="60" step="5" aria-label="Voz guía" style="margin:5px 0 3px">
         <span class="g">Tono</span><div class="f" style="margin-top:0"><button class="mm" data-p="tono" data-d="-1" aria-label="Bajar tono">−</button><b id="tono"></b><button class="mm" data-p="tono" data-d="1" aria-label="Subir tono">+</button></div>
         <span class="g">Mover toda la letra</span><div class="f" style="margin-top:0"><button class="mm" data-p="adelanto" data-d="-0.1" aria-label="Adelantar letra">−</button><b id="adelanto"></b><button class="mm" data-p="adelanto" data-d="0.1" aria-label="Atrasar letra">+</button></div></section></div>
@@ -264,6 +284,7 @@ addEventListener("dragleave", () => { if (sobre && !--sobre) $("soltar").hidden 
 addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => {
   e.preventDefault(); sobre = 0; $("soltar").hidden = true; const f = [...e.dataTransfer.files];
+  if (f.length && $("dis") && f[0].type.startsWith("image/")) return subirImagen(f[0]);
   if (f.length) { if (W && W.postMessageWithAdditionalObjects) W.postMessageWithAdditionalObjects({que: "soltados"}, f); else aviso("Usa el botón Archivo del PC"); }
   else ponerEnlace(e.dataTransfer.getData("text"));
 });
@@ -536,7 +557,7 @@ async function abrir(id) {
   let i; try { i = await pedir("/abrir/" + id, {}); } catch (e) { return falla(e); }
   cerrarHoja(); $("avisos").replaceChildren(); soltarMedios(); info = i; job = id; historia = []; elegida = -1; sucio = false; armando = false;
   const p = pref.estilo || {};
-  est = {fondo: i.hay_video === false ? "colores" : i.fondo || "video", color: i.color || p.color || "amarillo", tam: i.tam || p.tam || "mediana", pos: i.pos || p.pos || "abajo", voz: +i.voz || 0, tono: +i.tono || 0, adelanto: +i.adelanto || 0,
+  est = {...deFondo(i, p), fondo: i.hay_video === false ? (i.fondo === "imagen" ? "imagen" : "colores") : i.fondo || "video", color: i.color || p.color || "amarillo", tam: i.tam || p.tam || "mediana", pos: i.pos || p.pos || "abajo", voz: +i.voz || 0, tono: +i.tono || 0, adelanto: +i.adelanto || 0,
     color2: i.color2 || p.color2 || "rosa", formato: i.formato || "h", calidad: i.calidad || p.calidad || "720"};
   if (est.color2 === est.color) est.color2 = est.color === "rosa" ? "calipso" : "rosa";
   $("titulo").textContent = i.titulo; $("cuerpo").hidden = true; $("editor").hidden = false; decirEstado("");
@@ -550,7 +571,7 @@ $("volver").onclick = cerrarEditor;
 // Todo cambio se guarda solo, un momento después
 function cambio(soloEstilo) {
   sucio = true; decirEstado("Guardando…"); clearTimeout(porGuardar); porGuardar = setTimeout(guardar, 700);
-  if (!soloEstilo) { clearTimeout(cambio.t); cambio.t = setTimeout(calcular, 200); } else { pref.estilo = {color: est.color, tam: est.tam, pos: est.pos, color2: est.color2, calidad: est.calidad}; guardarPref(); }
+  if (!soloEstilo) { clearTimeout(cambio.t); cambio.t = setTimeout(calcular, 200); } else { pref.estilo = {color: est.color, tam: est.tam, pos: est.pos, color2: est.color2, calidad: est.calidad, ...deFondo(est, {})}; guardarPref(); }
 }
 async function guardar() {
   clearTimeout(porGuardar); if (!job || !sucio) return; sucio = false; const id = job;
@@ -631,7 +652,8 @@ async function pegarLetra() {
 const llenar = r => r.style.setProperty("--v", (r.value - r.min) / (r.max - r.min) * 100 + "%");
 function pintarEstilo() {
   const grupo = (id, clave, ops) => $(id).replaceChildren($(id).firstElementChild, ...ops.map(([k, t, s]) => nodo("button", {textContent: t, className: "opcion" + (est[clave] === k ? " si" : ""), style: s || "", onclick: () => { est[clave] = k; pintarEstilo(); cambio(true); if (modoVer === "karaoke") modo("vivo"); else aplicarModo(); }})));
-  $("f-fondo").hidden = info.hay_video === false; grupo("f-fondo", "fondo", [["video", "Video"], ["colores", "Colores"]]);
+  grupo("f-fondo", "fondo", [["video", "Video"], ["colores", "Animado"], ["imagen", "Imagen"]].filter(o => info.hay_video !== false || o[0] !== "video"));
+  $("f-fondo").querySelectorAll("button")[info.hay_video === false ? 1 : 2].addEventListener("click", () => { if (!est.imagen) disenar(); });
   grupo("f-tam", "tam", [["pequeña", "A", "font-size:12px"], ["mediana", "A", "font-size:16px"], ["grande", "A", "font-size:21px"]]); [...$("f-tam").querySelectorAll("button")].forEach((b, i) => b.ariaLabel = ["Pequeña", "Mediana", "Grande"][i]);
   grupo("f-pos", "pos", [["arriba", "Arriba"], ["centro", "Centro"], ["abajo", "Abajo"]]);
   $("f-color").replaceChildren($("f-color").firstElementChild, ...Object.entries(COLORES).map(([k, v]) => nodo("button", {className: "color" + (est.color === k ? " si" : ""), ariaLabel: k, title: k, style: "background:" + v, onclick: () => { est.color = k; if (est.color2 === k) est.color2 = k === "rosa" ? "calipso" : "rosa"; pintarEstilo(); if (duo) { pintarDuo(); pintarLetra(); } cambio(true); if (modoVer === "karaoke") modo("vivo"); }})));
@@ -671,7 +693,7 @@ function pintarDetras() {
 for (const e of ["loadeddata", "seeked"]) vid.addEventListener(e, () => { if (job) aplicarForma(); });
 function aplicarModo() {
   const vivo = modoVer === "vivo"; poner(vid, "/medio/" + job + "/" + (modoVer === "karaoke" ? encodeURIComponent(info.video) + "?v=" + (info.sello || 0) : "original"));
-  vid.muted = vivo; $("letra-viva").hidden = !vivo; $("colores-vivos").hidden = modoVer === "karaoke" || !(vivo && est.fondo === "colores" || info.hay_video === false); volumen(); aplicarForma(); dibujada = null; dibujar();
+  vid.muted = vivo; $("letra-viva").hidden = !vivo; $("colores-vivos").hidden = !(vivo && est.fondo !== "video"); pintarFondo(); volumen(); aplicarForma(); dibujada = null; dibujar();
 }
 async function cargarPista() {
   const id = job, tono = est.tono, t = aPista.currentTime, sonaba_ = modoVer === "vivo" && !aPista.paused; let n = {pista: "pista", voz: "voz"};
@@ -702,7 +724,7 @@ function cuadro1() {
   if ($("jugar").son !== son) { $("jugar").son = son; $("jugar").replaceChildren(icono(son ? PAUSA : PLAY)); despertar(1200); }
   $("ahora").textContent = reloj(Math.floor(t)); $("total").textContent = reloj(d);
   if (!arrastrando) { $("pos").value = d ? t / d * 1000 : 0; llenar($("pos")); }
-  dibujar(); pintarDetras(); let k = -1; const c = modoVer === "original" ? t : t - est.adelanto; lineas.forEach((l, i) => { if (l.t != null && l.t <= c + 0.02) k = i; }); if (!son) k = -1;
+  dibujar(); pintarDetras(); pintarMusica(); let k = -1; const c = modoVer === "original" ? t : t - est.adelanto; lineas.forEach((l, i) => { if (l.t != null && l.t <= c + 0.02) k = i; }); if (!son) k = -1;
   if (k !== sonaba) { sonaba = k; const f = filasL(); f.forEach((n, i) => n.classList.toggle("suena", i === k)); const n = f[k], caja = $("lineas"); if (n && !(document.activeElement.closest && document.activeElement.closest("#lineas .linea input"))) caja.scrollTo({top: n.offsetTop - (caja.clientHeight - n.offsetHeight) / 2, behavior: "smooth"}); }
 }
 $("pos").oninput = () => { arrastrando = true; llenar($("pos")); const d = maestro().duration || 0; irA($("pos").value / 1000 * d); }; $("pos").onchange = () => { arrastrando = false; $("pos").blur(); };
@@ -740,12 +762,126 @@ function dibujar() {
   if (n >= 0) { const sp = c.querySelectorAll("span"); palabras[n].palabras.forEach(([a, b], i) => sp[i].style.setProperty("--p", Math.max(0, Math.min(1, (t - a) / Math.max(0.01, b - a))) * 104 + "%")); }
 }
 
+// ---------- Pantallas y efectos ----------
+// El motor dibuja el mismo bucle que irá en el video, en pequeño
+function deFondo(a, b) {
+  const v = (k, d) => a[k] ?? b[k] ?? d;
+  return {escena: v("escena", "aurora"), efectos: [...v("efectos", [])], imagen: v("imagen", ""), mover: v("mover", true), oscuro: +v("oscuro", 0), visual: v("visual", "")};
+}
+const bucles = {};
+function pedirBucle() {
+  const d = {fondo: est.fondo, escena: est.escena, efectos: est.efectos, imagen: est.imagen, mover: est.mover, oscuro: est.oscuro, formato: est.formato};
+  if (d.fondo === "video") { if (!d.efectos.length) return Promise.resolve(""); d.escena = d.imagen = ""; d.oscuro = 0; }
+  if (d.fondo === "imagen" && !d.imagen) return Promise.resolve("");
+  const k = JSON.stringify(d);
+  if (!bucles[k]) bucles[k] = pedir("/fondo/previa", d).then(r => r.url, e => { delete bucles[k]; throw e; });
+  return bucles[k];
+}
+let turnoFondo = 0;
+async function pintarFondo() {
+  const caja = $("fondo-vivo"), v = caja.firstElementChild, n = ++turnoFondo, vivo = modoVer === "vivo" && !!job;
+  vid.style.filter = vivo && est.fondo === "video" && est.oscuro ? "brightness(" + (1 - est.oscuro / 100) + ")" : "";
+  $("musica").hidden = !vivo || visual() === "ninguno";
+  if (!vivo) { caja.hidden = true; v.pause(); return; }
+  const corto = est.formato === "v" ? 200 / 1280 : 200 / 720;
+  $("musica").style.top = est.pos === "arriba" ? "55%" : "25%"; $("musica").style.height = corto * 100 + "%";
+  let url = ""; try { url = await pedirBucle(); } catch (e) { if (n === turnoFondo) falla(e); }
+  if (n !== turnoFondo) return;
+  caja.hidden = !url; caja.classList.toggle("encima", est.fondo === "video");
+  if (url && v.getAttribute("src") !== url) v.src = url;
+  if (url) v.play().catch(() => {});
+}
+// El dibujo de la música: en la vista previa es una aproximación del que hace el video
+const visual = () => est.visual || (est.fondo === "colores" ? "onda" : "ninguno");
+let oido, analizador;
+function escuchar() {
+  if (analizador || visual() === "ninguno") return oido && oido.resume();
+  try { oido = new AudioContext(); analizador = oido.createAnalyser(); analizador.fftSize = 2048; const s = oido.createMediaElementSource(aPista); s.connect(analizador); analizador.connect(oido.destination); oido.resume(); }
+  catch (e) { analizador = null; }
+}
+aPista.addEventListener("play", escuchar);
+function pintarMusica() {
+  const l = $("musica"); if (l.hidden) return;
+  const c = l.getContext("2d"), w = l.width, h = l.height, tipo = visual(); c.clearRect(0, 0, w, h);
+  if (!analizador) return;
+  if (tipo === "barras") {
+    const d = new Uint8Array(analizador.frequencyBinCount); analizador.getByteFrequencyData(d); c.fillStyle = "#2dd4bfa6";
+    for (let i = 0; i < 80; i++) { const v = d[Math.floor(Math.pow(d.length * .7, i / 80))] / 255; c.fillRect(i * w / 80, h - v * v * h, w / 80 - 2, v * v * h); }
+    return;
+  }
+  const d = new Float32Array(analizador.fftSize); analizador.getFloatTimeDomainData(d);
+  c.strokeStyle = tipo === "lineas" ? "#7ae7ffe6" : "#ffffff59"; c.lineWidth = tipo === "lineas" ? 1.5 : 1; c.beginPath();
+  for (let x = 0; x < w; x++) {
+    const v = d[Math.floor(x * d.length / w)] * h / 2;
+    if (tipo === "lineas") c[x ? "lineTo" : "moveTo"](x, h / 2 - v); else { c.moveTo(x + .5, h / 2 - Math.abs(v)); c.lineTo(x + .5, h / 2 + Math.abs(v) + 1); }
+  }
+  c.stroke();
+}
+
+let catalogo;
+async function subirImagen(archivo) {
+  if (!archivo) return;
+  try {
+    const r = await fetch("/fondo/imagen", {method: "POST", headers: {"X-Nombre": encodeURIComponent(archivo.name)}, body: archivo});
+    const j = await r.json(); if (!r.ok) throw Error(j.error);
+    catalogo.imagenes = j.imagenes; est.imagen = j.nombre; est.fondo = "imagen"; aplicarFondo();
+  } catch (e) { falla(e); }
+}
+function aplicarFondo() {
+  pintarEstilo(); cambio(true); if (modoVer !== "vivo") modo("vivo"); else aplicarModo(); pintarDisenador();
+}
+let turnoDis = 0;
+async function pintarDisenador() {
+  if (!$("dis")) return;
+  const poner_ = (k, v) => () => { est[k] = v; aplicarFondo(); };
+  const chip = (texto, si, onclick) => nodo("button", {textContent: texto, className: "opcion" + (si ? " si" : ""), onclick});
+  const bloque = (titulo, ...hijos) => nodo("div", {}, nodo("h3", {textContent: titulo}), ...hijos);
+  const miniatura = (src, texto, si, onclick) => nodo("button", {className: si ? "si" : "", title: texto, onclick}, nodo("img", {src, alt: "", loading: "lazy"}), nodo("span", {textContent: texto}));
+  const fondos = [["video", "Video original"], ["colores", "Pantalla animada"], ["imagen", "Mi imagen"]].filter(o => info.hay_video !== false || o[0] !== "video");
+  const op = [bloque("Fondo", nodo("div", {className: "chips"}, ...fondos.map(([k, t]) => chip(t, est.fondo === k, poner_("fondo", k)))))];
+  if (est.fondo === "colores") op.push(bloque("Pantallas", nodo("div", {className: "galeria"}, ...Object.entries(catalogo.escenas).map(([k, t]) => miniatura("/fondo/miniatura/" + k, t, est.escena === k, poner_("escena", k))))));
+  if (est.fondo === "imagen") {
+    const elegir_ = nodo("input", {type: "file", accept: "image/jpeg,image/png,image/webp,image/bmp", hidden: true, onchange: () => subirImagen(elegir_.files[0])});
+    op.push(bloque("Tus imágenes", nodo("div", {className: "galeria"}, nodo("button", {className: "mas", textContent: "+ Subir imagen", onclick: () => elegir_.click()}),
+      ...catalogo.imagenes.map(n => miniatura("/fondo/imagen/" + encodeURIComponent(n), n.replace(/-\w{6}\.\w+$/, "").replace(/_/g, " "), est.imagen === n, poner_("imagen", n)))), elegir_,
+      nodo("div", {className: "chips", style: "margin-top:10px"}, chip("Con movimiento", est.mover, poner_("mover", !est.mover)),
+        est.imagen ? chip("Quitar esta imagen", false, async () => { try { catalogo.imagenes = (await pedir("/fondo/borrar", {nombre: est.imagen})).imagenes; est.imagen = ""; aplicarFondo(); } catch (e) { falla(e); } }) : null)));
+  }
+  op.push(bloque("Efectos (hasta 4)", nodo("div", {className: "chips"}, ...Object.entries(catalogo.efectos).map(([k, t]) => chip(t, est.efectos.includes(k), () => {
+    est.efectos = est.efectos.includes(k) ? est.efectos.filter(x => x !== k) : [...est.efectos, k].slice(-4); aplicarFondo(); })))));
+  op.push(bloque("Dibujo de la música", nodo("div", {className: "chips"}, ...[["onda", "Onda"], ["barras", "Barras"], ["lineas", "Línea"], ["ninguno", "Ninguno"]].map(([k, t]) => chip(t, visual() === k, poner_("visual", k))))));
+  const nivel = nodo("input", {type: "range", min: 0, max: 70, step: 5, value: est.oscuro, ariaLabel: "Oscurecer el fondo"});
+  nivel.oninput = () => llenar(nivel); nivel.onchange = () => { est.oscuro = +nivel.value; aplicarFondo(); }; llenar(nivel);
+  op.push(bloque("Oscurecer el fondo: " + (est.oscuro ? est.oscuro + " %" : "no"), nivel));
+  const corrido = $("dis-op").scrollTop; $("dis-op").replaceChildren(...op); $("dis-op").scrollTop = corrido;
+
+  // vista previa grande
+  const n = ++turnoDis, caja = $("dis-cuadro"), cargando = caja.querySelector("em");
+  caja.classList.toggle("vertical", est.formato === "v"); cargando.hidden = false;
+  let url = ""; try { url = await pedirBucle(); } catch (e) { if (n === turnoDis) falla(e); }
+  if (n !== turnoDis || !$("dis")) return;
+  cargando.hidden = true;
+  const partes = [];
+  if (est.fondo === "video") partes.push(nodo("img", {src: "/miniatura/" + job, alt: "", style: "filter:brightness(" + (1 - est.oscuro / 100) + ")"}));
+  if (url) partes.push(nodo("video", {src: url, loop: true, muted: true, autoplay: true, className: est.fondo === "video" ? "encima" : ""}));
+  caja.querySelectorAll("img,video").forEach(x => x.remove()); caja.prepend(...partes);
+}
+async function disenar() {
+  try { catalogo = await pedir("/fondo/catalogo"); } catch (e) { return falla(e); }
+  const linea = (lineas.find(l => l.x) || {x: "Así se verá la letra"}).x;
+  hoja(nodo("div", {className: "fila"}, nodo("h2", {className: "crece", textContent: "Pantallas y efectos"}), nodo("button", {className: "p chico", textContent: "Listo", onclick: () => cerrarHoja()})),
+    nodo("div", {id: "dis"}, nodo("div", {id: "dis-ver"}, nodo("div", {id: "dis-cuadro"}, nodo("b", {textContent: linea}), nodo("em", {textContent: "Dibujando…"})),
+      nodo("p", {className: "g", textContent: "Los cambios se guardan solos. Toca Vista previa en el editor para oírlo con la canción y Crear video para dejarlo listo."})), nodo("div", {id: "dis-op"})));
+  $("hoja").firstElementChild.classList.add("ancha"); pintarDisenador();
+}
+$("disenar").onclick = () => disenar();
+
 // ---------- Crear el video ----------
 // ¿Lo que se ve en el editor es distinto de lo que tiene el video?
 function sinVideoAlDia() {
   const h = info.hecho; if (!h) return true;
   const lineasDe = ls => ls.filter(l => l.x || l.t != null).map(l => [l.t == null ? null : Math.round(l.t * 100), l.x, l.x ? l.v : 1]);
-  const antes = leer(h.letra), ahora = lineasDe(lineas), claves = ["fondo", "color", "tam", "pos", "formato", "calidad"];
+  const antes = leer(h.letra), ahora = lineasDe(lineas), claves = ["fondo", "color", "tam", "pos", "formato", "calidad", "escena", "efectos", "imagen", "mover", "oscuro", "visual"];
   if (ahora.some(l => l[2] > 1)) claves.push("color2");
   return JSON.stringify(lineasDe(antes)) !== JSON.stringify(ahora) || claves.some(k => h[k] != null && String(h[k]) !== String(est[k]))
     || ["voz", "tono", "adelanto"].some(k => Math.abs((+h[k] || 0) - (+est[k] || 0)) > 0.001);

@@ -503,7 +503,9 @@ def armar(carpeta, ajustes, aviso):
 
     fuentes = leer_info(carpeta).get("fuentes", {})
     fuentes[leer_info(carpeta).get("letra_fuente", "propia")] = lrc
-    info = guardar_info(carpeta, fuentes=fuentes, letra=lrc, fondo=fondo, voz=voz_guia, adelanto=adelanto, tono=tono, **estilo, **salida)
+    mira = apariencia(ajustes, previo)
+    info = guardar_info(carpeta, fuentes=fuentes, letra=lrc, fondo=fondo, voz=voz_guia, adelanto=adelanto, tono=tono,
+                        **estilo, **salida, **mira)
     oidas = json.loads((carpeta / "oidas.json").read_text(encoding="utf-8"))
     filas = [(max(0, t + adelanto), x) for t, x in letras.leer_lrc(lrc)]
     if not any(x for _, x in filas):
@@ -526,24 +528,38 @@ def armar(carpeta, ajustes, aviso):
     con_video = fondo == "video" and info.get("hay_video", True)
     origen = (video_hd(carpeta, info, aviso) if hd and con_video else None) or "original.mp4"
     entradas = [*salto, "-i", origen, *salto, "-i", "pista.wav", *salto, "-i", "voz.wav"]
+    capa = capa_fondo(carpeta, fondo, con_video, vertical, mira, aviso)
+    if capa:
+        entradas += ["-stream_loop", "-1", "-i", capa]
     # La letra se dibuja con los tiempos de la canción aunque la vista parta a la mitad
     ass = f"setpts=PTS+{inicio:.2f}/TB,ass=letra.ass,setpts=PTS-{inicio:.2f}/TB"
     audio = (f"[2:a]volume={voz_guia}[g];[1:a][g]amix=inputs=2:duration=first:normalize=0,"
              f"{filtro_tono(tono)}[a]")
     if con_video and vertical:  # el video al centro y, detrás, una copia ampliada y difuminada
         video = ("[0:v]split[d][c];[d]scale=180:320:force_original_aspect_ratio=increase,crop=180:320,"
-                 f"boxblur=5:2,scale={ancho}:{alto},eq=brightness=-0.15[bg];"
+                 f"boxblur=5:2,scale={ancho}:{alto},eq=brightness=-0.15[atras];"
                  f"[c]scale={ancho}:{alto}:force_original_aspect_ratio=decrease[fg];"
-                 f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,{ass}[v]")
+                 "[atras][fg]overlay=(W-w)/2:(H-h)/2,setsar=1")
     elif con_video:
         video = (f"[0:v]scale={ancho}:{alto}:force_original_aspect_ratio=decrease,"
-                 f"pad={ancho}:{alto}:(ow-iw)/2:(oh-ih)/2,setsar=1,{ass}[v]")
+                 f"pad={ancho}:{alto}:(ow-iw)/2:(oh-ih)/2,setsar=1")
+    elif capa:
+        video = f"[3:v]scale={ancho}:{alto},setsar=1"
     else:
-        ondas = round(200 * corto / 720)
-        video = (f"gradients=s={ancho}x{alto}:r=30:c0=0x1b0b3a:c1=0x7b1fa2:c2=0x006d77:c3=0x0b132b:n=4:speed=0.015[bg];"
-                 f"[1:a]showwaves=s={ancho}x{ondas}:mode=cline:colors=0xffffff@0.35:r=30,format=rgba,"
-                 "colorkey=black:0.01[ondas];"
-                 f"[bg][ondas]overlay=0:{alto // 4}:shortest=1,{ass}[v]")
+        video = f"gradients=s={ancho}x{alto}:r=30:c0=0x1b0b3a:c1=0x7b1fa2:c2=0x006d77:c3=0x0b132b:n=4:speed=0.015"
+    if con_video:
+        if mira["oscuro"]:
+            luz = 1 - mira["oscuro"] / 100
+            video += f",format=rgb24,lutrgb=r=val*{luz:.2f}:g=val*{luz:.2f}:b=val*{luz:.2f}"
+        if capa:  # los efectos vienen sobre negro: en modo pantalla, el negro no se ve
+            video += (f",format=gbrp[base];[3:v]scale={ancho}:{alto},setsar=1,format=gbrp[efectos];"
+                      "[base][efectos]blend=all_mode=screen:shortest=1,format=yuv420p")
+    video += "[bg];"
+    visual = mira["visual"] or ("ninguno" if con_video or fondo == "imagen" else "onda")
+    if visual == "ninguno":
+        video += f"[bg]{ass}[v]"
+    else:
+        video += visualizador(visual, ancho, alto, corto, estilo["pos"]) + f";[bg2]{ass}[v]"
 
     nombre = "Creando la vista previa" if vista else "Armando el video"
     largo = min(DURA_VISTA, total) if vista else total
@@ -561,8 +577,70 @@ def armar(carpeta, ajustes, aviso):
     nombre = publicar_video(carpeta, temporal, vista, "vertical" if vertical else "karaoke")
     if not vista:  # con qué se hizo, para saber si después se cambió algo
         guardar_info(carpeta, hecho={"letra": lrc, "fondo": fondo, "voz": voz_guia, "adelanto": adelanto, "tono": tono,
-                                     **estilo, **salida})
+                                     **estilo, **salida, **mira})
     return nombre
+
+
+VISUALES = ("onda", "barras", "lineas", "ninguno")
+
+
+def carpeta_imagenes(carpeta):
+    """Las imágenes propias sirven para todas las canciones: van junto a la carpeta de trabajos."""
+    return carpeta.parent.parent / "fondos"
+
+
+def apariencia(ajustes, previo):
+    """Pantalla, efectos y visualizador elegidos. Lo que un control remoto no manda se toma de lo guardado."""
+    def v(clave, defecto):
+        x = ajustes.get(clave, previo.get(clave))
+        return defecto if x is None else x
+
+    visual = v("visual", "")
+    return {"escena": str(v("escena", "aurora")), "efectos": [str(e) for e in v("efectos", [])][:4],
+            "imagen": os.path.basename(str(v("imagen", ""))), "mover": bool(v("mover", True)),
+            "oscuro": max(0, min(70, int(v("oscuro", 0)))), "visual": visual if visual in VISUALES else ""}
+
+
+def capa_fondo(carpeta, fondo, con_video, vertical, mira, aviso):
+    """El video que se repite detrás de la letra (o encima del original), o None si no hace falta."""
+    if con_video and not mira["efectos"]:
+        return None
+    try:
+        import fondos
+    except ImportError:  # en el teléfono no hay numpy: queda el degradado de siempre
+        return None
+    que = {"efectos": [e for e in mira["efectos"] if e in fondos.EFECTOS]}
+    if not con_video:
+        que["oscuro"] = mira["oscuro"]
+        foto = carpeta_imagenes(carpeta) / mira["imagen"]
+        if fondo == "imagen":
+            if not mira["imagen"] or not foto.is_file():
+                raise RuntimeError("Elige una imagen para el fondo")
+            que.update(imagen=foto, mover=mira["mover"])
+        else:
+            que["escena"] = mira["escena"] if mira["escena"] in fondos.ESCENAS else "aurora"
+    an, al = (720, 1280) if vertical else (1280, 720)
+    nombre = fondos.crear(carpeta, an, al, lambda p: aviso("Dibujando el fondo", p), seguir=revisar, **que)
+    for viejo in sorted(carpeta.glob("fondo_*.mp4"), key=os.path.getmtime)[:-4]:
+        viejo.unlink(missing_ok=True)
+    return nombre
+
+
+def visualizador(tipo, an, al, corto, pos):
+    """Filtros que dibujan la música sobre [bg] y dejan el resultado en [bg2]."""
+    alto = round(200 * corto / 720)
+    y = int(al * .55) if pos == "arriba" else al // 4
+    if tipo == "barras":
+        dibujo = f"showfreqs=s={an}x{alto}:mode=bar:ascale=sqrt:fscale=log:win_size=1024:rate=30:colors=0x2dd4bf|0x2dd4bf"
+        claro = .65
+    elif tipo == "lineas":
+        dibujo = f"showwaves=s={an}x{alto}:mode=p2p:colors=0x7ae7ff:r=30:scale=sqrt"
+        claro = .9
+    else:
+        dibujo = f"showwaves=s={an}x{alto}:mode=cline:colors=0xffffff:r=30"
+        claro = .35
+    return (f"[1:a]{dibujo},format=rgba,colorkey=black:0.01,colorchannelmixer=aa={claro}[ondas];"
+            f"[bg][ondas]overlay=0:{y}:shortest=1[bg2]")
 
 
 def publicar_video(carpeta, temporal, vista, tipo="karaoke"):
