@@ -140,7 +140,7 @@ def guardar(job):
     """Guarda lo editado sin crear el video."""
     carpeta = carpeta_de(job)
     d = request.get_json()
-    datos = {k: d[k] for k in ("fondo", "voz", "adelanto", "tono", "color", "tam", "pos", "color2", "formato", "calidad",
+    datos = {k: d[k] for k in ("fondo", "voz", "adelanto", "tono", "color", "tam", "pos", "color2", "color3", "color4", "nombres", "formato", "calidad",
                                "escena", "efectos", "imagen", "mover", "oscuro", "visual") if k in d}
     if d.get("letra"):
         info = motor.leer_info(carpeta)

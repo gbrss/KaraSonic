@@ -498,7 +498,9 @@ def armar(carpeta, ajustes, aviso):
     vista = bool(ajustes.get("vista"))
     # Lo que un control remoto no conoce se toma de lo guardado
     previo = leer_info(carpeta)
-    salida = {k: ajustes.get(k) or previo.get(k) or v for k, v in (("color2", "rosa"), ("formato", "h"), ("calidad", "720"))}
+    salida = {k: ajustes.get(k) or previo.get(k) or v for k, v in (("color2", "rosa"), ("color3", "verde"), ("color4", "violeta"),
+                                                                        ("formato", "h"), ("calidad", "720"))}
+    salida["nombres"] = [str(n).strip()[:14] for n in (ajustes.get("nombres") or previo.get("nombres") or [])][:4]
     lrc = completar(carpeta, lrc)
 
     fuentes = leer_info(carpeta).get("fuentes", {})
@@ -512,7 +514,7 @@ def armar(carpeta, ajustes, aviso):
         raise RuntimeError("La letra está vacía o le faltan las marcas [mm:ss.xx]")
     oidas = [(a + adelanto, b + adelanto, p) for a, b, p in oidas]
     (carpeta / "letra.ass").write_text(letras.ass(letras.cronometrar(filas, oidas), **estilo, formato=salida["formato"],
-                                                color2=salida["color2"]), encoding="utf-8")
+                                                **{k: salida[k] for k in ("color2", "color3", "color4", "nombres")}), encoding="utf-8")
 
     total = float(sondear("pista.wav", carpeta)["format"]["duration"])
     inicio = 0.0

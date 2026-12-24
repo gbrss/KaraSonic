@@ -10,8 +10,10 @@ import urllib.request
 LINEA = re.compile(r"^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$")
 
 
-# Dúos: la línea empieza con {2} si la canta la segunda voz o {3} si cantan las dos
-VOZ = re.compile(r"^\{([23])\}\s*")
+# Varias voces: la línea empieza con {2}, {4} o {5} si la canta la segunda, tercera o cuarta persona,
+# y con {3} si cantan todos (se numeró así cuando solo había dúos, y se respeta)
+VOZ = re.compile(r"^\{([2-5])\}\s*")
+PERSONA = {1: 0, 2: 1, 4: 2, 5: 3}  # marca → cantante
 
 
 def separar_voz(texto):
@@ -239,7 +241,8 @@ def _t(s):
 
 
 # Color de la sílaba cantada, en el orden azul-verde-rojo de ASS
-COLORES = {"amarillo": "00E5FF", "calipso": "BFD42D", "violeta": "F65C8B", "rosa": "B469FF", "verde": "66E64A"}
+COLORES = {"amarillo": "00E5FF", "calipso": "BFD42D", "violeta": "F65C8B", "rosa": "B469FF", "verde": "66E64A",
+           "naranja": "008AFF", "rojo": "4D4DFF", "azul": "FF8D4D"}  # en ASS van al revés: azul, verde, rojo
 TAMANOS = {"pequeña": 46, "mediana": 56, "grande": 68}
 ALTURAS = {"abajo": (150, 60), "centro": (370, 285), "arriba": (590, 515)}  # (línea actual, siguiente)
 
@@ -248,12 +251,23 @@ ALTURAS = {"abajo": (150, 60), "centro": (370, 285), "arriba": (590, 515)}  # (l
 ALTURAS_V = {"abajo": 1040, "centro": 690, "arriba": 330}
 
 
-def color_juntos(color, color2):
-    """El color de lo que cantan las dos voces: uno que no esté usando ninguna."""
-    return next(c for c in ("verde", "violeta", "amarillo") if c not in (color, color2))
+LIBRES = ("verde", "violeta", "amarillo", "naranja", "rojo", "azul", "calipso", "rosa")
 
 
-def ass(lineas, color="amarillo", tam="mediana", pos="abajo", formato="h", color2="rosa"):
+def paleta(*elegidos):
+    """El color de cada cantante, sin repetir: si dos coinciden, el segundo toma uno libre."""
+    res = []
+    for c in elegidos:
+        res.append(c if c in COLORES and c not in res else next(x for x in LIBRES if x not in res and x not in elegidos))
+    return res
+
+
+def color_juntos(*usados):
+    """El color de lo que cantan todos: uno que no esté usando nadie."""
+    return next(c for c in LIBRES if c not in usados)
+
+
+def ass(lineas, color="amarillo", tam="mediana", pos="abajo", formato="h", color2="rosa", color3="verde", color4="violeta", nombres=()):
     grande = TAMANOS.get(tam, 56)
     vertical = formato == "v"
     ancho, alto, margen = (720, 1280, 36) if vertical else (1280, 720, 60)
@@ -285,10 +299,22 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         cab = cab.replace(marca_, str(valor))
     limpia = lambda p: p.replace("{", "(").replace("}", ")").replace("\\", "/")
     duo = any(l.get("voz", 1) != 1 for l in lineas)
-    nombres = {1: color, 2: color2, 3: color_juntos(color, color2)}
-    # En un dúo cada línea lleva el color de quien la canta
-    tinte = lambda l: f"{{\\1c&H{COLORES.get(nombres[l.get('voz', 1)], COLORES['amarillo'])}&}}" if duo else ""
-    punto = lambda l: ("●● " if l.get("voz") == 3 else "● ") if duo else ""
+    colores = paleta(color if color in COLORES else "amarillo", color2, color3, color4)
+    cuantos = max([PERSONA.get(l.get("voz", 1), 0) + 1 for l in lineas] + [2])
+    todos = color_juntos(*colores[:cuantos])
+    nombres = [limpia(str(n)).strip()[:14] for n in nombres][:4]
+    nombres += [""] * (4 - len(nombres))
+    # Con varias voces cada línea lleva el color de quien la canta, y su nombre si lo tiene
+    tinte = lambda l: f"{{\\1c&H{COLORES[todos if l.get('voz') == 3 else colores[PERSONA[l.get('voz', 1)]]]}&}}" if duo else ""
+
+    def punto(l, medida):
+        if not duo:
+            return ""
+        junto = l.get("voz") == 3
+        nombre = ("Todos" if any(nombres) else "") if junto else nombres[PERSONA[l.get("voz", 1)]]
+        if nombre:
+            return f"{{\\fs{round(medida * 0.7)}}}{nombre} · {{\\fs{medida}}}"
+        return "●● " if junto else "● "
     ev, anterior = [], 0.0
     for n, l in enumerate(lineas):
         # La línea aparece hasta 2 s antes para alcanzar a leerla
@@ -310,7 +336,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             sig = lineas[n + 1]
             sale = min(sale, sig["ini"])
             frase = " ".join(limpia(p[2]) for p in sig["palabras"])
-            ev.append(f"Dialogue: 0,{_t(entra)},{_t(sale)},Sigue,,0,0,0,,{tinte(sig)}{'{' + chr(92) + '1a&H20&}' if duo else ''}{punto(sig)}{frase}")
-        ev.append(f"Dialogue: 1,{_t(entra)},{_t(sale)},Canta,,0,0,0,,{tinte(l)}{punto(l)}{txt.strip()}")
+            ev.append(f"Dialogue: 0,{_t(entra)},{_t(sale)},Sigue,,0,0,0,,{tinte(sig)}{'{' + chr(92) + '1a&H20&}' if duo else ''}{punto(sig, round(grande * 0.64))}{frase}")
+        ev.append(f"Dialogue: 1,{_t(entra)},{_t(sale)},Canta,,0,0,0,,{tinte(l)}{punto(l, grande)}{txt.strip()}")
         anterior = sale
     return cab + "\n".join(ev) + "\n"

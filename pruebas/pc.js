@@ -28,7 +28,7 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
   }
   if (process.argv[2] === "2") {
     await ev(() => pausar());
-    await ev(() => { $("duo").click(); lineas.forEach((l, i) => l.v = i % 3 + 1); pintarLetra(); cambio(); est.formato = "v"; est.calidad = "1080"; pintarEstilo(); pintarFinal(); cambio(true); modo("vivo"); });
+    await ev(() => { $("duo").click(); cantan = 4; est.nombres = ["Ana", "Pedro", "Sofía", "Luis"]; lineas.forEach((l, i) => l.v = [1, 2, 4, 5, 3][i % 5]); pintarDuo(); pintarLetra(); cambio(); est.formato = "v"; est.calidad = "1080"; pintarEstilo(); pintarFinal(); cambio(true); modo("vivo"); });
     await dormir(2); await ev(() => irA(lineas[0].t + 1)); await dormir(1); await foto("05-duo-vertical");
     await ev(() => armar()); await hasta(() => !armando && !!info.video, 400); await dormir(3); await foto("05-video-vertical");
     console.log("vertical", await ev(() => [info.video, vid.videoWidth, vid.videoHeight, letra()].join(" ")));

@@ -118,10 +118,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 #caja-letra{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 #lineas{position:relative;flex:1;min-height:0;overflow-y:auto;margin:0 -10px 0 -4px;padding:3px 6px 3px 4px;display:flex;flex-direction:column;gap:7px}
 .linea{display:flex;gap:8px;align-items:center;flex:none}.linea button{width:72px;height:38px;padding:0;font:600 13px Consolas,monospace;border-radius:10px;flex:none}
-.linea button.voz{width:38px;border-radius:50%;color:#0b0a12;font:700 13px "Segoe UI",sans-serif}
+.linea button.voz{width:38px;border-radius:50%;color:#0b0a12;font:700 13px "Segoe UI",sans-serif}.linea button.voz.todos{font-size:10px}
 #caja-letra h3{flex:1 0 auto}#fuente{min-width:0;flex:0 1 auto;overflow:hidden;justify-content:flex-start}
 @media (max-width:1000px){#f-fondo button{font-size:13px}#ajustes-ed #f-fondo>.g{width:48px}#caja-letra .chico{padding:0 10px}#ajustes-ed .f{gap:6px}#ajustes-ed .f button.color{width:27px;height:27px}#ajustes-ed .f>.g{width:58px}}
-#voz2{gap:7px}#voz2 button{width:24px;height:24px;flex:none;border-radius:50%;padding:0}
+#voz2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}#voz2[hidden]{display:none}
+.cantante{display:flex;flex:1 1 0;align-items:center;gap:5px;min-width:0}.cantante button{width:22px;height:22px;flex:none;border-radius:50%;padding:0}.cantante input{width:100%;height:32px;border-radius:10px;padding:0 4px;font-size:12.5px;min-width:0}
+.voces-pie{display:flex;gap:4px}.voces-pie button{height:32px;min-width:24px;padding:0 6px}
 #salida{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px}.grupo{display:flex;align-items:center;gap:6px}.grupo .g{margin-right:2px}.grupo button{height:34px;padding:0 11px;font-size:13.5px;border-radius:11px}
 .linea input{height:38px;border-radius:10px;background:var(--panel2);padding:0 12px}.linea.si input{box-shadow:0 0 0 2px var(--vio)}.linea.suena button{background:var(--vio);color:#fff}.linea.vacia input{opacity:.6}
 #herr{display:flex;gap:2px;background:#1c1930;border:1px solid #3b3470;border-radius:14px;padding:3px;flex:none}#herr button{flex:1;padding:0;height:36px;background:none;font-size:14px;border-radius:10px}#herr button:hover{background:#2a2547}
@@ -218,8 +220,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
         <span class="g">Tono</span><div class="f" style="margin-top:0"><button class="mm" data-p="tono" data-d="-1" aria-label="Bajar tono">−</button><b id="tono"></b><button class="mm" data-p="tono" data-d="1" aria-label="Subir tono">+</button></div>
         <span class="g">Mover toda la letra</span><div class="f" style="margin-top:0"><button class="mm" data-p="adelanto" data-d="-0.1" aria-label="Adelantar letra">−</button><b id="adelanto"></b><button class="mm" data-p="adelanto" data-d="0.1" aria-label="Atrasar letra">+</button></div></section></div>
   </div><div id="der">
-    <section class="t" id="caja-letra"><div class="fila"><h3 class="crece">Letra</h3><button class="chico opcion" id="duo" title="Dos voces, cada una con su color">Dúo</button><button class="chico" id="fuente"></button><button class="chico" id="sincronizar">Sincronizar</button></div>
-      <div class="fila" id="voz2" hidden></div>
+    <section class="t" id="caja-letra"><div class="fila"><h3 class="crece">Letra</h3><button class="chico opcion" id="duo" title="Hasta 4 voces, cada una con su color y nombre">Voces</button><button class="chico" id="fuente"></button><button class="chico" id="sincronizar">Sincronizar</button></div>
+      <div id="voz2" hidden></div>
       <div id="lineas"></div></section>
     <div id="final"></div>
   </div></div>
@@ -539,18 +541,30 @@ async function borrar(c) {
 
 // ---------- Editor ----------
 let job = null, info, lineas = [], elegida = -1, historia = [], est = {}, armando = false, porGuardar = 0, sucio = false, pref = {};
-const COLORES = {amarillo: "#ffe500", calipso: "#2dd4bf", violeta: "#8b5cf6", rosa: "#ff69b4", verde: "#4ae666"};
+const COLORES = {amarillo: "#ffe500", calipso: "#2dd4bf", violeta: "#8b5cf6", rosa: "#ff69b4", verde: "#4ae666", naranja: "#ff8a00", rojo: "#ff4d4d", azul: "#4d8dff"};
 const FUENTES = {canal: "Subtítulos del canal", lrclib: "LRCLIB", whisper: "Escuchada de la voz", auto: "Automáticos de YouTube", propia: "Tu letra"};
 const marca = t => { const c = Math.max(0, Math.round(t * 100)); return "[" + String(Math.floor(c / 6000)).padStart(2, "0") + ":" + (c % 6000 / 100).toFixed(2).padStart(5, "0") + "]"; };
 const corta = t => t == null ? "—" : Math.floor(t / 60) + ":" + (Math.floor(t % 60 * 10 + 1e-6) / 10).toFixed(1).padStart(4, "0");
-// v es quién canta: 1, 2 o 3 (las dos). En el texto, 2 y 3 van como {2} y {3} al comienzo
-const conVoz = (t, x) => { const m = x.match(/^\{([23])\}\s*/); return {t, x: m ? x.slice(m[0].length) : x, v: m ? +m[1] : 1}; };
+// v es quién canta: 1, 2, 4 y 5 son las personas 1 a 4, y 3 es «todos». En el texto van como {2}, {3}… al comienzo
+const PERSONAS = [1, 2, 4, 5], persona = v => PERSONAS.indexOf(v), CLAVES = ["color", "color2", "color3", "color4"], LIBRES = ["verde", "violeta", "amarillo", "naranja", "rojo", "azul", "calipso", "rosa"];
+const conVoz = (t, x) => { const m = x.match(/^\{([2-5])\}\s*/); return {t, x: m ? x.slice(m[0].length) : x, v: m ? +m[1] : 1}; };
 const leer = l => (l || "").split(/\r?\n/).map(l => { const m = l.match(/^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); return m ? conVoz(+m[1] * 60 + +m[2], m[3].trim()) : conVoz(null, l.trim()); }).filter(l => l.t != null || l.x);
 const texto = l => (l.v > 1 && l.x ? "{" + l.v + "} " : "") + l.x;
 const letra = () => lineas.map(l => l.t == null ? texto(l) : marca(l.t) + (l.x ? " " + texto(l) : "")).join("\n");
 let duo = false;
-const juntos = () => ["verde", "violeta", "amarillo"].find(c => c !== est.color && c !== est.color2);
-const deVoz = v => COLORES[v === 2 ? est.color2 : v === 3 ? juntos() : est.color];
+// Las mismas reglas de color que letras.py
+function paleta() {
+  const elegidos = CLAVES.map((k, i) => est[k] || LIBRES[i]), res = [];
+  for (const c of elegidos) res.push(res.includes(c) ? LIBRES.find(x => !res.includes(x) && !elegidos.includes(x)) : c);
+  return res;
+}
+const enUso = () => Math.max(2, ...lineas.map(l => persona(l.v) + 1));
+const juntos = () => { const u = paleta().slice(0, enUso()); return LIBRES.find(c => !u.includes(c)); };
+const deVoz = v => COLORES[v === 3 ? juntos() : paleta()[persona(v)]];
+let cantan = 2;  // cuántas personas se muestran en el editor
+const nombreDe = v => v === 3 ? "Todos" : (est.nombres[persona(v)] || "").trim();
+const rotulo = v => v === 3 ? "Todos" : nombreDe(v) ? nombreDe(v).slice(0, 2) : String(persona(v) + 1);
+const conEtiqueta = v => v === 3 ? (est.nombres.some(n => n.trim()) ? "Todos · " : "●● ") : nombreDe(v) ? nombreDe(v) + " · " : "● ";
 
 async function abrir(id) {
   if (job) await guardar(true);
@@ -558,10 +572,11 @@ async function abrir(id) {
   cerrarHoja(); $("avisos").replaceChildren(); soltarMedios(); info = i; job = id; historia = []; elegida = -1; sucio = false; armando = false;
   const p = pref.estilo || {};
   est = {...deFondo(i, p), fondo: i.hay_video === false ? (i.fondo === "imagen" ? "imagen" : "colores") : i.fondo || "video", color: i.color || p.color || "amarillo", tam: i.tam || p.tam || "mediana", pos: i.pos || p.pos || "abajo", voz: +i.voz || 0, tono: +i.tono || 0, adelanto: +i.adelanto || 0,
-    color2: i.color2 || p.color2 || "rosa", formato: i.formato || "h", calidad: i.calidad || p.calidad || "720"};
+    color2: i.color2 || p.color2 || "rosa", color3: i.color3 || p.color3 || "verde", color4: i.color4 || p.color4 || "violeta",
+    nombres: [0, 1, 2, 3].map(n => (i.nombres || p.nombres || [])[n] || ""), formato: i.formato || "h", calidad: i.calidad || p.calidad || "720"};
   if (est.color2 === est.color) est.color2 = est.color === "rosa" ? "calipso" : "rosa";
   $("titulo").textContent = i.titulo; $("cuerpo").hidden = true; $("editor").hidden = false; decirEstado("");
-  lineas = leer(i.letra); duo = lineas.some(l => l.v > 1); $("lineas").scrollTop = 0; pintarDuo(); pintarLetra(); pintarFuente(); pintarEstilo(); pintarFinal(); modo(i.video ? "karaoke" : "vivo"); pintarDeshacer();
+  lineas = leer(i.letra); duo = lineas.some(l => l.v > 1); cantan = Math.max(2, ...lineas.map(l => persona(l.v) + 1), ...(duo ? est.nombres.map((n, k) => n ? k + 1 : 0) : [])); $("lineas").scrollTop = 0; pintarDuo(); pintarLetra(); pintarFuente(); pintarEstilo(); pintarFinal(); modo(i.video ? "karaoke" : "vivo"); pintarDeshacer();
   if (i.video && !i.hecho && !i.cambiado) info.hecho = {...est, letra: letra()};
   if (i.ocupado) esperar();
 }
@@ -571,7 +586,7 @@ $("volver").onclick = cerrarEditor;
 // Todo cambio se guarda solo, un momento después
 function cambio(soloEstilo) {
   sucio = true; decirEstado("Guardando…"); clearTimeout(porGuardar); porGuardar = setTimeout(guardar, 700);
-  if (!soloEstilo) { clearTimeout(cambio.t); cambio.t = setTimeout(calcular, 200); } else { pref.estilo = {color: est.color, tam: est.tam, pos: est.pos, color2: est.color2, calidad: est.calidad, ...deFondo(est, {})}; guardarPref(); }
+  if (!soloEstilo) { clearTimeout(cambio.t); cambio.t = setTimeout(calcular, 200); } else { pref.estilo = {color: est.color, tam: est.tam, pos: est.pos, color2: est.color2, color3: est.color3, color4: est.color4, nombres: [...est.nombres], calidad: est.calidad, ...deFondo(est, {})}; guardarPref(); }
 }
 async function guardar() {
   clearTimeout(porGuardar); if (!job || !sucio) return; sucio = false; const id = job;
@@ -584,7 +599,7 @@ const pintarDeshacer = () => $("deshacer").disabled = !historia.length;
 $("deshacer").onclick = async () => {
   const h = historia.pop(); if (!h) return; pintarDeshacer();
   if (h.fuente !== info.letra_fuente) try { const i = await pedir("/restaurar/" + job, h); info.letra_fuente = i.letra_fuente; info.origen = i.origen; pintarFuente(); } catch (e) { falla(e); }
-  lineas = leer(h.letra); elegida = -1; duo = duo || lineas.some(l => l.v > 1); pintarDuo(); pintarLetra(); cambio();
+  lineas = leer(h.letra); elegida = -1; duo = duo || lineas.some(l => l.v > 1); cantan = Math.max(cantan, enUso()); pintarDuo(); pintarLetra(); cambio();
 };
 const herr = nodo("div", {id: "herr"}, ...[["oir", "Oír"], ["menos", "−0,1 s"], ["mas", "+0,1 s"], ["aqui", "Aquí"], ["nueva", "+ Línea"], ["quitar", "Quitar"]].map(([k, t]) => { const b = nodo("button", {textContent: t, className: k === "quitar" ? "mal" : "", onclick: () => herramienta(k)}); if (k === "aqui") b.title = "Pone a esta línea el momento en que va el video"; return b; }));
 function pintarLetra() {
@@ -594,8 +609,12 @@ function pintarLetra() {
     const x = nodo("input", {value: l.x, placeholder: "(pausa)", spellcheck: false, ariaLabel: "Línea " + (i + 1), onfocus: () => { x.antes = letra(); elegir(i); }, oninput: () => { l.x = x.value; n.classList.toggle("vacia", !l.x); cambio(); },
       onchange: () => { recordar(x.antes); x.antes = letra(); if (l.t == null && l.x.trim()) ubicar(); },
       onkeydown: e => { if (e.key === "Enter") { x.blur(); elegir(i); herramienta("nueva"); } const s = {ArrowUp: i - 1, ArrowDown: i + 1}[e.key]; if (s != null && lineas[s]) { e.preventDefault(); entradas()[s].focus(); } }});
-    const q = !duo ? null : nodo("button", {className: "voz", tabIndex: -1, textContent: l.v === 3 ? "1+2" : l.v, title: "Quién canta esta línea: voz 1, voz 2 o las dos", style: "background:" + deVoz(l.v),
-      onclick: () => { recordar(); l.v = l.v % 3 + 1; q.textContent = l.v === 3 ? "1+2" : l.v; q.style.background = deVoz(l.v); cambio(); }});
+    const q = !duo ? null : nodo("button", {className: l.v === 3 ? "voz todos" : "voz", tabIndex: -1, textContent: rotulo(l.v), title: "Quién canta esta línea", style: "background:" + deVoz(l.v),
+      onclick: () => {
+        const poner_ = v => { recordar(); l.v = v; pintarLetra(); cambio(); };
+        if (cantan === 2) return poner_(l.v % 3 + 1);  // con dos voces basta pulsar: 1, 2, las dos
+        menu(q, [...PERSONAS.slice(0, cantan), 3].map(v => [nombreDe(v) || "Voz " + (persona(v) + 1), () => poner_(v), v === l.v ? "si" : ""]));
+      }});
     const n = nodo("div", {className: "linea" + (l.x ? "" : " vacia")}, t, q, x); return n;
   }));
   if (!lineas.length) $("lineas").append(nodo("p", {className: "g", textContent: "No hay letra todavía."}), nodo("button", {textContent: "Pegar letra", onclick: pegarLetra}));
@@ -620,17 +639,31 @@ async function ubicar() {
   const id = job, antes_ = letra();
   try { const r = await pedir("/completar/" + id, {letra: antes_}); if (id !== job || letra() !== antes_) return; const foco = entradas().indexOf(document.activeElement); lineas = leer(r.letra); pintarLetra(); if (foco >= 0 && entradas()[foco]) entradas()[foco].focus(); cambio(); } catch (e) { falla(e); }
 }
+function cambioVoces() { dibujada = null; dibujar(); pintarLetra(); cambio(true); if (modoVer !== "vivo") modo("vivo"); }
 function pintarDuo() {
   $("duo").classList.toggle("si", duo); $("voz2").hidden = !duo; if (!duo) return;
-  $("voz2").replaceChildren(nodo("span", {className: "g crece", textContent: "Pulsa los números. Voz 2:"}),
-    ...Object.entries(COLORES).filter(([k]) => k !== est.color).map(([k, c]) => nodo("button", {className: "color" + (est.color2 === k ? " si" : ""), ariaLabel: "Voz 2 en " + k, title: k, style: "background:" + c, onclick: () => { est.color2 = k; pintarEstilo(); pintarLetra(); cambio(true); if (modoVer !== "vivo") modo("vivo"); }})));
+  const filas = [...Array(cantan).keys()].map(k => {
+    const nombre = nodo("input", {type: "text", value: est.nombres[k], maxLength: 14, placeholder: "Voz " + (k + 1), ariaLabel: "Nombre de la voz " + (k + 1), spellcheck: false,
+      oninput: () => { est.nombres[k] = nombre.value.replace(/[{}\\]/g, ""); cambioVoces(); }});
+    const color = nodo("button", {className: "color", title: "Color", ariaLabel: "Color de la voz " + (k + 1), style: "background:" + COLORES[paleta()[k]],
+      onclick: () => menu(color, Object.keys(COLORES).map(c => [c[0].toUpperCase() + c.slice(1), () => {
+        const antes = paleta(), otro = antes.indexOf(c); CLAVES.forEach((clave, n) => est[clave] = antes[n]);
+        if (otro >= 0 && otro !== k) est[CLAVES[otro]] = antes[k];  // si otra voz lo tenía, se cambian
+        est[CLAVES[k]] = c; pintarEstilo(); cambioVoces(); }, paleta()[k] === c ? "si" : ""]))});
+    return nodo("div", {className: "cantante"}, color, nombre);
+  });
+  const mas = cantan < 4 ? nodo("button", {className: "chico", textContent: "+", title: "Agregar una voz", ariaLabel: "Agregar una voz", onclick: () => { cantan++; pintarDuo(); pintarLetra(); }}) : null;
+  const menos = cantan > 2 ? nodo("button", {className: "chico plano mal", textContent: "−", title: "Quitar la voz " + cantan, ariaLabel: "Quitar la voz " + cantan, onclick: () => {
+    const v = PERSONAS[cantan - 1]; if (lineas.some(l => l.v === v)) { recordar(); lineas.forEach(l => { if (l.v === v) l.v = 1; }); cambio(); }
+    est.nombres[--cantan] = ""; pintarDuo(); cambioVoces(); }}) : null;
+  $("voz2").replaceChildren(...filas, nodo("div", {className: "voces-pie"}, menos, mas));
 }
 $("duo").onclick = async () => {
   if (duo && lineas.some(l => l.v > 1)) {
-    if (!await confirmar("¿Quitar el dúo?", "Todas las líneas quedan para una sola voz. Puedes deshacerlo.", "Quitar dúo")) return;
+    if (!await confirmar("¿Quitar las voces?", "Todas las líneas quedan para una sola voz. Puedes deshacerlo.", "Quitar voces")) return;
     recordar(); lineas.forEach(l => l.v = 1); cambio();
   }
-  duo = !duo; pintarDuo(); pintarLetra(); dibujada = null; dibujar();
+  duo = !duo; if (duo) cantan = Math.max(2, ...est.nombres.map((n, k) => n ? k + 1 : 0)); pintarDuo(); pintarLetra(); dibujada = null; dibujar();
 };
 function pintarFuente() { $("fuente").replaceChildren(FUENTES[info.letra_fuente] || "Tu letra", icono('<path d="M6 9l6 6 6-6"/>')); }
 $("fuente").onclick = () => {
@@ -656,7 +689,7 @@ function pintarEstilo() {
   $("f-fondo").querySelectorAll("button")[info.hay_video === false ? 1 : 2].addEventListener("click", () => { if (!est.imagen) disenar(); });
   grupo("f-tam", "tam", [["pequeña", "A", "font-size:12px"], ["mediana", "A", "font-size:16px"], ["grande", "A", "font-size:21px"]]); [...$("f-tam").querySelectorAll("button")].forEach((b, i) => b.ariaLabel = ["Pequeña", "Mediana", "Grande"][i]);
   grupo("f-pos", "pos", [["arriba", "Arriba"], ["centro", "Centro"], ["abajo", "Abajo"]]);
-  $("f-color").replaceChildren($("f-color").firstElementChild, ...Object.entries(COLORES).map(([k, v]) => nodo("button", {className: "color" + (est.color === k ? " si" : ""), ariaLabel: k, title: k, style: "background:" + v, onclick: () => { est.color = k; if (est.color2 === k) est.color2 = k === "rosa" ? "calipso" : "rosa"; pintarEstilo(); if (duo) { pintarDuo(); pintarLetra(); } cambio(true); if (modoVer === "karaoke") modo("vivo"); }})));
+  $("f-color").replaceChildren($("f-color").firstElementChild, ...Object.entries(COLORES).slice(0, 5).map(([k, v]) => nodo("button", {className: "color" + (est.color === k ? " si" : ""), ariaLabel: k, title: k, style: "background:" + v, onclick: () => { est.color = k; if (est.color2 === k) est.color2 = k === "rosa" ? "calipso" : "rosa"; pintarEstilo(); if (duo) { pintarDuo(); pintarLetra(); } cambio(true); if (modoVer === "karaoke") modo("vivo"); }})));
   if (duo) pintarDuo();
   $("voz").value = Math.round(est.voz * 100); llenar($("voz")); $("voz-n").textContent = est.voz ? Math.round(est.voz * 100) + " %" : "Apagada";
   $("tono").textContent = est.tono ? (est.tono > 0 ? "+" : "−") + Math.abs(est.tono) + (Math.abs(est.tono) === 1 ? " semitono" : " semitonos") : "Original";
@@ -747,14 +780,14 @@ function dibujar() {
     if (t >= entra && t < sale) { n = i; if (solo && t < l.ini) quedan = Math.ceil(l.ini - t); break; } previa = sale;
   }
   const voz = n >= 0 ? palabras[n].voz : 1, luego = n >= 0 && palabras[n + 1], hayDuo = palabras.some(l => l.voz > 1);
-  const c = $("canta"), firma = [n, est.tam, est.pos, est.color, est.color2, est.formato, voz, luego && luego.voz].join();
+  const c = $("canta"), firma = [n, est.tam, est.pos, est.color, est.color2, est.color3, est.color4, est.nombres, est.formato, voz, luego && luego.voz].join();
   if (firma !== dibujada) {
     dibujada = firma; const px = v => v / (vertical ? 7.2 : 12.8) + "cqw", viva = $("letra-viva"); viva.style.setProperty("--color", deVoz(voz)); viva.classList.toggle("quieta", vertical || est.pos !== "abajo");
     const pon = (e, tam, abajo, arriba) => { e.style.fontSize = px(tam * 0.895); e.style.bottom = abajo == null ? "auto" : px(abajo); e.style.top = arriba == null ? "auto" : px(arriba); };
     if (vertical) { const corte = {abajo: 1040, centro: 690, arriba: 330}[est.pos]; pon(c, g, 1280 - corte); pon($("sigue"), g * 0.64, null, corte + 22); pon($("cuenta"), g * 0.7, 1280 - corte + g * 3 + 14); }
     else { const [ac, as] = ALTO[est.pos]; pon(c, g, ac); pon($("sigue"), g * 0.64, as); pon($("cuenta"), g * 0.7, ac + g + 14); }
-    const punto = v => !hayDuo ? "" : v === 3 ? "●● " : "● ";
-    c.replaceChildren(...(n < 0 ? [] : [hayDuo ? nodo("i", {textContent: punto(voz), style: "font-style:normal;color:var(--color)"}) : "", ...palabras[n].palabras.flatMap(([, , p], i) => { const s = nodo("span", {textContent: p}); s.dataset.t = p; return i ? [" ", s] : [s]; })]));
+    const punto = v => hayDuo ? conEtiqueta(v) : "";
+    c.replaceChildren(...(n < 0 ? [] : [hayDuo ? nodo("i", {textContent: punto(voz), style: "font-style:normal;color:var(--color);font-size:.7em;white-space:pre"}) : "", ...palabras[n].palabras.flatMap(([, , p], i) => { const s = nodo("span", {textContent: p}); s.dataset.t = p; return i ? [" ", s] : [s]; })]));
     $("sigue").textContent = luego ? punto(luego.voz) + luego.palabras.map(p => p[2]).join(" ") : "";
     $("sigue").style.color = luego && hayDuo ? deVoz(luego.voz) : ""; $("sigue").style.opacity = hayDuo ? .88 : "";
   }
@@ -882,8 +915,9 @@ function sinVideoAlDia() {
   const h = info.hecho; if (!h) return true;
   const lineasDe = ls => ls.filter(l => l.x || l.t != null).map(l => [l.t == null ? null : Math.round(l.t * 100), l.x, l.x ? l.v : 1]);
   const antes = leer(h.letra), ahora = lineasDe(lineas), claves = ["fondo", "color", "tam", "pos", "formato", "calidad", "escena", "efectos", "imagen", "mover", "oscuro", "visual"];
-  if (ahora.some(l => l[2] > 1)) claves.push("color2");
-  return JSON.stringify(lineasDe(antes)) !== JSON.stringify(ahora) || claves.some(k => h[k] != null && String(h[k]) !== String(est[k]))
+  const varias = ahora.some(l => l[2] > 1), nombres = x => [0, 1, 2, 3].map(n => ((x || [])[n] || "").trim()).join("|");
+  if (varias) claves.push("color2"); if (ahora.some(l => l[2] > 3)) claves.push("color3", "color4");
+  return JSON.stringify(lineasDe(antes)) !== JSON.stringify(ahora) || varias && nombres(h.nombres) !== nombres(est.nombres) || claves.some(k => h[k] != null && String(h[k]) !== String(est[k]))
     || ["voz", "tono", "adelanto"].some(k => Math.abs((+h[k] || 0) - (+est[k] || 0)) > 0.001);
 }
 async function cantarDesdeEditor() {
