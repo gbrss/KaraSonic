@@ -197,7 +197,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
           <div class="dos"><button id="firewall">Abrir firewall</button><button id="clave-nueva">Clave nueva</button></div><p class="g">Si el celular no conecta, pulsa Abrir firewall. Úsalo solo en tu casa, no en redes públicas.</p></div></section></div>
         <div><section class="t"><div class="fila"><div class="crece"><h2>Actualizaciones</h2><p class="g" id="version" style="margin-top:3px"></p></div><button id="nueva">Buscar</button></div><p class="g" id="notas" hidden style="margin-top:12px"></p></section>
         <section class="t"><h2>Este PC</h2><div class="dato"><span class="g crece">Tarjeta gráfica</span><b id="tarjeta">…</b></div><div class="dato"><span class="g crece">Espacio de tus canciones</span><b id="espacio">…</b></div><div class="dato" style="align-items:center"><span class="g crece">Descargador de YouTube<br><span id="ytdlp"></span></span><button class="chico" id="yt">Actualizar</button></div><button id="carpeta" style="width:100%;margin-top:16px">Abrir carpeta de canciones</button></section>
-        <section class="t"><h2>Acerca de</h2><p class="g" style="margin:6px 0 16px">KaraSonic es software libre, hecho por Kadmiel. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="web">Página web</button><button id="registro">Ver registro</button></div></section></div></div>
+        <section class="t"><h2>Acerca de</h2><p class="g" style="margin:6px 0 16px">KaraSonic es software libre (GPL 3.0), hecho por Kadmiel. El modo rápido usa un modelo de Ultimate Vocal Remover. Úsalo con canciones que tengas derecho a usar.</p><div class="dos"><button id="web">Página web</button><button id="registro">Ver registro</button></div></section></div></div>
     </main>
     <div id="sala" hidden><div class="mini"><img alt=""></div><div class="crece"><b class="corta" style="display:block"></b><p class="g corta"></p></div>
       <button class="ico" id="s-pausa" aria-label="Pausar o seguir"></button><button class="ico" id="s-sig" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M6 5l10 7-10 7zM19 5v14"/></svg></button><button id="s-cola" class="chico">Ver la cola</button></div>
@@ -218,7 +218,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <div id="ajustes-ed"><section class="t"><h3>Estilo</h3><div class="f" id="f-fondo"><span class="g">Fondo</span></div><div class="f" id="f-color"><span class="g">Al cantar</span></div><div class="f" id="f-tam"><span class="g">Tamaño</span></div><div class="f" id="f-pos"><span class="g">Posición</span></div><button class="chico" id="disenar">✨ Pantallas y efectos</button></section>
       <section class="t" id="sonido"><div class="fila"><h3 class="crece">Sonido</h3><span id="quita" role="group" aria-label="Cómo se quita la voz"></span></div><div class="fila" style="margin-top:9px"><span class="g crece">Voz guía</span><b id="voz-n" style="font-size:14px"></b></div><input type="range" id="voz" min="0" max="60" step="5" aria-label="Voz guía" style="margin:5px 0 3px">
         <span class="g">Tono</span><div class="f" style="margin-top:0"><button class="mm" data-p="tono" data-d="-1" aria-label="Bajar tono">−</button><b id="tono"></b><button class="mm" data-p="tono" data-d="1" aria-label="Subir tono">+</button></div>
-        <span class="g">Mover toda la letra</span><div class="f" style="margin-top:0"><button class="mm" data-p="adelanto" data-d="-0.1" aria-label="Adelantar letra">−</button><b id="adelanto"></b><button class="mm" data-p="adelanto" data-d="0.1" aria-label="Atrasar letra">+</button></div></section></div>
+        <span class="g">Mover toda la letra</span><div class="f" style="margin-top:0"><button class="mm" data-p="adelanto" data-d="-0.1" aria-label="Adelantar letra">−</button><b id="adelanto"></b><button class="mm" data-p="adelanto" data-d="0.1" aria-label="Atrasar letra">+</button></div><p class="g" id="rapida-n" style="margin:10px 0 0;font-size:12.5px"></p></section></div>
   </div><div id="der">
     <section class="t" id="caja-letra"><div class="fila"><h3 class="crece">Letra</h3><button class="chico opcion" id="duo" title="Hasta 4 voces, cada una con su color y nombre">Voces</button><button class="chico" id="fuente"></button><button class="chico" id="sincronizar">Sincronizar</button></div>
       <div id="voz2" hidden></div>
@@ -703,10 +703,10 @@ for (const b of document.querySelectorAll("[data-p]")) b.onclick = () => {
 };
 
 // ---------- Reproductor: original, en vivo (pista y letra dibujada aquí) o el video creado ----------
-const vid = $("vid"), aPista = $("a-pista"), aVoz = $("a-voz"); let rapida = false, modoVer = "vivo", palabras = [], dibujada = null, sonaba = -1, tonoListo = 0;
+const vid = $("vid"), aPista = $("a-pista"), aVoz = $("a-voz"); let rapida = false, usoRapida = false, modoVer = "vivo", palabras = [], dibujada = null, sonaba = -1, tonoListo = 0;
 const maestro = () => modoVer === "vivo" ? aPista : vid, vol = () => (pref.volumen ?? 100) / 100;
 const poner = (m, src) => { if (m.dataset.src !== src) { m.dataset.src = src; m.src = src; } };
-function soltarMedios() { for (const m of [vid, aPista, aVoz]) { m.pause(); delete m.dataset.src; m.removeAttribute("src"); m.load(); } palabras = []; dibujada = null; }
+function soltarMedios() { if (usoRapida) { usoRapida = false; pedir("/rapida/parar", {}).catch(() => {}); } for (const m of [vid, aPista, aVoz]) { m.pause(); delete m.dataset.src; m.removeAttribute("src"); m.load(); } palabras = []; dibujada = null; }
 function modo(m) {
   const t = maestro().readyState ? maestro().currentTime : 0, sonaba_ = !maestro().paused, igual = m === modoVer; pausar(); modoVer = m;
   aplicarModo(); if (m === "vivo") { cargarPista(); calcular(); }
@@ -728,18 +728,27 @@ function aplicarModo() {
   const vivo = modoVer === "vivo"; poner(vid, "/medio/" + job + "/" + (modoVer === "karaoke" ? encodeURIComponent(info.video) + "?v=" + (info.sello || 0) : "original"));
   vid.muted = vivo; $("letra-viva").hidden = !vivo; $("colores-vivos").hidden = !(vivo && est.fondo !== "video"); pintarFondo(); volumen(); aplicarForma(); dibujada = null; dibujar();
 }
-// Prueba: oír la canción con la voz atenuada al instante, para compararla con la pista de la IA
+// Prueba: la voz se quita por partes con un modelo liviano, y se puede oír mientras el resto se termina
 function pintarQuita() {
-  $("quita").replaceChildren(...[[false, "IA", "La pista sin voz hecha con inteligencia artificial"], [true, "Rápida", "Prueba: voz atenuada en segundos, sin IA. Solo para escuchar aquí"]].map(([k, n, t]) =>
+  if (!rapida) $("rapida-n").textContent = "";
+  $("quita").replaceChildren(...[[false, "Normal", "La pista sin voz de siempre, la que usa el video"], [true, "Rápida", "Prueba: quita la voz por partes y suena de inmediato. Solo para escuchar aquí"]].map(([k, n, t]) =>
     nodo("button", {textContent: n, title: t, className: "chico opcion" + (rapida === k ? " si" : ""), onclick: () => { if (rapida !== k) { rapida = k; pintarQuita(); if (modoVer !== "vivo") modo("vivo"); else cargarPista(); } }})));
+}
+async function seguirRapida(id) {
+  const n = $("rapida-n"); let e; try { e = await fetch("/rapida/" + id).then(r => r.json()); } catch (x) { return; }
+  if (id !== job || !rapida) { n.textContent = ""; return; }
+  if (e.error) { n.textContent = ""; return falla(new Error(e.error)); }
+  n.textContent = (e.pct < 100 ? "Quitando la voz: " + e.pct + " %" : "Voz quitada") + (e.veces ? " · " + String(e.veces).replace(".", ",") + "× la velocidad de la canción" : "");
+  if (e.pct < 100) setTimeout(() => seguirRapida(id), 1000);
 }
 async function cargarPista() {
   const id = job, tono = est.tono, t = aPista.currentTime, sonaba_ = modoVer === "vivo" && !aPista.paused; let n = {pista: "pista", voz: "voz"};
   if (rapida) {
-    if (aPista.dataset.src === "/medio/" + id + "/rapida.wav") return;
-    aviso("Atenuando la voz…"); let r; try { r = await pedir("/rapida/" + id, {}); } catch (e) { rapida = false; pintarQuita(); return falla(e); } if (id !== job || !rapida) return;
-    if (r.estereo < 0.02) aviso("Este video viene en mono: aquí el modo rápido no puede quitar la voz");
-    const t = aPista.currentTime, suena = modoVer === "vivo" && !aPista.paused; poner(aPista, "/medio/" + id + "/rapida.wav"); volumen(); if (t) irA(t); if (suena) tocar(); return;
+    const url = "/rapida/" + id + "/pista.wav"; if (aPista.dataset.src === url) return;
+    aviso("Quitando la voz… La primera vez se descargan 50 MB");
+    usoRapida = true; try { await pedir("/rapida/" + id, {desde: t}); } catch (e) { if (id === job) { rapida = false; pintarQuita(); falla(e); } return; }
+    if (id !== job || !rapida) return;
+    const ya = aPista.currentTime || t, suena = sonaba_ || modoVer === "vivo" && !aPista.paused; poner(aPista, url); volumen(); if (ya) irA(ya); if (suena) tocar(); seguirRapida(id); return;
   }
   if (tono) { if (tonoListo !== id + tono) aviso("Cambiando el tono…"); try { n = await pedir("/tono/" + id, {tono}); tonoListo = id + tono; } catch (e) { return falla(e); } if (id !== job || tono !== est.tono) return; }
   const a = "/medio/" + id + "/" + n.pista; if (aPista.dataset.src === a) return;

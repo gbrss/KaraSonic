@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.10-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.11-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-WebView2-2dd4bf?style=for-the-badge)](#cómo-funciona)
@@ -39,6 +39,7 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 - [Requisitos](#requisitos)
 - [Instalación](#instalación)
 - [Linux](#-linux)
+- [Desinstalar](#desinstalar)
 - [Uso](#uso)
 - [Cómo funciona](#cómo-funciona)
 - [Estructura del repositorio](#estructura-del-repositorio)
@@ -164,6 +165,11 @@ curl -fsSL https://raw.githubusercontent.com/gbrss/KaraSonic/main/linux/instalar
 Instala todo en `~/KaraSonic` y lo agrega al menú de aplicaciones. Pide la clave solo si falta algún programa del sistema.
 Con tarjeta NVIDIA la usa para quitar la voz; sin ella trabaja con el procesador. Se actualiza desde **Ajustes**
 y se quita con `~/KaraSonic/desinstalar.sh`.
+## Desinstalar
+
+- **Windows:** cierra KaraSonic y borra su carpeta. Ahí están el programa, las herramientas, los modelos y tus canciones; si quieres conservar algún video, cópialo antes.
+- **Linux:** ejecuta `~/KaraSonic/desinstalar.sh`.
+
 ## Uso
 
 1. En **Crear**, copia un enlace de YouTube (se pega solo), elige un archivo o arrástralo a la ventana, y pulsa **Preparar canción**.
@@ -197,6 +203,7 @@ La ventana es de C# y muestra con WebView2 la interfaz (`static/pc.html`) que si
 ├── motor.py          Descarga, voz, transcripción y video
 ├── letras.py         LRCLIB, sincronización, voces y subtítulos
 ├── fondos.py         Pantallas animadas y efectos
+├── rapida.py         Voz fuera por partes, para oír de inmediato
 ├── linux/            Instalador y empaquetado para Linux
 ├── telefono/         App de Android
 ├── sala.py, movil.py Pantalla para cantar y control desde el celular
@@ -248,9 +255,11 @@ KaraSonic es software libre bajo la [GNU GPL 3.0](LICENSE) o, si lo prefieres, c
 
 Hasta la versión 2.9 del PC, el código se publicó con licencia MIT.
 
+Qué datos usa y con qué servicios se conecta: [Privacidad](PRIVACIDAD.md).
+
 ## Créditos
 
-[Demucs](https://github.com/facebookresearch/demucs) · [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) · [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [FFmpeg](https://ffmpeg.org/) · [Deno](https://deno.com/) · [LRCLIB](https://lrclib.net/)
+[Demucs](https://github.com/facebookresearch/demucs) · [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) (modelo del modo rápido, de Anjok07 y aufr33) · [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) · [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [FFmpeg](https://ffmpeg.org/) · [Deno](https://deno.com/) · [LRCLIB](https://lrclib.net/)
 
 ---
 

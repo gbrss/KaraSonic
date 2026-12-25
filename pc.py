@@ -416,20 +416,66 @@ def en_tono(job):
 
 @app.post("/rapida/<job>")
 def pista_rapida(job):
-    """La canción con la voz atenuada en segundos, sin IA, para compararla con la pista buena."""
-    import rapida  # usa numpy: se carga solo si hace falta
+    """Parte a quitar la voz por trozos y responde cuando ya hay algo que escuchar."""
+    import rapida  # usa numpy y onnxruntime: se carga solo si hace falta
     carpeta = base.guardada(job)
-    datos = leer(carpeta / "rapida.json")
-    if not datos or not (carpeta / "rapida.wav").is_file():
-        temporal = carpeta / f"rapida_{uuid.uuid4().hex[:6]}.tmp"
-        try:
-            datos = {"estereo": round(rapida.crear(carpeta / "original.mp4", temporal, oculta=OCULTA), 3)}
-            os.replace(temporal, carpeta / "rapida.wav")
-        except Exception as e:
-            borrar_ruta(temporal)
-            return jsonify(error=f"No pude atenuar la voz: {e}"), 400
-        (carpeta / "rapida.json").write_text(json.dumps(datos), encoding="utf-8")
-    return jsonify(datos)
+    borrar_ruta(carpeta / "rapida.wav")  # la de la versión 2.10, hecha con otro filtro
+    if (leer(carpeta / "rapida.json") or {}).get("ia") and (carpeta / "rapida.parcial").is_file():
+        return jsonify(pct=100, veces=0)
+    try:
+        t = rapida.abrir(job, carpeta / "original.mp4", carpeta / "rapida.wav", OCULTA)
+    except Exception as e:
+        return jsonify(error=f"No pude quitar la voz: {e}"), 400
+    parte = max(0, float((request.get_json(silent=True) or {}).get("desde") or 0)) * rapida.HZ // rapida.PARTE
+    t.desde = min(len(t.listas) - 1, int(parte))
+    if not t.esperar(t.desde):
+        return jsonify(error=f"No pude quitar la voz: {t.error or 'se canceló'}"), 400
+    return jsonify(t.estado())
+
+
+@app.get("/rapida/<job>")
+def avance_rapida(job):
+    import rapida
+    t = rapida.actual
+    if not t or t.job != job:
+        return jsonify(pct=100, veces=0)
+    e = t.estado()
+    if e["pct"] == 100 and all(t.listas):
+        (base.guardada(job) / "rapida.json").write_text(json.dumps({"ia": True}), encoding="utf-8")
+    return jsonify(e)
+
+
+@app.post("/rapida/parar")
+def parar_rapida():
+    if "rapida" in sys.modules:
+        sys.modules["rapida"].cerrar()
+    return jsonify(ok=True)
+
+
+@app.get("/rapida/<job>/pista.wav")
+def oir_rapida(job):
+    """El WAV se entrega a medida que existe: si el reproductor pide una parte que falta, espera."""
+    import rapida
+    carpeta = base.guardada(job)
+    t = rapida.actual
+    if not t or t.job != job or all(t.listas):
+        if not (carpeta / "rapida.parcial").is_file():
+            abort(404)
+        r = send_file(carpeta / "rapida.parcial", mimetype="audio/wav", conditional=True)
+        r.headers["Cache-Control"] = "no-store"
+        return r
+    m = re.fullmatch(r"bytes=(\d+)-(\d*)", request.headers.get("Range", ""))
+    ini = int(m[1]) if m else 0
+    fin = min(t.bytes, int(m[2]) + 1) if m and m[2] else t.bytes
+    if ini >= fin:
+        abort(416)
+    r = app.response_class(t.leer(ini, fin), 206 if m else 200, mimetype="audio/wav")
+    r.headers["Accept-Ranges"] = "bytes"
+    r.headers["Content-Length"] = str(fin - ini)
+    if m:
+        r.headers["Content-Range"] = f"bytes {ini}-{fin - 1}/{t.bytes}"
+    r.headers["Cache-Control"] = "no-store"
+    return r
 
 
 # ---------- Cantar en la pantalla ----------
