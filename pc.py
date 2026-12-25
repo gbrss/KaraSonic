@@ -414,6 +414,24 @@ def en_tono(job):
     return jsonify(nombres)
 
 
+@app.post("/rapida/<job>")
+def pista_rapida(job):
+    """La canción con la voz atenuada en segundos, sin IA, para compararla con la pista buena."""
+    import rapida  # usa numpy: se carga solo si hace falta
+    carpeta = base.guardada(job)
+    datos = leer(carpeta / "rapida.json")
+    if not datos or not (carpeta / "rapida.wav").is_file():
+        temporal = carpeta / f"rapida_{uuid.uuid4().hex[:6]}.tmp"
+        try:
+            datos = {"estereo": round(rapida.crear(carpeta / "original.mp4", temporal, oculta=OCULTA), 3)}
+            os.replace(temporal, carpeta / "rapida.wav")
+        except Exception as e:
+            borrar_ruta(temporal)
+            return jsonify(error=f"No pude atenuar la voz: {e}"), 400
+        (carpeta / "rapida.json").write_text(json.dumps(datos), encoding="utf-8")
+    return jsonify(datos)
+
+
 # ---------- Cantar en la pantalla ----------
 
 def pedir_ventana(_):

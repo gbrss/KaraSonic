@@ -121,7 +121,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 .linea button.voz{width:38px;border-radius:50%;color:#0b0a12;font:700 13px "Segoe UI",sans-serif}.linea button.voz.todos{font-size:10px}
 #caja-letra h3{flex:1 0 auto}#fuente{min-width:0;flex:0 1 auto;overflow:hidden;justify-content:flex-start}
 @media (max-width:1000px){#f-fondo button{font-size:13px}#ajustes-ed #f-fondo>.g{width:48px}#caja-letra .chico{padding:0 10px}#ajustes-ed .f{gap:6px}#ajustes-ed .f button.color{width:27px;height:27px}#ajustes-ed .f>.g{width:58px}}
-#voz2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}#voz2[hidden]{display:none}
+#voz2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}#voz2[hidden]{display:none}#quita{display:flex;gap:4px}#quita button{height:28px;padding:0 10px;font-size:13px;border-radius:9px}
 .cantante{display:flex;flex:1 1 0;align-items:center;gap:5px;min-width:0}.cantante button{width:22px;height:22px;flex:none;border-radius:50%;padding:0}.cantante input{width:100%;height:32px;border-radius:10px;padding:0 4px;font-size:12.5px;min-width:0}
 .voces-pie{display:flex;gap:4px}.voces-pie button{height:32px;min-width:24px;padding:0 6px}
 #salida{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px}.grupo{display:flex;align-items:center;gap:6px}.grupo .g{margin-right:2px}.grupo button{height:34px;padding:0 11px;font-size:13.5px;border-radius:11px}
@@ -216,7 +216,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
       <div id="mandos"><button id="jugar" aria-label="Reproducir o pausar"></button><span id="ahora">0:00</span><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Posición" style="--c:var(--cal);flex:1"><span id="total">0:00</span>
         <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg><input type="range" id="vol" min="0" max="100" aria-label="Volumen" style="--c:#fff;width:84px"><button class="ico" id="grande" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
     <div id="ajustes-ed"><section class="t"><h3>Estilo</h3><div class="f" id="f-fondo"><span class="g">Fondo</span></div><div class="f" id="f-color"><span class="g">Al cantar</span></div><div class="f" id="f-tam"><span class="g">Tamaño</span></div><div class="f" id="f-pos"><span class="g">Posición</span></div><button class="chico" id="disenar">✨ Pantallas y efectos</button></section>
-      <section class="t" id="sonido"><h3>Sonido</h3><div class="fila" style="margin-top:9px"><span class="g crece">Voz guía</span><b id="voz-n" style="font-size:14px"></b></div><input type="range" id="voz" min="0" max="60" step="5" aria-label="Voz guía" style="margin:5px 0 3px">
+      <section class="t" id="sonido"><div class="fila"><h3 class="crece">Sonido</h3><span id="quita" role="group" aria-label="Cómo se quita la voz"></span></div><div class="fila" style="margin-top:9px"><span class="g crece">Voz guía</span><b id="voz-n" style="font-size:14px"></b></div><input type="range" id="voz" min="0" max="60" step="5" aria-label="Voz guía" style="margin:5px 0 3px">
         <span class="g">Tono</span><div class="f" style="margin-top:0"><button class="mm" data-p="tono" data-d="-1" aria-label="Bajar tono">−</button><b id="tono"></b><button class="mm" data-p="tono" data-d="1" aria-label="Subir tono">+</button></div>
         <span class="g">Mover toda la letra</span><div class="f" style="margin-top:0"><button class="mm" data-p="adelanto" data-d="-0.1" aria-label="Adelantar letra">−</button><b id="adelanto"></b><button class="mm" data-p="adelanto" data-d="0.1" aria-label="Atrasar letra">+</button></div></section></div>
   </div><div id="der">
@@ -569,7 +569,7 @@ const conEtiqueta = v => v === 3 ? (est.nombres.some(n => n.trim()) ? "Todos · 
 async function abrir(id) {
   if (job) await guardar(true);
   let i; try { i = await pedir("/abrir/" + id, {}); } catch (e) { return falla(e); }
-  cerrarHoja(); $("avisos").replaceChildren(); soltarMedios(); info = i; job = id; historia = []; elegida = -1; sucio = false; armando = false;
+  cerrarHoja(); $("avisos").replaceChildren(); soltarMedios(); info = i; job = id; historia = []; elegida = -1; sucio = false; armando = false; rapida = false; pintarQuita();
   const p = pref.estilo || {};
   est = {...deFondo(i, p), fondo: i.hay_video === false ? (i.fondo === "imagen" ? "imagen" : "colores") : i.fondo || "video", color: i.color || p.color || "amarillo", tam: i.tam || p.tam || "mediana", pos: i.pos || p.pos || "abajo", voz: +i.voz || 0, tono: +i.tono || 0, adelanto: +i.adelanto || 0,
     color2: i.color2 || p.color2 || "rosa", color3: i.color3 || p.color3 || "verde", color4: i.color4 || p.color4 || "violeta",
@@ -696,14 +696,14 @@ function pintarEstilo() {
   const a = Math.round(est.adelanto * 10) / 10; $("adelanto").textContent = a ? Math.abs(a).toFixed(1).replace(".", ",") + " s " + (a < 0 ? "antes" : "después") : "Sin cambio";
   dibujada = null; dibujar();
 }
-$("voz").oninput = () => { est.voz = $("voz").value / 100; pintarEstilo(); cambio(true); if (modoVer !== "vivo") modo("vivo"); aVoz.volume = est.voz * vol(); };
+$("voz").oninput = () => { est.voz = $("voz").value / 100; pintarEstilo(); cambio(true); if (rapida) { rapida = false; pintarQuita(); cargarPista(); } if (modoVer !== "vivo") modo("vivo"); volumen(); };
 for (const b of document.querySelectorAll("[data-p]")) b.onclick = () => {
   const p = b.dataset.p, lim = p === "tono" ? 6 : 60; est[p] = Math.max(-lim, Math.min(lim, Math.round((est[p] + +b.dataset.d) * 10) / 10)); pintarEstilo(); cambio(true);
-  if (modoVer !== "vivo") modo("vivo"); if (p === "tono") { clearTimeout(cargarPista.t); cargarPista.t = setTimeout(cargarPista, 500); }
+  if (modoVer !== "vivo") modo("vivo"); if (p === "tono") { rapida = false; pintarQuita(); clearTimeout(cargarPista.t); cargarPista.t = setTimeout(cargarPista, 500); }
 };
 
 // ---------- Reproductor: original, en vivo (pista y letra dibujada aquí) o el video creado ----------
-const vid = $("vid"), aPista = $("a-pista"), aVoz = $("a-voz"); let modoVer = "vivo", palabras = [], dibujada = null, sonaba = -1, tonoListo = 0;
+const vid = $("vid"), aPista = $("a-pista"), aVoz = $("a-voz"); let rapida = false, modoVer = "vivo", palabras = [], dibujada = null, sonaba = -1, tonoListo = 0;
 const maestro = () => modoVer === "vivo" ? aPista : vid, vol = () => (pref.volumen ?? 100) / 100;
 const poner = (m, src) => { if (m.dataset.src !== src) { m.dataset.src = src; m.src = src; } };
 function soltarMedios() { for (const m of [vid, aPista, aVoz]) { m.pause(); delete m.dataset.src; m.removeAttribute("src"); m.load(); } palabras = []; dibujada = null; }
@@ -728,13 +728,24 @@ function aplicarModo() {
   const vivo = modoVer === "vivo"; poner(vid, "/medio/" + job + "/" + (modoVer === "karaoke" ? encodeURIComponent(info.video) + "?v=" + (info.sello || 0) : "original"));
   vid.muted = vivo; $("letra-viva").hidden = !vivo; $("colores-vivos").hidden = !(vivo && est.fondo !== "video"); pintarFondo(); volumen(); aplicarForma(); dibujada = null; dibujar();
 }
+// Prueba: oír la canción con la voz atenuada al instante, para compararla con la pista de la IA
+function pintarQuita() {
+  $("quita").replaceChildren(...[[false, "IA", "La pista sin voz hecha con inteligencia artificial"], [true, "Rápida", "Prueba: voz atenuada en segundos, sin IA. Solo para escuchar aquí"]].map(([k, n, t]) =>
+    nodo("button", {textContent: n, title: t, className: "chico opcion" + (rapida === k ? " si" : ""), onclick: () => { if (rapida !== k) { rapida = k; pintarQuita(); if (modoVer !== "vivo") modo("vivo"); else cargarPista(); } }})));
+}
 async function cargarPista() {
   const id = job, tono = est.tono, t = aPista.currentTime, sonaba_ = modoVer === "vivo" && !aPista.paused; let n = {pista: "pista", voz: "voz"};
+  if (rapida) {
+    if (aPista.dataset.src === "/medio/" + id + "/rapida.wav") return;
+    aviso("Atenuando la voz…"); let r; try { r = await pedir("/rapida/" + id, {}); } catch (e) { rapida = false; pintarQuita(); return falla(e); } if (id !== job || !rapida) return;
+    if (r.estereo < 0.02) aviso("Este video viene en mono: aquí el modo rápido no puede quitar la voz");
+    const t = aPista.currentTime, suena = modoVer === "vivo" && !aPista.paused; poner(aPista, "/medio/" + id + "/rapida.wav"); volumen(); if (t) irA(t); if (suena) tocar(); return;
+  }
   if (tono) { if (tonoListo !== id + tono) aviso("Cambiando el tono…"); try { n = await pedir("/tono/" + id, {tono}); tonoListo = id + tono; } catch (e) { return falla(e); } if (id !== job || tono !== est.tono) return; }
   const a = "/medio/" + id + "/" + n.pista; if (aPista.dataset.src === a) return;
-  poner(aPista, a); poner(aVoz, "/medio/" + id + "/" + n.voz); if (t) irA(t); if (sonaba_) tocar();
+  poner(aPista, a); volumen(); poner(aVoz, "/medio/" + id + "/" + n.voz); if (t) irA(t); if (sonaba_) tocar();
 }
-function volumen() { $("vol").value = vol() * 100; llenar($("vol")); vid.volume = aPista.volume = vol(); aVoz.volume = Math.min(1, est.voz * vol()); }
+function volumen() { $("vol").value = vol() * 100; llenar($("vol")); vid.volume = aPista.volume = vol(); aVoz.volume = rapida ? 0 : Math.min(1, est.voz * vol()); }
 $("vol").oninput = () => { pref.volumen = +$("vol").value; volumen(); guardarPref(); };
 function irA(t) { const p = m => { const f = () => m.currentTime = Math.min(t, (m.duration || t) - 0.05); m.readyState ? f() : m.addEventListener("loadedmetadata", f, {once: true}); }; if (modoVer === "vivo") { p(aPista); p(aVoz); } p(vid); clearTimeout(irA.t); irA.t = setTimeout(cuadro1, 60); }
 function tocar() { const ms = modoVer === "vivo" ? [aPista, aVoz, vid] : [vid]; for (const m of ms) m.play().catch(() => {}); }

@@ -34,6 +34,7 @@ const fs = require("fs"), dormir = s => new Promise(r => setTimeout(r, s * 1000)
     console.log("vertical", await ev(() => [info.video, vid.videoWidth, vid.videoHeight, letra()].join(" ")));
     await ev(() => { est.formato = "h"; est.calidad = "720"; pintarFinal(); cambio(true); modo("vivo"); });
     await ev(() => armar()); console.log("video en", await hasta(() => !armando && !!info.video, 400), "s"); await dormir(2); await foto("05-video");
+    console.log("voz rápida", JSON.stringify(await ev(async () => { const t = Date.now(), r = await pedir("/rapida/" + job, {}); rapida = true; pintarQuita(); await cargarPista(); await new Promise(o => setTimeout(o, 1500)); const e = [r.estereo, Date.now() - t, aPista.duration, aPista.error && aPista.error.message]; rapida = false; pintarQuita(); await cargarPista(); return e; })));
     await ev(() => disenar()); await hasta(() => !!$("dis"), 30);
     await ev(() => { Object.assign(est, {fondo: "colores", escena: "synthwave", efectos: ["destellos", "notas"], visual: "barras"}); aplicarFondo(); });
     await hasta(() => !!$("dis-cuadro").querySelector("video") && $("dis-cuadro").querySelector("em").hidden, 200); await dormir(2); await foto("05-pantallas");

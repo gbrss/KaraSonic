@@ -1,6 +1,6 @@
 # Licencias de la app de Android
 
-El código de KaraSonic es MIT. El APK incluye además programas de otros autores, y por eso **la app completa se distribuye bajo GPL-3.0**:
+KaraSonic se distribuye bajo GPL-3.0 o posterior (hasta la versión 2.9 del PC, su código era MIT). El APK incluye además programas de otros autores, con sus propias licencias:
 
 | Componente | Licencia |
 |---|---|

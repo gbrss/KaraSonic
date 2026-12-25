@@ -111,7 +111,7 @@ class BotonVentana : Control
 // La ventana: muestra la página del motor (static/pc.html) y le presta lo que solo Windows puede hacer
 partial class Ventana : Form
 {
-    public const string Version = "2.9";
+    public const string Version = "2.10";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
 

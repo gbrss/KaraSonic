@@ -110,7 +110,7 @@ partial class Ventana
     void Extraer()
     {
         Directory.CreateDirectory(Path.Combine(motor, "static"));
-        foreach (var n in new[] { "app.py", "pc.py", "motor.py", "letras.py", "movil.py", "sala.py", "fondos.py", "requirements.txt", "pc.html", "movil.html", "pantalla.html", "icono.png" })
+        foreach (var n in new[] { "app.py", "pc.py", "motor.py", "letras.py", "movil.py", "sala.py", "fondos.py", "rapida.py", "requirements.txt", "pc.html", "movil.html", "pantalla.html", "icono.png" })
         {
             var destino = Path.Combine(motor, n.EndsWith(".html") || n.EndsWith(".png") ? "static" : "", n);
             using (var origen_ = Assembly.GetExecutingAssembly().GetManifestResourceStream(n))
