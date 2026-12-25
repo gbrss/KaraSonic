@@ -17,12 +17,14 @@ import time
 import urllib.parse
 import uuid
 import wave
+import webbrowser
 from pathlib import Path
 
 from flask import abort, jsonify, request, send_file
 from werkzeug.serving import make_server
 
 import app as base
+import comunidad
 import letras
 import motor
 import movil
@@ -185,7 +187,10 @@ def iniciar(job, pendiente):
             escribir(carpeta / "pendiente.json", {**pendiente, "error": mensaje})
             avisar_windows("No se pudo preparar", pendiente["titulo"])
             raise RuntimeError(mensaje) from None
+        if pendiente.get("receta"):
+            info = comunidad.aplicar(carpeta, pendiente["receta"])
         (carpeta / "pendiente.json").unlink(missing_ok=True)
+        respaldo.anotar(job)
         for resto in ("sep", "audio.wav"):  # copias intermedias
             borrar_ruta(carpeta / resto)
         estados[job]["preparando"] = False
@@ -210,12 +215,14 @@ def quitar(job):
     estados.get(job, {}).update(preparando=False, borrado=True)
 
 
-def agregar(fuente, es_archivo, titulo=None, orden=None):
+def agregar(fuente, es_archivo, titulo=None, orden=None, receta=None):
     job = uuid.uuid4().hex[:10]
     (TRABAJOS / job).mkdir(parents=True)
     pendiente = {"fuente": fuente, "es_archivo": es_archivo, "orden": orden or time.time(),
                  "titulo": titulo or (Path(fuente).stem if es_archivo else fuente),
                  "miniatura": "" if es_archivo else miniatura_yt(fuente)}
+    if receta:  # la letra y el estilo de otra preparación, para ponerlos cuando esté lista
+        pendiente["receta"] = receta
     escribir(TRABAJOS / job / "pendiente.json", pendiente)
     iniciar(job, pendiente)
     return job
@@ -478,6 +485,135 @@ def oir_rapida(job):
     return r
 
 
+# ---------- Comunidad ----------
+
+respaldo = comunidad.Respaldo(TRABAJOS)
+
+
+@app.errorhandler(comunidad.Fallo)
+def fallo_comunidad(e):
+    return jsonify(error=str(e)), 400
+
+
+@app.after_request
+def respaldar(r):
+    if request.endpoint in ("guardar", "fuente", "restaurar") and r.status_code == 200:
+        respaldo.anotar(request.view_args["job"])
+    return r
+
+
+@app.get("/comunidad/cuenta")
+def ver_cuenta():
+    c = comunidad.cuenta()
+    return jsonify(dentro=bool(c), apodo=c.get("apodo", ""), respaldo=bool(c.get("respaldo")), sitio=comunidad.SITIO, error=respaldo.error)
+
+
+@app.post("/comunidad/entrar")
+def entrar_comunidad():
+    return jsonify(comunidad.entrar(request.host.split(":")[1]))
+
+
+@app.get("/comunidad/vuelta")
+def vuelta_comunidad():
+    try:
+        comunidad.volver(request.args.get("codigo", ""), request.args.get("estado", ""))
+        titulo, texto = "Listo, ya entraste", "Puedes cerrar esta pestaña y volver a KaraSonic."
+    except comunidad.Fallo as e:
+        titulo, texto = "No se pudo entrar", str(e)
+    return ('<!doctype html><html lang="es"><meta charset="utf-8"><title>KaraSonic</title><style>body{margin:0;height:100vh;display:grid;place-items:center;text-align:center;'
+            'background:radial-gradient(900px 500px at 50% 0,#241a4d,#0b0916 70%);color:#eceaf6;font:17px "Segoe UI",system-ui,sans-serif}img{width:96px;border-radius:22px}</style>'
+            f'<div><img src="/icono.png" alt=""><h1>{titulo}</h1><p>{texto}</p></div>'), 200, {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+
+
+@app.post("/comunidad/salir")
+def salir_comunidad():
+    comunidad.salir()
+    return jsonify(ok=True)
+
+
+@app.post("/comunidad/respaldo")
+def activar_respaldo():
+    c = comunidad.cuenta()
+    if not c:
+        raise comunidad.Fallo("Primero entra con tu cuenta")
+    comunidad.guardar_cuenta({**c, "respaldo": bool(request.get_json().get("activo"))})
+    respaldo.todo()
+    return jsonify(ok=True)
+
+
+@app.get("/comunidad/lista/<que>")
+def lista_comunidad(que):
+    q = request.args
+    if que == "trabajos":
+        mios = {comunidad.clave(motor.leer_info(c.parent)): c.parent.name for c in TRABAJOS.glob("*/info.json")}
+        return jsonify(trabajos=[{**t, "job": mios.get(t["clave"], "")} for t in comunidad.pedir("trabajos")["trabajos"]])
+    rutas = {"buscar": "buscar?" + urllib.parse.urlencode({"q": q.get("q", ""), "orden": q.get("orden", "")}), "guardadas": "mias?favoritas=1", "mias": "mias",
+             "video": "buscar?" + urllib.parse.urlencode({"video": q.get("id", "")}), "cancion": "buscar?" + urllib.parse.urlencode({"cancion": q.get("id", "")})}
+    if que == "versiones":
+        return jsonify(comunidad.pedir(f"trabajos/{urllib.parse.quote(q.get('id', ''), safe='')}?versiones=1"))
+    if que not in rutas:
+        abort(404)
+    return jsonify(comunidad.pedir(rutas[que]))
+
+
+@app.post("/comunidad/usar")
+def usar_preparacion():
+    """Una preparación de la comunidad o un trabajo respaldado. Si la canción ya está aquí, se le puede aplicar."""
+    d = request.get_json()
+    r = comunidad.receta_trabajo(str(d["trabajo"]), d.get("version")) if d.get("trabajo") else comunidad.receta(str(d.get("id", "")))
+    if d.get("job"):
+        carpeta = base.guardada(d["job"])
+        if estados.get(d["job"], {}).get("ocupado"):
+            raise comunidad.Fallo("Esa canción está en proceso. Espera a que termine.")
+        comunidad.aplicar(carpeta, r["cambios"])
+        res = {"job": d["job"]}
+    elif r["video"]:
+        res = {"nuevo": agregar("https://youtu.be/" + r["video"], False, r["titulo"], receta=r["cambios"])}
+    else:
+        raise comunidad.Fallo("Esa canción es un archivo de otro equipo. Agrégalo aquí primero, con el mismo nombre.")
+    if d.get("id") and comunidad.cuenta():
+        try:
+            comunidad.pedir(f"preparaciones/{urllib.parse.quote(str(d['id']), safe='')}/uso", {})
+        except comunidad.Fallo:
+            pass  # solo es para el conteo
+    return jsonify(res)
+
+
+@app.post("/comunidad/marcar/<que>")
+def marcar_preparacion(que):
+    if que not in ("voto", "favorito", "reporte"):
+        abort(404)
+    d = request.get_json()
+    return jsonify(comunidad.pedir(f"preparaciones/{urllib.parse.quote(str(d['id']), safe='')}/{que}", {k: d[k] for k in ("si", "motivo", "detalle") if k in d}))
+
+
+@app.post("/comunidad/borrar/<que>")
+def borrar_comunidad(que):
+    if que not in ("trabajos", "preparaciones"):
+        abort(404)
+    return jsonify(comunidad.pedir(f"{que}/{urllib.parse.quote(str(request.get_json()['id']), safe='')}", metodo="DELETE"))
+
+
+@app.post("/comunidad/revisar/<job>")
+def revisar_compartir(job):
+    d = request.get_json()
+    r = comunidad.revisar(base.guardada(job), str(d.get("titulo", ""))[:120], str(d.get("artista", ""))[:120])
+    r.pop("lineas")
+    return jsonify(r)
+
+
+@app.post("/comunidad/compartir/<job>")
+def compartir(job):
+    return jsonify(comunidad.compartir(base.guardada(job), request.get_json()))
+
+
+@app.post("/comunidad/web")
+def abrir_comunidad():
+    ruta = str(request.get_json().get("ruta", "/"))
+    webbrowser.open(comunidad.SITIO + (ruta if re.fullmatch(r"/[\w/.-]*", ruta) else "/"))
+    return jsonify(ok=True)
+
+
 # ---------- Cantar en la pantalla ----------
 
 def pedir_ventana(_):
@@ -718,6 +854,8 @@ def main():
             movil.activar(base)
         except (OSError, SystemExit) as e:
             print("No pude activar el control desde el celular:", e, flush=True)
+    respaldo.start()
+    respaldo.todo()
     reanudar()
     if os.name == "nt":
         threading.Thread(target=sin_dormir, daemon=True).start()

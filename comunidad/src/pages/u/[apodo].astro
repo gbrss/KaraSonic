@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cancion from '../../components/Cancion.astro';
+import { deAutor } from '../../lib/datos';
+import { uno } from '../../lib/db';
+const u = await uno<{ id: string; apodo: string; creado: number }>('SELECT id, apodo, creado FROM usuarios WHERE apodo = ? AND bloqueado = 0', Astro.params.apodo!);
+if (!u) return Astro.rewrite('/404');
+const preps = (await deAutor(u.id, Astro.locals.usuario?.id)).filter((p) => p.estado === 'visible');
+const suma = (k: 'votos' | 'usos') => preps.reduce((a, p) => a + p[k], 0);
+---
+<Base titulo={`${u.apodo} en KaraSonic`} descripcion={`Las canciones que ${u.apodo} dejó listas para cantar en KaraSonic.`}>
+  <div class="max-w-6xl mx-auto px-5 pt-14">
+    <div class="flex items-center gap-5 mb-10">
+      <span class="size-20 shrink-0 rounded-3xl grid place-items-center text-3xl font-extrabold text-white bg-linear-135 from-violeta to-calipso">{u.apodo[0].toUpperCase()}</span>
+      <div class="min-w-0"><h1 class="text-3xl font-extrabold text-white truncate">{u.apodo}</h1><p class="mt-1 text-suave">{preps.length} {preps.length === 1 ? 'canción' : 'canciones'} · {suma('votos')} votos · {suma('usos')} usos</p></div>
+    </div>
+    {preps.length ? <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">{preps.map((p) => <Cancion p={p} />)}</div> : <p class="text-suave">Todavía no ha compartido canciones.</p>}
+  </div>
+</Base>

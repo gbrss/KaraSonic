@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import { interna } from '../../lib/rutas';
+const yo = Astro.locals.usuario;
+if (!yo) return Astro.redirect('/entrar');
+const sigue = interna(Astro.url.searchParams.get('sigue'));
+---
+<Base titulo="Elige tu apodo" oculta>
+  <section class="min-h-[70dvh] grid place-items-center px-5 py-16">
+    <form id="f" data-sigue={sigue} class="tarjeta p-8 md:p-10 w-full max-w-md">
+      <h1 class="text-2xl font-extrabold text-white">{yo.apodo ? 'Cambia tu apodo' : '¿Cómo te llamamos?'}</h1>
+      <p class="mt-3 text-suave">Es lo único que ven los demás. Tu nombre y tu correo no se muestran.</p>
+      <input class="campo mt-6" name="apodo" value={yo.apodo ?? ''} minlength="3" maxlength="20" required autocomplete="off" spellcheck="false" placeholder="Tu apodo" aria-label="Tu apodo" />
+      <p id="error" role="alert" class="mt-3 text-sm text-[#ffb4ad]"></p>
+      <button class="boton w-full mt-5">Guardar</button>
+    </form>
+  </section>
+</Base>
+<script>
+  const f = document.getElementById('f') as HTMLFormElement;
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await fetch('/api/yo', { method: 'POST', body: JSON.stringify({ apodo: new FormData(f).get('apodo') }) });
+    if (r.ok) location.href = f.dataset.sigue!;
+    else document.getElementById('error')!.textContent = ((await r.json()) as { error: string }).error;
+  });
+</script>

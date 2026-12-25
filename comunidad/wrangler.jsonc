@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "karasonic-comunidad",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "karasonic.kadmiel.cl", "custom_domain": true }],
+  "d1_databases": [
+    // database_id: se completa al crear la base (ver README)
+    { "binding": "DB", "database_name": "karasonic-comunidad", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ]
+}

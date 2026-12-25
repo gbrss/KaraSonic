@@ -1,0 +1,79 @@
+---
+import Base from '../../layouts/Base.astro';
+import { deCancion } from '../../lib/datos';
+import { uno } from '../../lib/db';
+import { MOTIVOS, etiquetaVoces, reloj } from '../../lib/reglas';
+const yo = Astro.locals.usuario;
+const c = await uno<{ id: string; titulo: string; artista: string }>('SELECT id, titulo, artista FROM canciones WHERE ruta = ?', Astro.params.ruta!);
+const preps = c ? await deCancion(c.id, yo?.id) : [];
+if (!c || !preps.length) return Astro.rewrite('/404');
+const primera = preps[0];
+---
+<Base titulo={`${c.titulo} — ${c.artista} | Karaoke en KaraSonic`} descripcion={`${preps.length === 1 ? 'Una preparación lista' : `${preps.length} preparaciones listas`} para cantar «${c.titulo}» de ${c.artista} con KaraSonic.`}>
+  <section class="relative overflow-hidden">
+    <img src={`https://i.ytimg.com/vi/${primera.video}/hqdefault.jpg`} alt="" onerror="this.remove()" class="absolute inset-0 size-full object-cover blur-3xl scale-125 opacity-45" />
+    <div class="absolute inset-0 bg-linear-to-b from-fondo/50 to-fondo"></div>
+    <div class="relative max-w-6xl mx-auto px-5 pt-14 pb-10 grid md:grid-cols-[minmax(0,26rem)_1fr] gap-9 items-center">
+      <button type="button" id="video" data-id={primera.video} aria-label="Ver el video original" class="relative aspect-video rounded-3xl overflow-hidden border border-borde bg-linear-150 from-[#2a1b5e] to-[#0d5a57] shadow-2xl">
+        <img src={`https://i.ytimg.com/vi/${primera.video}/hqdefault.jpg`} alt="" onerror="this.remove()" class="size-full object-cover" />
+        <span class="absolute inset-0 m-auto size-16 rounded-full bg-white text-fondo grid place-items-center text-2xl pl-1 shadow-xl">▶</span>
+      </button>
+      <div>
+        <p class="rotulo mb-3">{c.artista}</p>
+        <h1 class="text-3xl md:text-5xl font-extrabold text-white text-balance">{c.titulo}</h1>
+        <p class="mt-5 text-[#c9c6df]">Para cantarla, abre <b class="text-white">KaraSonic → Comunidad</b> y búscala por su nombre. Tu PC baja el video y arma el karaoke con la preparación que elijas.</p>
+        <a href="https://kadmiel.cl/KaraSonic" class="boton mt-6">Descargar KaraSonic</a>
+      </div>
+    </div>
+  </section>
+  <section class="max-w-6xl mx-auto px-5 mt-6">
+    <h2 class="text-2xl font-extrabold text-white mb-5">{preps.length === 1 ? 'Una preparación' : `${preps.length} preparaciones`}</h2>
+    <ul class="space-y-3">
+      {preps.map((p, i) => (
+        <li class="tarjeta p-5 flex flex-wrap items-center gap-4" id={p.id}>
+          <div class="min-w-0 flex-1 basis-64">
+            <p class="font-bold text-white">{i === 0 && preps.length > 1 && <span class="pastilla bg-violeta! text-white! mr-2">La preferida</span>}<a class="hover:text-calipso" href={`/u/${p.autor}`}>{p.autor}</a>{p.origen_autor && <span class="font-medium text-suave"> · mejora la de {p.origen_autor}</span>}</p>
+            <div class="mt-2.5 flex flex-wrap gap-1.5"><span class="pastilla">{etiquetaVoces(p.voces)}</span><span class="pastilla">{p.grabacion}</span><span class="pastilla">{p.lineas} líneas</span><span class="pastilla">{reloj(p.duracion)}</span>{p.usos > 0 && <span class="pastilla">{p.usos === 1 ? 'usada 1 vez' : `usada ${p.usos} veces`}</span>}</div>
+          </div>
+          <button type="button" class="boton2" data-accion="voto" data-id={p.id} aria-pressed={p.mi_voto ? 'true' : 'false'} disabled={!!p.mia}><span aria-hidden="true">{p.mi_voto ? '♥' : '♡'}</span> <b data-n>{p.votos}</b><span class="sr-only"> votos</span></button>
+          <button type="button" class="boton2" data-accion="favorito" data-id={p.id} aria-pressed={p.favorita ? 'true' : 'false'}>{p.favorita ? '★ Guardada' : '☆ Guardar'}</button>
+          {!p.mia && <button type="button" class="boton2 text-suave!" data-reportar={p.id}>Reportar</button>}
+        </li>
+      ))}
+    </ul>
+  </section>
+  <dialog id="reporte" class="m-auto w-[min(28rem,92vw)] rounded-3xl border border-borde bg-panel p-6 text-inherit backdrop:bg-black/70">
+    <form method="dialog" class="space-y-4">
+      <h2 class="text-xl font-bold text-white">Reportar esta preparación</h2>
+      <select class="campo" name="motivo" aria-label="Motivo">{Object.entries(MOTIVOS).map(([k, v]) => <option value={k}>{v}</option>)}</select>
+      <textarea class="campo py-3" rows="4" name="detalle" maxlength="1000" placeholder="Cuéntanos qué pasa"></textarea>
+      <div class="flex gap-3 justify-end"><button class="boton2" value="no">Volver</button><button class="boton" value="si">Enviar</button></div>
+    </form>
+  </dialog>
+  <p id="nota" role="status" class="fixed left-1/2 -translate-x-1/2 bottom-6 z-40 rounded-2xl border border-violeta bg-[#2b2352] px-5 py-3 font-semibold" hidden></p>
+</Base>
+<script is:inline define:vars={{ dentro: !!yo }}>
+  const nota = (t) => { const n = document.getElementById('nota'); n.textContent = t; n.hidden = false; clearTimeout(nota.t); nota.t = setTimeout(() => (n.hidden = true), 4000); };
+  const pedir = async (id, accion, datos) => {
+    const r = await fetch(`/api/preparaciones/${id}/${accion}`, { method: 'POST', body: JSON.stringify(datos) });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'No se pudo'); return d;
+  };
+  const entrar = () => (location.href = '/entrar?sigue=' + encodeURIComponent(location.pathname));
+  document.querySelectorAll('[data-accion]').forEach((b) => b.addEventListener('click', async () => {
+    if (!dentro) return entrar();
+    const si = b.getAttribute('aria-pressed') !== 'true';
+    try {
+      await pedir(b.dataset.id, b.dataset.accion, { si }); b.setAttribute('aria-pressed', String(si));
+      if (b.dataset.accion === 'voto') { b.firstElementChild.textContent = si ? '♥' : '♡'; const n = b.querySelector('[data-n]'); n.textContent = +n.textContent + (si ? 1 : -1); }
+      else b.textContent = si ? '★ Guardada' : '☆ Guardar';
+    } catch (e) { nota(e.message); }
+  }));
+  const hoja = document.getElementById('reporte'); let cual;
+  document.querySelectorAll('[data-reportar]').forEach((b) => b.addEventListener('click', () => { if (!dentro) return (location.href = '/reclamo?id=' + b.dataset.reportar); cual = b.dataset.reportar; hoja.showModal(); }));
+  hoja.addEventListener('close', async () => {
+    if (hoja.returnValue !== 'si') return; const f = new FormData(hoja.querySelector('form'));
+    try { await pedir(cual, 'reporte', { motivo: f.get('motivo'), detalle: f.get('detalle') }); nota('Gracias: lo revisaremos'); hoja.querySelector('form').reset(); } catch (e) { nota(e.message); }
+  });
+  const v = document.getElementById('video');
+  v.addEventListener('click', () => { const i = document.createElement('iframe'); i.src = `https://www.youtube-nocookie.com/embed/${v.dataset.id}?autoplay=1&rel=0`; i.allow = 'autoplay; encrypted-media; fullscreen'; i.title = 'Video original'; i.referrerPolicy = 'strict-origin-when-cross-origin'; i.className = 'w-full aspect-video rounded-3xl border border-borde'; v.replaceWith(i); });
+</script>

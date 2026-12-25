@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cancion from '../../components/Cancion.astro';
+import { deAutor, favoritas, limpiarCanciones, trabajos } from '../../lib/datos';
+import { hacer, orden, lote, todos } from '../../lib/db';
+import { quitarCookie } from '../../lib/sesion';
+const yo = Astro.locals.usuario;
+if (!yo) return Astro.redirect('/entrar');
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  if (f.get('que') === 'borrar' && f.get('seguro') === 'BORRAR') {
+    // Los contadores de otras preparaciones se corrigen antes de que sus votos desaparezcan
+    await lote(
+      orden('UPDATE preparaciones SET votos = votos - 1 WHERE id IN (SELECT preparacion FROM votos WHERE usuario = ?)', yo.id),
+      orden('UPDATE preparaciones SET usos = usos - 1 WHERE id IN (SELECT preparacion FROM usos WHERE usuario = ?)', yo.id),
+      orden(`UPDATE reportes SET correo = '' WHERE usuario = ?`, yo.id),
+      orden('DELETE FROM usuarios WHERE id = ?', yo.id),
+    );
+    await limpiarCanciones();
+    quitarCookie(Astro.cookies, Astro.url.protocol === 'https:');
+    return Astro.redirect('/?adios=1');
+  }
+  if (f.get('que') === 'sesion') await hacer('DELETE FROM sesiones WHERE id = ? AND usuario = ?', String(f.get('id')), yo.id);
+  return Astro.redirect('/cuenta');
+}
+if (!yo.apodo) return Astro.redirect('/cuenta/apodo');
+const [mios, compartidas, guardadas, equipos] = await Promise.all([trabajos(yo.id), deAutor(yo.id, yo.id), favoritas(yo.id),
+  todos<{ id: string; equipo: string; tipo: string; visto: number }>('SELECT id, equipo, tipo, visto FROM sesiones WHERE usuario = ? AND vence > ? ORDER BY visto DESC', yo.id, Date.now())]);
+const fecha = (t: number) => new Date(t).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Santiago' });
+---
+<Base titulo="Mi cuenta" oculta>
+  <div class="max-w-6xl mx-auto px-5 pt-12 space-y-14">
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="mr-auto min-w-0"><h1 class="text-3xl font-extrabold text-white truncate">{yo.apodo}</h1><p class="mt-1 text-suave truncate">{yo.correo}</p></div>
+      <a class="boton2" href={`/u/${yo.apodo}`}>Ver mi perfil</a><a class="boton2" href="/cuenta/apodo">Cambiar apodo</a><form method="post" action="/salir"><button class="boton2">Salir</button></form>
+    </div>
+    {yo.bloqueado ? <p class="rounded-2xl bg-[#3a1d2b] px-5 py-4 text-[#ffb4ad]">Tu cuenta está suspendida: puedes ver y exportar lo tuyo, pero no compartir.</p> : null}
+    <section>
+      <h2 class="text-xl font-bold text-white">Mis trabajos</h2><p class="mt-1 mb-5 text-suave">Solo tú los ves. Se respaldan desde KaraSonic y los abres en cualquiera de tus equipos.</p>
+      {mios.length ? <ul class="tarjeta divide-y divide-borde">{mios.map((t) => <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5" data-trabajo={t.id}><b class="flex-1 basis-60 min-w-0 truncate text-white">{t.titulo}</b><span class="text-sm text-suave">{fecha(t.actualizado)}{t.versiones > 1 && ` · ${t.versiones} versiones`}</span><button type="button" class="boton2 peligro min-h-10!" data-borrar={`/api/trabajos/${t.id}`} data-que={t.titulo}>Borrar</button></li>)}</ul>
+        : <p class="tarjeta p-7 text-suave">Todavía no hay ninguno. En KaraSonic, entra a <b class="text-white">Comunidad</b> y activa el respaldo.</p>}
+    </section>
+    <section>
+      <h2 class="text-xl font-bold text-white mb-5">Lo que compartí</h2>
+      {compartidas.length ? <ul class="tarjeta divide-y divide-borde">{compartidas.map((p) => <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5"><span class="flex-1 basis-60 min-w-0 truncate"><a class="font-bold text-white hover:text-calipso" href={`/c/${p.ruta}`}>{p.titulo}</a> <span class="text-suave">{p.artista}</span></span>{p.estado === 'visible' ? <><span class="text-sm text-suave">{p.votos} votos · {p.usos} usos</span><button type="button" class="boton2 peligro min-h-10!" data-borrar={`/api/preparaciones/${p.id}`} data-que={p.titulo}>Dejar de compartir</button></> : <span class="pastilla text-[#ffb4ad]!">Retirada por moderación</span>}</li>)}</ul>
+        : <p class="tarjeta p-7 text-suave">Cuando compartas una canción aparecerá aquí.</p>}
+    </section>
+    {guardadas.length > 0 && <section><h2 class="text-xl font-bold text-white mb-5">Guardadas</h2><div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">{guardadas.map((p) => <Cancion p={p} />)}</div></section>}
+    <section>
+      <h2 class="text-xl font-bold text-white mb-5">Equipos conectados</h2>
+      <ul class="tarjeta divide-y divide-borde">{equipos.map((s) => <li class="flex items-center gap-4 px-5 py-3.5"><span class="flex-1 min-w-0 truncate"><b class="text-white">{s.tipo === 'app' ? s.equipo : 'Navegador'}</b> <span class="text-sm text-suave">· {fecha(s.visto)}</span></span>{s.id === yo.sesion ? <span class="text-sm text-suave">Este</span> : <form method="post"><input type="hidden" name="que" value="sesion" /><input type="hidden" name="id" value={s.id} /><button class="boton2 min-h-10!">Desconectar</button></form>}</li>)}</ul>
+    </section>
+    <section class="tarjeta p-7">
+      <h2 class="text-xl font-bold text-white">Tus datos</h2><p class="mt-2 text-suave">Descarga todo lo que hay en tu cuenta, o bórrala para siempre.</p>
+      <a class="boton2 mt-5" href="/cuenta/exportar">Descargar mis datos</a>
+      <details class="mt-5"><summary class="peligro font-semibold">Borrar mi cuenta</summary>
+        <form method="post" class="mt-4 space-y-4 max-w-md"><input type="hidden" name="que" value="borrar" /><p class="text-suave">Se borran tus trabajos respaldados, lo que compartiste, tus votos y tu correo. No se puede deshacer. Las canciones de tu PC no se tocan.</p><label class="block">Escribe <b>BORRAR</b> para confirmar<input class="campo mt-2" name="seguro" required pattern="BORRAR" autocomplete="off" /></label><button class="boton2 peligro">Borrar todo</button></form>
+      </details>
+    </section>
+  </div>
+</Base>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-borrar]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(`${b.textContent}: «${b.dataset.que}». ¿Continuar?`)) return;
+    const r = await fetch(b.dataset.borrar!, { method: 'DELETE' });
+    if (r.ok) b.closest('li')!.remove(); else alert(((await r.json()) as { error: string }).error);
+  }));
+</script>

@@ -1,0 +1,36 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --color-fondo: #07060f;
+  --color-panel: #100e1c;
+  --color-campo: #1c1a30;
+  --color-borde: #2a2744;
+  --color-suave: #a5a1c2;
+  --color-calipso: #2dd4bf;
+  --color-violeta: #8b5cf6;
+}
+@layer base {
+  html { color-scheme: dark; scroll-behavior: smooth; }
+  body { @apply bg-fondo text-[#eceaf6] font-sans antialiased min-h-dvh flex flex-col; }
+  :focus-visible { outline: 2px solid var(--color-violeta); outline-offset: 3px; }
+  button, summary, select { cursor: pointer; }
+}
+@layer components {
+  .boton { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-6 min-h-12 font-bold text-white transition whitespace-nowrap; background: linear-gradient(95deg, #4f46e5, #8b5cf6); box-shadow: 0 10px 30px #5b45e555; }
+  .boton:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .boton2 { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-11 font-semibold bg-campo text-calipso transition whitespace-nowrap; }
+  .boton2:hover { background: #2a2748; }
+  .peligro { @apply text-[#ff9a92]; }
+  .tarjeta { @apply rounded-3xl border border-borde bg-panel/80; }
+  .campo { @apply w-full rounded-2xl bg-campo px-4 min-h-12 outline-none border border-transparent focus:border-violeta placeholder:text-[#7b7895]; }
+  .rotulo { @apply text-xs font-bold tracking-[.18em] uppercase text-calipso; }
+  .pastilla { @apply inline-flex items-center rounded-full bg-campo px-3 py-1 text-xs font-semibold text-suave; }
+  .texto { @apply max-w-2xl mx-auto leading-relaxed text-[#c9c6df]; }
+  .texto h1 { @apply text-3xl md:text-4xl font-extrabold text-white mb-3; }
+  .texto h2 { @apply text-xl font-bold text-white mt-10 mb-3; }
+  .texto p, .texto ul { @apply mb-4; }
+  .texto ul { @apply list-disc pl-5 space-y-1.5; }
+  .texto a { @apply text-calipso underline underline-offset-4; }
+}

@@ -1,0 +1,5 @@
+# Copia este archivo como .dev.vars para trabajar en tu equipo. En producción van como secretos del Worker.
+GOOGLE_ID=
+GOOGLE_SECRETO=
+# Correos de Google con acceso al panel, separados por comas
+ADMIN_CORREOS=

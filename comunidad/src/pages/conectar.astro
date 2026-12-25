@@ -1,0 +1,32 @@
+---
+// KaraSonic abre esta página en el navegador. Con tu permiso, le devuelve un código de un solo uso a tu propio equipo.
+import Base from '../layouts/Base.astro';
+import { azar, huella } from '../lib/cripto';
+import { ahora, hacer } from '../lib/db';
+import { limpio } from '../lib/reglas';
+const q = Astro.url.searchParams;
+const reto = q.get('reto') ?? '', puerto = Number(q.get('puerto')), estado = q.get('estado') ?? '', equipo = limpio(q.get('equipo'), 60) || 'tu equipo';
+const vale = /^[\w-]{43}$/.test(reto) && /^[\w-]{16,64}$/.test(estado) && Number.isInteger(puerto) && puerto >= 1024 && puerto <= 65535;
+const yo = Astro.locals.usuario, aqui = Astro.url.pathname + Astro.url.search;
+if (vale && !yo) return Astro.redirect('/entrar?sigue=' + encodeURIComponent(aqui));
+if (vale && yo && !yo.apodo) return Astro.redirect('/cuenta/apodo?sigue=' + encodeURIComponent(aqui));
+if (vale && yo && !yo.bloqueado && Astro.request.method === 'POST') {
+  const codigo = azar();
+  await hacer('DELETE FROM codigos WHERE vence < ?', ahora());
+  await hacer('INSERT INTO codigos (id, usuario, reto, vence) VALUES (?, ?, ?, ?)', await huella(codigo), yo.id, reto, ahora() + 120_000);
+  return Astro.redirect(`http://127.0.0.1:${puerto}/comunidad/vuelta?codigo=${codigo}&estado=${encodeURIComponent(estado)}`);
+}
+---
+<Base titulo="Conectar KaraSonic" oculta>
+  <section class="min-h-[70dvh] grid place-items-center px-5 py-16">
+    <div class="tarjeta p-8 md:p-10 w-full max-w-md text-center">
+      <img src="/icono.png" alt="" width="72" height="72" class="mx-auto rounded-2xl" />
+      {vale ? <>
+        <h1 class="mt-6 text-2xl font-extrabold text-white">¿Conectar KaraSonic?</h1>
+        <p class="mt-3 text-suave">El programa de <b class="text-white">{equipo}</b> podrá respaldar tus trabajos y compartir canciones como <b class="text-white">{yo!.apodo}</b>.</p>
+        <form method="post" class="mt-7 space-y-3"><button class="boton w-full">Conectar</button><a href="/cuenta" class="boton2 w-full">Ahora no</a></form>
+        <p class="mt-5 text-xs text-suave">Acepta solo si acabas de pulsar «Entrar» en KaraSonic.</p>
+      </> : <><h1 class="mt-6 text-2xl font-extrabold text-white">Ese enlace no sirve</h1><p class="mt-3 text-suave">Vuelve a KaraSonic y pulsa Entrar otra vez.</p></>}
+    </div>
+  </section>
+</Base>

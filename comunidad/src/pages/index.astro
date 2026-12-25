@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import Cancion from '../components/Cancion.astro';
+import { buscar } from '../lib/datos';
+const q = (Astro.url.searchParams.get('q') ?? '').slice(0, 100).trim();
+const yo = Astro.locals.usuario?.id;
+const [mejores, nuevas] = q ? [await buscar(q, yo, 'mejores', 48), []] : await Promise.all([buscar('', yo, 'mejores', 12), buscar('', yo, 'nuevas', 8)]);
+---
+<Base titulo={q ? `«${q}» en KaraSonic` : 'KaraSonic Comunidad: karaokes listos para cantar'} oculta={!!q}>
+  <section class="relative overflow-hidden">
+    <video class="absolute inset-0 size-full object-cover opacity-40" autoplay muted loop playsinline poster="/p-escenario.jpg" aria-hidden="true"><source src="/p-escenario.mp4" type="video/mp4" /></video>
+    <div class="absolute inset-0 bg-linear-to-b from-fondo/40 via-fondo/70 to-fondo"></div>
+    <div class:list={['relative max-w-3xl mx-auto px-5 text-center', q ? 'py-12' : 'pt-24 pb-20']}>
+      {!q && <>
+        <p class="rotulo mb-5">Hecho entre todos</p>
+        <h1 class="text-4xl md:text-6xl font-extrabold leading-[1.06] text-white">Alguien ya la dejó <span class="cantando">lista para cantar</span></h1>
+        <p class="mt-6 text-lg text-[#c9c6df]">Letras sincronizadas, voces y estilos de la comunidad. Elige una canción y KaraSonic hace el karaoke en tu PC.</p>
+      </>}
+      <form action="/" class="mt-9 flex gap-2 rounded-3xl border border-borde bg-panel/90 p-2 shadow-2xl shadow-violeta/20">
+        <input class="campo bg-transparent!" type="search" name="q" value={q} placeholder="Canción o artista" aria-label="Buscar canción o artista" />
+        <button class="boton">Buscar</button>
+      </form>
+    </div>
+  </section>
+  <div class="max-w-6xl mx-auto px-5 space-y-16">
+    <section>
+      <h2 class="text-2xl font-extrabold text-white mb-6">{q ? `Resultados para «${q}»` : 'Las más cantadas'}</h2>
+      {mejores.length ? <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">{mejores.map((p) => <Cancion p={p} />)}</div>
+        : <div class="tarjeta p-10 text-center"><p class="text-lg font-bold text-white">{q ? 'Todavía no está esa canción' : 'Aquí aparecerán las primeras canciones'}</p><p class="mt-2 text-suave">Prepárala en KaraSonic y sé la primera persona en compartirla.</p><a class="boton mt-6" href="https://kadmiel.cl/KaraSonic">Descargar KaraSonic</a></div>}
+    </section>
+    {nuevas.length > 0 && <section><h2 class="text-2xl font-extrabold text-white mb-6">Recién llegadas</h2><div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">{nuevas.map((p) => <Cancion p={p} />)}</div></section>}
+    {!q && <section>
+      <h2 class="text-2xl font-extrabold text-white mb-6">Cómo funciona</h2>
+      <ol class="grid md:grid-cols-3 gap-4">
+        {[['p-synthwave', 'Prepara', 'Haz tu karaoke en KaraSonic y corrige la letra y los tiempos.'], ['p-aurora', 'Comparte', 'Se suben los tiempos, las voces y el estilo. Nunca el audio ni el video.'], ['p-neon', 'Canta', 'Otra persona la elige, y su PC arma el karaoke con tu trabajo.']].map(([f, t, d], i) =>
+          <li class="tarjeta overflow-hidden"><video class="w-full aspect-video object-cover" autoplay muted loop playsinline preload="none" poster={`/${f}.jpg`} src={`/${f}.mp4`} aria-hidden="true"></video><div class="p-6"><h3 class="text-lg font-bold text-white">{i + 1}. {t}</h3><p class="mt-2 text-suave">{d}</p></div></li>)}
+      </ol>
+    </section>}
+  </div>
+</Base>
+<style>
+  .cantando { background: linear-gradient(90deg, #a78bfa, #2dd4bf) left / 0% 100% no-repeat, linear-gradient(#fff, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; animation: canta 6s linear infinite; }
+  @keyframes canta { 0% { background-size: 0% 100%, 100% 100%; } 60%, 92% { background-size: 100% 100%, 100% 100%; } 100% { background-size: 0% 100%, 100% 100%; } }
+  @media (prefers-reduced-motion: reduce) { .cantando { animation: none; background-size: 100% 100%, 100% 100%; } video { display: none; } }
+</style>

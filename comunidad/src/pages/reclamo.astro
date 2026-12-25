@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { huella } from '../lib/cripto';
+import { Falla, reportar } from '../lib/datos';
+let falla = '', listo = false, id = Astro.url.searchParams.get('id') ?? '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const enlace = String(f.get('id') ?? ''), correo = String(f.get('correo') ?? '').trim();
+  id = enlace.match(/([0-9a-f]{16})\/?$/)?.[1] ?? '';
+  const detalle = String(f.get('detalle') ?? '');
+  if (f.get('web')) listo = true;  // trampa para robots
+  else if (!id) falla = 'Copia el enlace que está en el botón Reportar de la preparación';
+  else if (!/^\S+@\S+\.\S+$/.test(correo)) falla = 'Escribe un correo para poder responderte';
+  else if (detalle.trim().length < 10) falla = 'Cuéntanos qué obra es y por qué la reclamas';
+  else try { await reportar(id, { correo, ip: (await huella(Astro.request.headers.get('cf-connecting-ip') ?? 'local')).slice(0, 16) }, 'derechos', detalle); listo = true; }
+    catch (e) { if (!(e instanceof Falla)) throw e; falla = e.message; }
+}
+---
+<Base titulo="Derechos de autor en KaraSonic" descripcion="Cómo pedir que se retire una preparación de la comunidad KaraSonic.">
+  <div class="px-5 pt-14"><div class="texto">
+    <h1>Derechos de autor</h1>
+    <p>Aquí no se alojan canciones, pistas ni videos: solo tiempos, voces y estilos hechos por la comunidad. Si crees que una preparación usa tu obra sin permiso, pide que la retiremos.</p>
+    {listo ? <p class="tarjeta p-6 text-white" role="status">Recibimos tu reclamo. Lo revisaremos y te responderemos a tu correo.</p> :
+    <form method="post" class="tarjeta p-6 space-y-4 not-italic">
+      {falla && <p class="rounded-xl bg-[#3a1d2b] px-4 py-3 text-[#ffb4ad]" role="alert">{falla}</p>}
+      <label class="block font-semibold text-white">Código o enlace de la preparación<input class="campo mt-2 font-normal" name="id" value={id} required /></label>
+      <label class="block font-semibold text-white">Tu correo<input class="campo mt-2 font-normal" type="email" name="correo" required maxlength="120" /></label>
+      <label class="block font-semibold text-white">Qué obra es y en qué calidad la reclamas<textarea class="campo mt-2 py-3 font-normal" name="detalle" rows="5" maxlength="1000" required></textarea></label>
+      <input name="web" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+      <button class="boton">Enviar reclamo</button>
+    </form>}
+  </div></div>
+</Base>

@@ -140,6 +140,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 #avisos{position:fixed;left:50%;top:46px;translate:-50%;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center}
 #avisos.abajo{top:auto;bottom:104px}
 .aviso{background:#2b2352;border:1px solid var(--vio);border-radius:14px;padding:11px 18px;display:flex;align-items:center;gap:14px;max-width:min(640px,86vw);box-shadow:0 14px 40px #000b;animation:sube .2s}.aviso button{height:34px;padding:0 14px;border-radius:10px;font-size:14px;background:#fff;color:#2b2352}@keyframes sube{from{opacity:0;translate:0 -12px}}
+#com-lista{flex:none}#com-que{flex:none}#com-nota{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
 #soltar{position:fixed;inset:46px 10px 10px;z-index:40;border:2px dashed var(--cal);border-radius:24px;background:#0b0916e6;display:grid;place-items:center;font-size:26px;font-weight:700;pointer-events:none}
 #sinc{position:fixed;inset:36px 0 0;z-index:12;background:radial-gradient(900px 500px at 50% 30%,#241a4d,#0b0916 70%);display:flex;flex-direction:column;padding:10px 24px 24px;gap:16px}
 #sinc .letras{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:18px}#s-ya{font-size:40px;font-weight:800;color:var(--cal);line-height:1.25}#s-luego{font-size:24px;color:var(--suave)}
@@ -161,6 +162,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
   <nav>
     <button data-ir="crear" class="si"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Crear<em id="n" hidden></em></button>
     <button data-ir="canciones"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Canciones</button>
+    <button data-ir="comunidad"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.800 3.500 5.500"/></svg>Comunidad</button>
     <button data-ir="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes<em id="hay-nueva" hidden>1</em></button>
   </nav>
   <div id="lado">
@@ -169,7 +171,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
       <div id="crear-dos">
         <section class="t" id="entrada">
           <div class="fila"><input id="url" placeholder="Enlace de YouTube o nombre de la canción" aria-label="Enlace de YouTube o nombre de la canción" autocomplete="off" spellcheck="false"><button id="pegar" style="height:54px"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></svg>Pegar</button></div>
-          <div id="previa" hidden><div class="mini" style="width:196px"><img alt=""></div><div class="crece"><h2 style="font-size:19px;overflow-wrap:anywhere"></h2><p class="g" style="margin-top:4px"></p><button class="chico" id="ya-esta" hidden style="margin-top:12px">Ya la tienes: abrirla</button></div></div>
+          <div id="previa" hidden><div class="mini" style="width:196px"><img alt=""></div><div class="crece"><h2 style="font-size:19px;overflow-wrap:anywhere"></h2><p class="g" style="margin-top:4px"></p><button class="chico" id="ya-esta" hidden style="margin-top:12px">Ya la tienes: abrirla</button> <button class="chico" id="hay-otras" hidden style="margin-top:12px"></button></div></div>
           <button class="p" id="preparar" style="height:56px;font-size:17px">Preparar canción</button>
           <div class="dos"><button id="varias"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7M18 13v7M14.500 16.500h7"/></svg>Varias o playlist</button><button id="archivo"><svg viewBox="0 0 24 24"><path d="M4 19V6a1 1 0 0 1 1-1h5l2 3h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>Archivo del PC</button></div>
           <p class="err" id="error" hidden></p>
@@ -186,6 +188,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
         <button class="chico opcion si" data-filtro="">Todas</button><button class="chico opcion" data-filtro="con">Con video</button><button class="chico opcion" data-filtro="sin">Sin video</button>
         <input id="buscar" placeholder="Buscar" aria-label="Buscar canción" style="width:220px;height:42px"></div>
       <div class="rejilla" id="lista"></div>
+    </main>
+
+    <main id="v-comunidad" hidden>
+      <div class="fila"><div class="crece"><h1>Comunidad</h1><p class="g corta" style="margin-top:4px">Canciones que alguien ya dejó listas para cantar.</p></div><button class="chico" id="com-cuenta"></button></div>
+      <div class="fila"><input id="com-buscar" placeholder="Canción o artista" aria-label="Buscar en la comunidad" spellcheck="false" autocomplete="off"><button class="p" id="com-ir">Buscar</button></div>
+      <div class="chips" id="com-que"></div>
+      <div id="com-lista"></div>
     </main>
 
     <main id="v-ajustes" hidden>
@@ -241,7 +250,7 @@ const nodo = (tipo, datos = {}, ...hijos) => { const n = document.createElement(
 const icono = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.innerHTML = d; return s; };
 const PLAY = '<path d="M8 5l11 7-11 7z" fill="currentColor"/>', PAUSA = '<path d="M9 6v12M15 6v12" stroke-width="3.500"/>';
 const dormir = ms => new Promise(r => setTimeout(r, ms));
-const pantallas = ["crear", "canciones", "ajustes"];
+const pantallas = ["crear", "canciones", "comunidad", "ajustes"];
 const reloj = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const sinTildes = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -313,7 +322,7 @@ function cerrarMenu() { document.querySelectorAll(".menu").forEach(m => m.remove
 function ver(v) {
   for (const x of pantallas) $("v-" + x).hidden = x !== v;
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("si", b.dataset.ir === v);
-  if (v === "ajustes") ajustes(); else canciones();
+  if (v === "ajustes") ajustes(); else canciones(); if (v === "comunidad") comunidad();
 }
 for (const b of document.querySelectorAll("[data-ir]")) b.onclick = () => ver(b.dataset.ir);
 
@@ -338,7 +347,8 @@ async function alEscribir() {
   p.querySelector("h2").textContent = id ? "Buscando el video…" : lista ? "Playlist de YouTube" : "No reconozco ese enlace";
   p.querySelector("p").textContent = id ? lista ? "Este enlace trae además una playlist" : "Video de YouTube" : "";
   const ya = id && biblio.find(c => c.yt === id); $("ya-esta").hidden = !ya; if (ya) $("ya-esta").onclick = () => abrir(ya.job);
-  if (!id) return;
+  $("hay-otras").hidden = true; if (!id) return;
+  if (cuenta.dentro) traer("/comunidad/lista/video?id=" + id).then(({preparaciones: l}) => { if (n !== vista || !l.length) return; const b = $("hay-otras"); b.hidden = false; b.textContent = l.length === 1 ? "Lista en la comunidad" : l.length + " versiones en la comunidad"; b.onclick = () => versiones(l); }, () => {});
   try { const {videos} = await pedir("/lista", {url: "https://youtu.be/" + id}); if (n === vista) p.querySelector("h2").textContent = videos[0].titulo.startsWith("http") ? "Video de YouTube" : videos[0].titulo; }
   catch (e) { if (n === vista) p.querySelector("h2").textContent = "Video de YouTube"; }
 }
@@ -431,6 +441,117 @@ $("varias").onclick = async () => {
   });
 };
 $("archivo").onclick = () => windows("archivo") || aviso("Disponible en el programa de Windows");
+
+// ---------- Comunidad ----------
+let cuenta = {}, comVista = "populares", comTurno = 0;
+const traer = async u => { const r = await fetch(u), d = await r.json().catch(() => ({})); if (!r.ok) throw Error(d.error || "No se pudo"); return d; };
+const VOCES = n => n === 1 ? "Una voz" : n === 2 ? "Dúo" : n + " voces", mini_ = v => foto(v ? "https://i.ytimg.com/vi/" + v + "/mqdefault.jpg" : "");
+async function verCuenta() { try { cuenta = await traer("/comunidad/cuenta"); } catch (e) {} $("com-cuenta").textContent = cuenta.dentro ? cuenta.apodo : "Entrar con Google"; $("com-cuenta").className = "chico" + (cuenta.dentro ? "" : " p"); }
+let entrando = 0;
+async function entrarCuenta() {
+  const yo = ++entrando; try { await pedir("/comunidad/entrar", {}); } catch (e) { return falla(e); }
+  aviso("Termina de entrar en tu navegador", null, null, 8000);
+  for (let i = 0; i < 400 && yo === entrando; i++) {  // el navegador le avisa al programa cuando termina
+    await dormir(2000); await verCuenta();
+    if (cuenta.dentro) { aviso("Hola, " + cuenta.apodo); if (!$("v-comunidad").hidden) comunidad(); if (!cuenta.respaldo && await confirmar("¿Respaldar tus trabajos?", "Tus letras, tiempos y estilos se guardan en tu cuenta, en privado, y puedes abrirlos en otro equipo. El audio y los videos no se suben.", "Respaldar")) respaldar(true); return; }
+  }
+}
+async function respaldar(activo) { try { await pedir("/comunidad/respaldo", {activo}); await verCuenta(); aviso(activo ? "Respaldo activado" : "Respaldo apagado"); } catch (e) { falla(e); } }
+const web = ruta => pedir("/comunidad/web", {ruta}).catch(falla);
+$("com-cuenta").onclick = () => !cuenta.dentro ? entrarCuenta() : menu($("com-cuenta"), [[cuenta.respaldo ? "✓ Respaldo activado" : "Activar el respaldo", () => respaldar(!cuenta.respaldo)], ["Mi cuenta en la web", () => web("/cuenta")],
+  ["Cerrar sesión", async () => { await pedir("/comunidad/salir", {}).catch(falla); comVista = "populares"; comunidad(); }, "mal"]]);
+const conCuenta = () => cuenta.dentro || (aviso("Para eso necesitas entrar con tu cuenta", "Entrar", entrarCuenta), false);
+$("com-ir").onclick = () => { comVista = "buscar"; comunidad(); }; $("com-buscar").onkeydown = e => { if (e.key === "Enter") $("com-ir").click(); };
+const VACIAS = {populares: ["Aquí aparecerán las primeras canciones", "Abre una canción tuya y elige «Compartir en la comunidad» en el menú de los tres puntos."], nuevas: ["Todavía no hay canciones", "Sé la primera persona en compartir una."],
+  buscar: ["Todavía no está esa canción", "Prepárala tú y compártela para que otros la canten."], guardadas: ["No has guardado canciones", "Pulsa la estrella en las que te gusten."], mias: ["Todavía no compartes canciones", "Abre una canción y elige «Compartir en la comunidad» en el menú de los tres puntos."]};
+async function comunidad() {
+  const turno = ++comTurno, q = $("com-buscar").value.trim(), lista = $("com-lista"); if (comVista === "buscar" && !q) comVista = "populares";
+  $("com-que").replaceChildren(...[["populares", "Más cantadas"], ["nuevas", "Nuevas"], ["guardadas", "Guardadas"], ["trabajos", "Mi respaldo"], ["mias", "Lo que compartí"]].map(([k, t]) =>
+    nodo("button", {className: "opcion" + (comVista === k ? " si" : ""), textContent: t, onclick: () => { if (k !== "populares" && k !== "nuevas" && !conCuenta()) return; comVista = k; $("com-buscar").value = ""; comunidad(); }})));
+  lista.replaceChildren(nodo("p", {className: "g", textContent: "Un momento…"})); await verCuenta();
+  const vacio = (t, d) => lista.replaceChildren(nodo("section", {className: "t"}, nodo("h2", {textContent: t}), nodo("p", {className: "g", style: "margin-top:8px", textContent: d})));
+  try {
+    if (comVista === "trabajos") {
+      const {trabajos} = await traer("/comunidad/lista/trabajos"); if (turno !== comTurno) return;
+      if (!trabajos.length) return vacio("Todavía no hay nada respaldado", cuenta.respaldo ? "Tus canciones se suben solas unos segundos después de editarlas." : "Activa el respaldo pulsando tu nombre, arriba a la derecha.");
+      return lista.replaceChildren(nodo("section", {className: "t", style: "padding:8px 20px"}, ...trabajos.map(t => {
+        const b = nodo("button", {className: "chico", textContent: "Opciones", onclick: () => opcionesTrabajo(t, b)});
+        return nodo("div", {className: "sel", style: "cursor:default"}, mini_(t.video), nodo("span", {className: "crece"}, nodo("b", {className: "corta", style: "display:block", textContent: t.titulo}), nodo("span", {className: "g", textContent: dia(t.actualizado / 1000) + (t.job ? ", está en este PC" : ", no está en este PC")})),
+          t.job ? null : nodo("button", {className: "chico p", textContent: "Traer", onclick: () => usar({trabajo: t.id})}), b);
+      })));
+    }
+    const u = {populares: "buscar", nuevas: "buscar?orden=nuevas", buscar: "buscar?q=" + encodeURIComponent(q), guardadas: "guardadas", mias: "mias"}[comVista];
+    const {preparaciones: l} = await traer("/comunidad/lista/" + u); if (turno !== comTurno) return;
+    if (!l.length) return vacio(...VACIAS[comVista]);
+    const propias = comVista === "mias";
+    lista.replaceChildren(nodo("div", {className: "rejilla"}, ...l.map(p => {
+      const m = mini_(p.video); m.append(nodo("span", {className: "q", textContent: reloj(p.duracion)}));
+      const abrirla = async () => { try { versiones(propias ? [p] : (await traer("/comunidad/lista/cancion?id=" + p.cancion)).preparaciones); } catch (e) { falla(e); } };
+      return nodo("div", {className: "cancion", tabIndex: 0, onclick: abrirla, onkeydown: e => { if (e.key === "Enter") abrirla(); }}, m, nodo("div", {className: "d"}, nodo("b", {className: "corta", textContent: p.titulo, title: p.titulo}), nodo("span", {className: "g corta", style: "display:block", textContent: p.artista}),
+        nodo("span", {className: "g", style: "font-size:12.5px", textContent: p.estado === "oculta" ? "Retirada por moderación" : [VOCES(p.voces), p.versiones > 1 && p.versiones + " versiones", p.votos && "♥ " + p.votos].filter(Boolean).join(" · ")})));
+    })));
+  } catch (e) { if (turno === comTurno) vacio("No se pudo abrir la comunidad", e.message); }
+}
+function opcionesTrabajo(t, boton) {
+  menu(boton, [t.job && ["Abrir", () => abrir(t.job)], t.job && t.versiones > 1 && ["Volver a una versión anterior", async () => {
+    let l; try { l = (await traer("/comunidad/lista/versiones?id=" + t.id)).versiones; } catch (e) { return falla(e); }
+    const v = await hoja(nodo("h2", {textContent: "Versiones de «" + t.titulo + "»"}), nodo("div", {className: "lista"}, ...l.map((x, i) => nodo("div", {className: "sel", onclick: () => cerrarHoja(x.id)}, nodo("span", {className: "crece", textContent: new Date(x.creado).toLocaleString("es", {dateStyle: "medium", timeStyle: "short"}) + (i ? "" : " (la última)")}), nodo("span", {className: "g", textContent: "Usar"})))));
+    if (v) usar({trabajo: t.id, version: v, job: t.job});
+  }], ["Borrar del respaldo", async () => { if (await confirmar("¿Borrar este respaldo?", "La canción de este PC no se toca.", "Borrar", true)) { await pedir("/comunidad/borrar/trabajos", {id: t.id}).catch(falla); comunidad(); } }, "mal"]]);
+}
+async function usar(d) {
+  try {
+    const r = await pedir("/comunidad/usar", d); cerrarHoja();
+    if (r.job) { await canciones(); await abrir(r.job); aviso("Listo: letra y estilo aplicados"); } else { aviso("Canción agregada a la cola", "Ver", () => ver("crear")); mirar(); }
+  } catch (e) { falla(e); }
+}
+// Las preparaciones de una canción, la preferida primero
+function versiones(l) {
+  if (!l.length) return aviso("Ya no está disponible");
+  const p0 = l[0], video = nodo("div", {className: "repro"}, nodo("iframe", {src: "https://www.youtube-nocookie.com/embed/" + p0.video + "?rel=0", allow: "autoplay; encrypted-media", referrerPolicy: "strict-origin-when-cross-origin", title: p0.titulo}));
+  const marcar = async (que, p, b, campo, pinta) => { if (!conCuenta()) return; const si = !p[campo]; try { await pedir("/comunidad/marcar/" + que, {id: p.id, si}); p[campo] = si; if (que === "voto") p.votos += si ? 1 : -1; b.textContent = pinta(); } catch (e) { falla(e); } };
+  return hoja(nodo("div", {className: "fila"}, nodo("div", {className: "crece"}, nodo("h2", {className: "corta", textContent: p0.titulo}), nodo("p", {className: "g corta", textContent: p0.artista})), nodo("button", {className: "chico plano", textContent: "Cerrar", onclick: () => cerrarHoja()})), video,
+    nodo("div", {className: "lista"}, ...l.map((p, i) => {
+      const corazon = () => (p.mi_voto ? "♥ " : "♡ ") + p.votos, estrella = () => p.favorita ? "★" : "☆";
+      const v = nodo("button", {className: "chico", title: "Votar", disabled: !!p.mia, textContent: corazon(), onclick: () => marcar("voto", p, v, "mi_voto", corazon)}), f = nodo("button", {className: "chico ico", title: "Guardar", ariaLabel: "Guardar", textContent: estrella(), onclick: () => marcar("favorito", p, f, "favorita", estrella)});
+      const dejar = async () => { if (!await confirmar("¿Dejar de compartirla?", "Quienes ya la usaron conservan su copia.", "Dejar de compartir", true)) return; try { await pedir("/comunidad/borrar/preparaciones", {id: p.id}); aviso("Ya no se comparte"); } catch (e) { falla(e); } if (!$("v-comunidad").hidden) comunidad(); };
+      const otras = nodo("button", {className: "chico ico plano", ariaLabel: "Más opciones", textContent: "···", onclick: () => menu(otras, [["Ver en la web", () => web("/c/" + p.ruta)], p.mia ? ["Dejar de compartir", dejar, "mal"] : ["Reportar", () => reportar(p), "mal"]])});
+      const usarla = async () => {
+        const ya = biblio.find(c => c.yt === p.video); if (!ya) return usar({id: p.id});
+        const que = await hoja(nodo("h2", {textContent: "Ya tienes esta canción"}), nodo("p", {className: "g", textContent: "Puedes poner esta letra y este estilo en la tuya. Los tuyos se reemplazan."}), nodo("div", {className: "dos"}, nodo("button", {textContent: "Abrir la mía", onclick: () => cerrarHoja("abrir")}), nodo("button", {className: "p", textContent: "Reemplazar", onclick: () => cerrarHoja("poner")})));
+        if (que === "abrir") abrir(ya.job); if (que === "poner") usar({id: p.id, job: ya.job});
+      };
+      return nodo("div", {className: "sel", style: "cursor:default"}, nodo("span", {className: "crece"}, nodo("b", {className: "corta", style: "display:block", textContent: p.autor + (p.origen_autor ? " · mejora la de " + p.origen_autor : "")}), nodo("span", {className: "g", textContent: [i === 0 && l.length > 1 && "La preferida", VOCES(p.voces), p.grabacion, p.usos && (p.usos === 1 ? "1 uso" : p.usos + " usos")].filter(Boolean).join(" · ")})),
+        v, f, nodo("button", {className: "chico p", textContent: "Usar", onclick: usarla}), otras);
+    })));
+}
+async function reportar(p) {
+  if (!conCuenta()) return;
+  const motivo = await hoja(nodo("h2", {textContent: "¿Qué pasa con esta preparación?"}), nodo("div", {className: "dos"}, ...[["sincronia", "Mal sincronizada"], ["ofensivo", "Contenido ofensivo"], ["derechos", "Derechos de autor"], ["otro", "Otro problema"]].map(([k, t]) => nodo("button", {textContent: t, onclick: () => cerrarHoja(k)}))));
+  if (motivo) pedir("/comunidad/marcar/reporte", {id: p.id, motivo}).then(() => aviso("Gracias: lo revisaremos"), falla);
+}
+async function compartir() {
+  if (!conCuenta()) return; const este = job; await guardar(true); aviso("Revisando la letra…");
+  let r; try { r = await pedir("/comunidad/revisar/" + este, {}); } catch (e) { return falla(e); }
+  const artista = nodo("input", {type: "text", value: r.artista, maxLength: 120, placeholder: "Artista", ariaLabel: "Artista"}), titulo = nodo("input", {type: "text", value: r.titulo, maxLength: 120, placeholder: "Canción", ariaLabel: "Canción"});
+  let grabacion = /en vivo|live/i.test(info.titulo) ? "en vivo" : /ac[uú]stic/i.test(info.titulo) ? "acústica" : "estudio";
+  const chips = nodo("div", {className: "chips"}), propia = nodo("input", {type: "checkbox", style: "width:20px;height:20px;flex:none;accent-color:var(--vio)"});
+  const pintar = () => chips.replaceChildren(...["estudio", "en vivo", "acústica", "otra"].map(g => nodo("button", {className: "opcion" + (g === grabacion ? " si" : ""), textContent: g[0].toUpperCase() + g.slice(1), onclick: () => { grabacion = g; pintar(); }}))); pintar();
+  const nota = nodo("p", {className: "g", id: "com-nota"}), si = nodo("button", {className: "p", textContent: "Compartir", onclick: () => cerrarHoja(true)}), citar = l => l.map(x => "«" + x + "»").join(", ");
+  const explicar = () => {
+    si.disabled = !(r.puede || propia.checked) || !titulo.value.trim() || !artista.value.trim();
+    nota.textContent = propia.checked ? "Se publicará el texto completo de la letra." : !r.lrclib ? "No encontré esta letra en LRCLIB. Corrige el artista y la canción, y pulsa Buscar otra vez." :
+      ["Se comparten los tiempos, las voces y el estilo. El texto lo trae cada equipo desde LRCLIB.", r.cambiadas.length && "Irán con el texto de LRCLIB: " + citar(r.cambiadas), r.faltan.length && (r.puede ? "No se compartirán, porque no están en LRCLIB: " : "Faltan demasiadas líneas en LRCLIB para compartirla: ") + citar(r.faltan)].filter(Boolean).join("\n");
+  };
+  const otra = nodo("button", {className: "chico", textContent: "Buscar otra vez", onclick: async () => { otra.disabled = true; try { r = await pedir("/comunidad/revisar/" + este, {titulo: titulo.value, artista: artista.value}); } catch (e) { falla(e); } otra.disabled = false; explicar(); }});
+  propia.onchange = titulo.oninput = artista.oninput = explicar; explicar();
+  if (!await hoja(nodo("h2", {textContent: "Compartir en la comunidad"}), nodo("div", {className: "dos"}, artista, titulo), nodo("div", {className: "fila"}, nodo("span", {className: "crece"}, chips), otra), nota,
+    nodo("label", {className: "fila g"}, propia, nodo("span", {textContent: "La canción es mía o tengo permiso para publicar su letra"})), nodo("div", {className: "dos"}, nodo("button", {textContent: "Volver", onclick: () => cerrarHoja()}), si))) return;
+  try {
+    const x = await pedir("/comunidad/compartir/" + este, {titulo: titulo.value, artista: artista.value, grabacion, propia: propia.checked});
+    if (x.igual) aviso("Ya estaba igual, hecha por " + x.igual + ": sumamos tu voto"); else aviso(x.actualizada ? "Actualizada en la comunidad" : "¡Compartida! Gracias por sumarla", "Ver", () => web("/c/" + x.ruta));
+  } catch (e) { falla(e); }
+}
 
 // ---------- Lo que está en movimiento ----------
 let antes = null;
@@ -977,7 +1098,7 @@ async function esperar() {
 }
 const nombre = () => info.titulo.replace(/[\\/:*?"<>|\x00-\x1f]/g, "").slice(0, 80).trim().replace(/\.+$/, "") || "Canción";
 $("mp3").onclick = async () => { const b = $("mp3"), id = job; b.disabled = true; aviso("Creando el MP3…"); try { const r = await pedir("/pista/" + id, {tono: est.tono}); aviso("MP3 listo", "Ver en la carpeta", () => windows("mostrar", {job: id, archivo: r.archivo})); } catch (e) { falla(e); } b.disabled = false; };
-$("mas").onclick = () => menu($("mas"), [info.video && ["Guardar copia del video…", () => windows("copiar", {job, archivo: info.video, nombre: nombre() + " (karaoke).mp4"})], ["Exportar letra (.lrc)…", () => windows("exportar", {nombre: nombre() + ".lrc", texto: letra()})], ["Importar letra (.lrc)…", () => windows("importar")], ["Pegar letra…", pegarLetra], ["Abrir su carpeta", () => windows("carpeta", {job})], ["Borrar canción", () => borrar({job, titulo: info.titulo}), "mal"]]);
+$("mas").onclick = () => menu($("mas"), [info.video && ["Guardar copia del video…", () => windows("copiar", {job, archivo: info.video, nombre: nombre() + " (karaoke).mp4"})], ["Exportar letra (.lrc)…", () => windows("exportar", {nombre: nombre() + ".lrc", texto: letra()})], ["Importar letra (.lrc)…", () => windows("importar")], ["Pegar letra…", pegarLetra], ["Compartir en la comunidad…", compartir], ["Abrir su carpeta", () => windows("carpeta", {job})], ["Borrar canción", () => borrar({job, titulo: info.titulo}), "mal"]]);
 
 // ---------- Sincronizar a mano ----------
 let s = null; const aS = $("a-sinc");
@@ -1056,7 +1177,7 @@ $("nueva").onclick = async () => {
 
 (async () => {
   pref = await pedir("/preferencias").catch(() => ({})); $("s-pausa").append(icono(PAUSA)); $("jugar").append(icono(PLAY));
-  await canciones(); await mirar(); windows("listo");
+  await canciones(); await mirar(); windows("listo"); verCuenta();
   pedir("/equipo").then(e => { $("tarjeta").textContent = e.nvidia ? e.nombre.replace(/^NVIDIA (GeForce )?/, "") : "Sin NVIDIA (usa el procesador)"; $("lento").hidden = e.nvidia; }).catch(() => $("tarjeta").textContent = "No se pudo revisar");
   for (;;) { await dormir(1000); await mirar(); if (!$("v-ajustes").hidden && $("editor").hidden && $("cel").classList.contains("si")) pintarCelular(await pedir("/celular").catch(() => ({}))); }
 })();

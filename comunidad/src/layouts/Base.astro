@@ -1,0 +1,54 @@
+---
+import '../styles/global.css';
+interface Props { titulo: string; descripcion?: string; oculta?: boolean }
+const { titulo, descripcion = 'Letras sincronizadas, voces y estilos listos para cantar, hechos por la comunidad de KaraSonic.', oculta = false } = Astro.props;
+const yo = Astro.locals.usuario;
+const imagen = new URL('/og.jpg', Astro.url.origin).href;
+const url = new URL(Astro.url.pathname, Astro.url.origin).href;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    {oculta && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/icono.png" />
+    <meta name="theme-color" content="#07060f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KaraSonic" />
+    <meta property="og:locale" content="es_CL" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={imagen} />
+    <meta property="og:image:secure_url" content={imagen} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Comunidad KaraSonic" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={imagen} />
+  </head>
+  <body>
+    <header class="sticky top-0 z-30 border-b border-borde/70 bg-fondo/75 backdrop-blur-xl">
+      <div class="max-w-6xl mx-auto px-5 h-16 flex items-center gap-4">
+        <a href="/" class="flex items-center gap-3 font-extrabold text-white mr-auto"><img src="/icono.png" alt="" width="34" height="34" class="rounded-xl" />KaraSonic<span class="hidden sm:inline font-medium text-suave">Comunidad</span></a>
+        <a href="https://kadmiel.cl/KaraSonic" class="hidden sm:inline text-sm font-semibold text-suave hover:text-white">Descargar la app</a>
+        {yo ? <a href="/cuenta" class="boton2 max-w-44"><span class="truncate">{yo.apodo ?? 'Mi cuenta'}</span></a> : <a href="/entrar" class="boton2">Entrar</a>}
+      </div>
+    </header>
+    <main class="flex-1"><slot /></main>
+    <footer class="border-t border-borde/70 mt-20">
+      <div class="max-w-6xl mx-auto px-5 py-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-suave">
+        <span class="mr-auto">Software libre, hecho por <a class="hover:text-white" href="https://kadmiel.cl">Kadmiel</a></span>
+        <a class="hover:text-white" href="/terminos">Términos</a>
+        <a class="hover:text-white" href="/privacidad">Privacidad</a>
+        <a class="hover:text-white" href="/reclamo">Derechos de autor</a>
+        <a href="/admin" aria-label="Panel de administración" class="text-lg hover:text-white">⚙</a>
+      </div>
+    </footer>
+  </body>
+</html>

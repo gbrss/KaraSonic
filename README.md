@@ -204,6 +204,8 @@ La ventana es de C# y muestra con WebView2 la interfaz (`static/pc.html`) que si
 ├── letras.py         LRCLIB, sincronización, voces y subtítulos
 ├── fondos.py         Pantallas animadas y efectos
 ├── rapida.py         Voz fuera por partes, para oír de inmediato
+├── comunidad.py      Cuenta, respaldo y preparaciones compartidas
+├── comunidad/        Sitio y API de la comunidad (en desarrollo)
 ├── linux/            Instalador y empaquetado para Linux
 ├── telefono/         App de Android
 ├── sala.py, movil.py Pantalla para cantar y control desde el celular

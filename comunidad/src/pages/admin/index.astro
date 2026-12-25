@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import { ahora, lote, orden, todos, uno } from '../../lib/db';
+import { MOTIVOS } from '../../lib/reglas';
+const yo = Astro.locals.usuario!;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), id = String(f.get('id') ?? ''), que = String(f.get('que') ?? '');
+  const anotar = orden('INSERT INTO bitacora (quien, accion, sobre, creado) VALUES (?, ?, ?, ?)', yo.correo, que, id, ahora());
+  if (que === 'ocultar') await lote(orden(`UPDATE preparaciones SET estado = 'oculta' WHERE id = ?`, id), orden('UPDATE reportes SET resuelto = 1 WHERE preparacion = ?', id), anotar);
+  if (que === 'mostrar') await lote(orden(`UPDATE preparaciones SET estado = 'visible' WHERE id = ?`, id), anotar);
+  if (que === 'descartar') await lote(orden('UPDATE reportes SET resuelto = 1 WHERE preparacion = ?', id), anotar);
+  if (que === 'suspender' && id !== yo.id) await lote(orden('UPDATE usuarios SET bloqueado = 1 WHERE id = ?', id), orden(`UPDATE preparaciones SET estado = 'oculta' WHERE usuario = ?`, id), orden('DELETE FROM sesiones WHERE usuario = ?', id), anotar);
+  if (que === 'reactivar') await lote(orden('UPDATE usuarios SET bloqueado = 0 WHERE id = ?', id), anotar);
+  return Astro.redirect('/admin' + Astro.url.search);
+}
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80), como = `%${q}%`;
+type Rep = { preparacion: string; motivo: string; detalle: string; correo: string; creado: number; apodo: string | null; titulo: string; artista: string; ruta: string; autor: string; autor_id: string; estado: string };
+const [n, reportes, preps, usuarios, bitacora] = await Promise.all([
+  uno<Record<string, number>>(`SELECT (SELECT COUNT(*) FROM usuarios) AS Usuarios, (SELECT COUNT(*) FROM trabajos) AS Trabajos, (SELECT COUNT(*) FROM canciones) AS Canciones, (SELECT COUNT(*) FROM preparaciones WHERE estado = 'visible') AS Preparaciones, (SELECT COUNT(*) FROM reportes WHERE resuelto = 0) AS Reportes`),
+  todos<Rep>(`SELECT r.preparacion, r.motivo, r.detalle, r.correo, r.creado, ru.apodo, c.titulo, c.artista, c.ruta, u.apodo AS autor, u.id AS autor_id, p.estado FROM reportes r JOIN preparaciones p ON p.id = r.preparacion JOIN canciones c ON c.id = p.cancion JOIN usuarios u ON u.id = p.usuario LEFT JOIN usuarios ru ON ru.id = r.usuario WHERE r.resuelto = 0 ORDER BY r.motivo = 'derechos' DESC, r.creado LIMIT 100`),
+  todos<{ id: string; titulo: string; artista: string; ruta: string; autor: string; estado: string; votos: number }>(`SELECT p.id, c.titulo, c.artista, c.ruta, u.apodo AS autor, p.estado, p.votos FROM preparaciones p JOIN canciones c ON c.id = p.cancion JOIN usuarios u ON u.id = p.usuario WHERE c.titulo LIKE ?1 OR c.artista LIKE ?1 OR u.apodo LIKE ?1 ORDER BY p.creado DESC LIMIT 30`, como),
+  todos<{ id: string; apodo: string | null; correo: string; bloqueado: number; creado: number; n: number }>(`SELECT id, apodo, correo, bloqueado, creado, (SELECT COUNT(*) FROM preparaciones p WHERE p.usuario = usuarios.id) AS n FROM usuarios WHERE COALESCE(apodo, '') LIKE ?1 OR correo LIKE ?1 ORDER BY creado DESC LIMIT 30`, como),
+  todos<{ quien: string; accion: string; sobre: string; creado: number }>('SELECT quien, accion, sobre, creado FROM bitacora ORDER BY id DESC LIMIT 20'),
+]);
+const fecha = (t: number) => new Date(t).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Santiago' });
+---
+<Base titulo="Panel de KaraSonic" oculta>
+  <div class="max-w-6xl mx-auto px-5 pt-12 space-y-12">
+    <h1 class="text-3xl font-extrabold text-white">Panel</h1>
+    <dl class="grid grid-cols-2 md:grid-cols-5 gap-3">{Object.entries(n ?? {}).map(([k, v]) => <div class="tarjeta p-5"><dt class="text-sm text-suave">{k}</dt><dd class="mt-1 text-3xl font-extrabold text-white">{v}</dd></div>)}</dl>
+    <section><h2 class="text-xl font-bold text-white mb-4">Reportes por revisar</h2>
+      {reportes.length ? <ul class="space-y-3">{reportes.map((r) => <li class="tarjeta p-5"><p><span class:list={['pastilla mr-2', r.motivo === 'derechos' && 'bg-[#5a2038]! text-white!']}>{MOTIVOS[r.motivo]}</span><a class="font-bold text-white hover:text-calipso" href={`/c/${r.ruta}`}>{r.titulo}</a> <span class="text-suave">{r.artista} · de {r.autor}</span></p>{r.detalle && <p class="mt-3 whitespace-pre-wrap break-words">{r.detalle}</p>}<p class="mt-2 text-sm text-suave">Reportó {r.correo || r.apodo || 'una cuenta borrada'} · {fecha(r.creado)}</p>
+        <div class="mt-4 flex flex-wrap gap-2">{([['ocultar', 'Retirar', r.preparacion], ['descartar', 'Descartar', r.preparacion], ['suspender', `Suspender a ${r.autor}`, r.autor_id]]).map(([que, t, id]) => <form method="post" data-seguro={que === 'suspender' ? t : undefined}><input type="hidden" name="que" value={que} /><input type="hidden" name="id" value={id} /><button class:list={['boton2 min-h-10!', que !== 'descartar' && 'peligro']}>{t}</button></form>)}</div></li>)}</ul> : <p class="tarjeta p-7 text-suave">Nada pendiente.</p>}
+    </section>
+    <form class="flex gap-2 max-w-lg"><input class="campo" type="search" name="q" value={q} placeholder="Canción, artista, apodo o correo" aria-label="Buscar" /><button class="boton">Buscar</button></form>
+    <section><h2 class="text-xl font-bold text-white mb-4">Preparaciones</h2><ul class="tarjeta divide-y divide-borde">{preps.map((p) => <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3"><span class="flex-1 basis-60 min-w-0 truncate"><a class="font-bold text-white hover:text-calipso" href={`/c/${p.ruta}`}>{p.titulo}</a> <span class="text-suave">{p.artista} · {p.autor}</span></span><span class="text-sm text-suave">{p.votos} votos</span><form method="post"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="que" value={p.estado === 'visible' ? 'ocultar' : 'mostrar'} /><button class:list={['boton2 min-h-10!', p.estado === 'visible' && 'peligro']}>{p.estado === 'visible' ? 'Retirar' : 'Volver a mostrar'}</button></form></li>)}</ul></section>
+    <section><h2 class="text-xl font-bold text-white mb-4">Usuarios</h2><ul class="tarjeta divide-y divide-borde">{usuarios.map((u) => <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3"><span class="flex-1 basis-60 min-w-0 truncate"><b class="text-white">{u.apodo ?? 'Sin apodo'}</b> <span class="text-suave">{u.correo}</span></span><span class="text-sm text-suave">{u.n} compartidas</span>{u.id !== yo.id && <form method="post" data-seguro={u.bloqueado ? undefined : `Suspender a ${u.apodo ?? u.correo}`}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="que" value={u.bloqueado ? 'reactivar' : 'suspender'} /><button class:list={['boton2 min-h-10!', !u.bloqueado && 'peligro']}>{u.bloqueado ? 'Reactivar' : 'Suspender'}</button></form>}</li>)}</ul></section>
+    {bitacora.length > 0 && <section><h2 class="text-xl font-bold text-white mb-4">Últimas acciones</h2><ul class="text-sm text-suave space-y-1.5">{bitacora.map((b) => <li>{fecha(b.creado)} · {b.quien} · {b.accion} · {b.sobre}</li>)}</ul></section>}
+  </div>
+</Base>
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-seguro]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(`${f.dataset.seguro}: se retira todo lo que compartió y se cierran sus sesiones. ¿Continuar?`)) e.preventDefault(); }));
+</script>

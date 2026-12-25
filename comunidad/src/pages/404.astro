@@ -1,0 +1,5 @@
+---
+import Base from '../layouts/Base.astro';
+Astro.response.status = 404;
+---
+<Base titulo="No encontrada" oculta><section class="min-h-[65dvh] grid place-items-center text-center px-5"><div><p class="text-7xl font-extrabold bg-linear-to-r from-violeta to-calipso bg-clip-text text-transparent">404</p><h1 class="mt-4 text-2xl font-bold text-white">Esta canción no está</h1><p class="mt-2 text-suave">Puede que hayan dejado de compartirla.</p><a class="boton mt-7" href="/">Ir a la comunidad</a></div></section></Base>
