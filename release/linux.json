@@ -1,5 +1,5 @@
 {
-  "version": "2.10",
-  "sha256": "74cc2f93b85242a10b8afa54c37ae7a599f28569eaa347994ade5969329c2cfe",
-  "notas": "Prueba de voz atenuada al instante: en Sonido, cambia entre IA y Rápida. KaraSonic ahora es GPL 3.0."
+  "version": "2.11",
+  "sha256": "1b74f3f6f0db34868422190a977b03b12c73b6b433b9d311325e4d79c802a735",
+  "notas": "Modo rápido nuevo: quita la voz por partes con inteligencia artificial y suena mientras termina. También sirve con canciones en mono."
 }
