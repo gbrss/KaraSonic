@@ -1,5 +1,5 @@
 {
-  "version": "2.9",
-  "sha256": "6edf1f39f586fea8a3fe3cac4ea91432b97300944915a493674a777727ef02e1",
-  "notas": "Cantar a 3 o 4 voces: cada una con su nombre y color, y líneas que cantan todos."
+  "version": "2.10",
+  "sha256": "a1f1035fdc2d0e07442cbd1599e7053fa5a87bde1c83181083e8f07b8ae4fb11",
+  "notas": "Prueba de voz atenuada al instante: en Sonido, cambia entre IA y Rápida. KaraSonic ahora es GPL 3.0."
 }
