@@ -12,7 +12,6 @@ declare global {
     interface Env {
       DB: D1Database;
       GOOGLE_ID?: string;
-      GOOGLE_SECRETO?: string;
       GOOGLE_SECRET?: string;
       ADMIN_CORREOS?: string;
       /** Solo para las pruebas en tu equipo: reemplaza las direcciones de Google. */

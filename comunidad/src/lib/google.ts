@@ -4,9 +4,9 @@ import { env } from 'cloudflare:workers';
 const sitio = () => env.GOOGLE_PRUEBA;
 const AUTORIZA = () => (sitio() ? `${sitio()}/autoriza` : 'https://accounts.google.com/o/oauth2/v2/auth');
 const TOKEN = () => (sitio() ? `${sitio()}/token` : 'https://oauth2.googleapis.com/token');
-// El secreto puede llamarse GOOGLE_SECRETO o GOOGLE_SECRET. Se quitan los espacios que a veces se pegan al copiarlo.
+// Se quitan los espacios que a veces se pegan al copiar los secretos.
 const cliente = () => env.GOOGLE_ID?.trim() ?? '';
-const secreto = () => (env.GOOGLE_SECRETO || env.GOOGLE_SECRET)?.trim() ?? '';
+const secreto = () => env.GOOGLE_SECRET?.trim() ?? '';
 export const listo = () => !!(cliente() && secreto());
 
 export function direccion(vuelta: string, estado: string, nonce: string, reto: string) {
