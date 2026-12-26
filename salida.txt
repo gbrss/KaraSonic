@@ -1,0 +1,517 @@
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq espeak-ng ffmpeg xvfb
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ espeak-ng -s 110 -w /tmp/voz.wav 'it always seems like time stands still. never gonna give you up. never gonna let you down.'
++ ffmpeg -v error -y -f lavfi -i testsrc=size=640x360:rate=30 -i /tmp/voz.wav -f lavfi -i sine=frequency=220 -filter_complex '[1:a][2:a]amix=inputs=2:duration=first:weights=1 0.2[a]' -map 0:v -map '[a]' -shortest -pix_fmt yuv420p /tmp/prueba.mp4
++ NAV='--remote-debugging-port=9222 --remote-allow-origins=*'
++ '[' -z '' ']'
++ sudo apt-get purge -y -qq google-chrome-stable chromium chromium-browser microsoft-edge-stable
++ sudo snap remove chromium
++ for n in google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge-stable
+++ command -v google-chrome-stable
++ r=
++ for n in google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge-stable
+++ command -v google-chrome
++ r=
++ for n in google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge-stable
+++ command -v chromium
++ r=/usr/bin/chromium
++ sudo rm -f /usr/bin/chromium
++ hash -r
+++ command -v chromium
++ r=
++ for n in google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge-stable
+++ command -v chromium-browser
++ r=/usr/bin/chromium-browser
++ sudo rm -f /usr/bin/chromium-browser
++ hash -r
+++ command -v chromium-browser
++ r=
++ for n in google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge-stable
+++ command -v brave-browser
++ r=
++ for n in google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge-stable
+++ command -v microsoft-edge-stable
++ r=
++ cp /tmp/prueba.mp4 /home/runner/prueba.mp4
++ ARCHIVO=/home/runner/prueba.mp4
++ CASA=/home/runner/KaraSonic
++ KARASONIC_FUENTE=file:///home/runner/work/KaraSonic/KaraSonic/release/
++ bash linux/instalar.sh
+
+[1;35m▸ Instalando lo que falta en el sistema: zenity xclip wl-clipboard libnotify-bin[0m
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+Hit:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble InRelease
+Hit:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates InRelease
+Hit:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-backports InRelease
+Hit:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security InRelease
+Hit:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  gstreamer1.0-gl gstreamer1.0-plugins-base libadwaita-1-0
+  libcairo-script-interpreter2 libcdparanoia0 libegl-mesa0 libegl1 libgles2
+  libgraphene-1.0-0 libgstreamer-gl1.0-0 libgstreamer-plugins-base1.0-0
+  libgtk-4-1 libgtk-4-bin libgtk-4-common libgtk-4-media-gstreamer libnotify4
+  liborc-0.4-0t64 libvisual-0.4-0 zenity-common
+Suggested packages:
+  gvfs libvisual-0.4-plugins notification-daemon
+The following NEW packages will be installed:
+  gstreamer1.0-gl gstreamer1.0-plugins-base libadwaita-1-0
+  libcairo-script-interpreter2 libcdparanoia0 libegl-mesa0 libegl1 libgles2
+  libgraphene-1.0-0 libgstreamer-gl1.0-0 libgstreamer-plugins-base1.0-0
+  libgtk-4-1 libgtk-4-bin libgtk-4-common libgtk-4-media-gstreamer
+  libnotify-bin libnotify4 liborc-0.4-0t64 libvisual-0.4-0 wl-clipboard xclip
+  zenity zenity-common
+0 upgraded, 23 newly installed, 0 to remove and 250 not upgraded.
+Need to get 11.6 MB of archives.
+After this operation, 45.0 MB of additional disk space will be used.
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+Get:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libgraphene-1.0-0 amd64 1.10.8-3build2 [46.2 kB]
+Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libegl-mesa0 amd64 25.2.8-0ubuntu0.24.04.5 [117 kB]
+Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libegl1 amd64 1.7.0-1build1 [28.7 kB]
+Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 liborc-0.4-0t64 amd64 1:0.4.38-1ubuntu0.1 [207 kB]
+Get:6 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgstreamer-plugins-base1.0-0 amd64 1.24.2-1ubuntu0.9 [864 kB]
+Get:7 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgstreamer-gl1.0-0 amd64 1.24.2-1ubuntu0.9 [214 kB]
+Get:8 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 gstreamer1.0-gl amd64 1.24.2-1ubuntu0.9 [116 kB]
+Get:9 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libcdparanoia0 amd64 3.10.2+debian-14build3 [48.5 kB]
+Get:10 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libvisual-0.4-0 amd64 0.4.2-2build1 [115 kB]
+Get:11 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 gstreamer1.0-plugins-base amd64 1.24.2-1ubuntu0.9 [722 kB]
+Get:12 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libcairo-script-interpreter2 amd64 1.18.0-3build1 [60.3 kB]
+Get:13 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libgles2 amd64 1.7.0-1build1 [17.1 kB]
+Get:14 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgtk-4-common all 4.14.5+ds-0ubuntu0.10 [1497 kB]
+Get:15 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgtk-4-1 amd64 4.14.5+ds-0ubuntu0.10 [3295 kB]
+Get:16 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libadwaita-1-0 amd64 1.5.0-1ubuntu2 [408 kB]
+Get:17 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgtk-4-bin amd64 4.14.5+ds-0ubuntu0.10 [3354 kB]
+Get:18 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libgtk-4-media-gstreamer amd64 4.14.5+ds-0ubuntu0.10 [67.8 kB]
+Get:19 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libnotify4 amd64 0.8.3-1build2 [25.6 kB]
+Get:20 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 libnotify-bin amd64 0.8.3-1build2 [9936 B]
+Get:21 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 wl-clipboard amd64 2.2.1-1build1 [33.4 kB]
+Get:22 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 xclip amd64 0.13-3 [17.6 kB]
+Get:23 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 zenity-common all 4.0.1-1build3 [259 kB]
+Get:24 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 zenity amd64 4.0.1-1build3 [72.0 kB]
+Fetched 11.6 MB in 0s (59.5 MB/s)
+Selecting previously unselected package libgraphene-1.0-0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 217480 files and directories currently installed.)
+Preparing to unpack .../00-libgraphene-1.0-0_1.10.8-3build2_amd64.deb ...
+Unpacking libgraphene-1.0-0:amd64 (1.10.8-3build2) ...
+Selecting previously unselected package libegl-mesa0:amd64.
+Preparing to unpack .../01-libegl-mesa0_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libegl-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libegl1:amd64.
+Preparing to unpack .../02-libegl1_1.7.0-1build1_amd64.deb ...
+Unpacking libegl1:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package liborc-0.4-0t64:amd64.
+Preparing to unpack .../03-liborc-0.4-0t64_1%3a0.4.38-1ubuntu0.1_amd64.deb ...
+Unpacking liborc-0.4-0t64:amd64 (1:0.4.38-1ubuntu0.1) ...
+Selecting previously unselected package libgstreamer-plugins-base1.0-0:amd64.
+Preparing to unpack .../04-libgstreamer-plugins-base1.0-0_1.24.2-1ubuntu0.9_amd64.deb ...
+Unpacking libgstreamer-plugins-base1.0-0:amd64 (1.24.2-1ubuntu0.9) ...
+Selecting previously unselected package libgstreamer-gl1.0-0:amd64.
+Preparing to unpack .../05-libgstreamer-gl1.0-0_1.24.2-1ubuntu0.9_amd64.deb ...
+Unpacking libgstreamer-gl1.0-0:amd64 (1.24.2-1ubuntu0.9) ...
+Selecting previously unselected package gstreamer1.0-gl:amd64.
+Preparing to unpack .../06-gstreamer1.0-gl_1.24.2-1ubuntu0.9_amd64.deb ...
+Unpacking gstreamer1.0-gl:amd64 (1.24.2-1ubuntu0.9) ...
+Selecting previously unselected package libcdparanoia0:amd64.
+Preparing to unpack .../07-libcdparanoia0_3.10.2+debian-14build3_amd64.deb ...
+Unpacking libcdparanoia0:amd64 (3.10.2+debian-14build3) ...
+Selecting previously unselected package libvisual-0.4-0:amd64.
+Preparing to unpack .../08-libvisual-0.4-0_0.4.2-2build1_amd64.deb ...
+Unpacking libvisual-0.4-0:amd64 (0.4.2-2build1) ...
+Selecting previously unselected package gstreamer1.0-plugins-base:amd64.
+Preparing to unpack .../09-gstreamer1.0-plugins-base_1.24.2-1ubuntu0.9_amd64.deb ...
+Unpacking gstreamer1.0-plugins-base:amd64 (1.24.2-1ubuntu0.9) ...
+Selecting previously unselected package libcairo-script-interpreter2:amd64.
+Preparing to unpack .../10-libcairo-script-interpreter2_1.18.0-3build1_amd64.deb ...
+Unpacking libcairo-script-interpreter2:amd64 (1.18.0-3build1) ...
+Selecting previously unselected package libgles2:amd64.
+Preparing to unpack .../11-libgles2_1.7.0-1build1_amd64.deb ...
+Unpacking libgles2:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libgtk-4-common.
+Preparing to unpack .../12-libgtk-4-common_4.14.5+ds-0ubuntu0.10_all.deb ...
+Unpacking libgtk-4-common (4.14.5+ds-0ubuntu0.10) ...
+Selecting previously unselected package libgtk-4-1:amd64.
+Preparing to unpack .../13-libgtk-4-1_4.14.5+ds-0ubuntu0.10_amd64.deb ...
+Unpacking libgtk-4-1:amd64 (4.14.5+ds-0ubuntu0.10) ...
+Selecting previously unselected package libadwaita-1-0:amd64.
+Preparing to unpack .../14-libadwaita-1-0_1.5.0-1ubuntu2_amd64.deb ...
+Unpacking libadwaita-1-0:amd64 (1.5.0-1ubuntu2) ...
+Selecting previously unselected package libgtk-4-bin.
+Preparing to unpack .../15-libgtk-4-bin_4.14.5+ds-0ubuntu0.10_amd64.deb ...
+Unpacking libgtk-4-bin (4.14.5+ds-0ubuntu0.10) ...
+Selecting previously unselected package libgtk-4-media-gstreamer.
+Preparing to unpack .../16-libgtk-4-media-gstreamer_4.14.5+ds-0ubuntu0.10_amd64.deb ...
+Unpacking libgtk-4-media-gstreamer (4.14.5+ds-0ubuntu0.10) ...
+Selecting previously unselected package libnotify4:amd64.
+Preparing to unpack .../17-libnotify4_0.8.3-1build2_amd64.deb ...
+Unpacking libnotify4:amd64 (0.8.3-1build2) ...
+Selecting previously unselected package libnotify-bin.
+Preparing to unpack .../18-libnotify-bin_0.8.3-1build2_amd64.deb ...
+Unpacking libnotify-bin (0.8.3-1build2) ...
+Selecting previously unselected package wl-clipboard.
+Preparing to unpack .../19-wl-clipboard_2.2.1-1build1_amd64.deb ...
+Unpacking wl-clipboard (2.2.1-1build1) ...
+Selecting previously unselected package xclip.
+Preparing to unpack .../20-xclip_0.13-3_amd64.deb ...
+Unpacking xclip (0.13-3) ...
+Selecting previously unselected package zenity-common.
+Preparing to unpack .../21-zenity-common_4.0.1-1build3_all.deb ...
+Unpacking zenity-common (4.0.1-1build3) ...
+Selecting previously unselected package zenity.
+Preparing to unpack .../22-zenity_4.0.1-1build3_amd64.deb ...
+Unpacking zenity (4.0.1-1build3) ...
+Setting up libcairo-script-interpreter2:amd64 (1.18.0-3build1) ...
+Setting up wl-clipboard (2.2.1-1build1) ...
+Setting up libcdparanoia0:amd64 (3.10.2+debian-14build3) ...
+Setting up libvisual-0.4-0:amd64 (0.4.2-2build1) ...
+Setting up liborc-0.4-0t64:amd64 (1:0.4.38-1ubuntu0.1) ...
+Setting up libegl-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libgles2:amd64 (1.7.0-1build1) ...
+Setting up libnotify4:amd64 (0.8.3-1build2) ...
+Setting up zenity-common (4.0.1-1build3) ...
+Setting up xclip (0.13-3) ...
+Setting up libnotify-bin (0.8.3-1build2) ...
+Setting up libegl1:amd64 (1.7.0-1build1) ...
+Setting up libgtk-4-common (4.14.5+ds-0ubuntu0.10) ...
+Setting up libgraphene-1.0-0:amd64 (1.10.8-3build2) ...
+Setting up libgstreamer-plugins-base1.0-0:amd64 (1.24.2-1ubuntu0.9) ...
+Setting up libgstreamer-gl1.0-0:amd64 (1.24.2-1ubuntu0.9) ...
+Setting up gstreamer1.0-plugins-base:amd64 (1.24.2-1ubuntu0.9) ...
+Setting up gstreamer1.0-gl:amd64 (1.24.2-1ubuntu0.9) ...
+Processing triggers for libglib2.0-0t64:amd64 (2.80.0-6ubuntu3.10) ...
+Setting up libgtk-4-1:amd64 (4.14.5+ds-0ubuntu0.10) ...
+Setting up libgtk-4-bin (4.14.5+ds-0ubuntu0.10) ...
+Processing triggers for hicolor-icon-theme (0.17-2) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+Setting up libadwaita-1-0:amd64 (1.5.0-1ubuntu2) ...
+Processing triggers for man-db (2.12.0-4build2) ...
+Not building database; man-db/auto-update is not 'true'.
+Setting up zenity (4.0.1-1build3) ...
+Setting up libgtk-4-media-gstreamer (4.14.5+ds-0ubuntu0.10) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+
+[1;35m▸ Instalando Chromium, que muestra la ventana de KaraSonic[0m
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  chromium-browser
+0 upgraded, 1 newly installed, 0 to remove and 250 not upgraded.
+Need to get 50.0 kB of archives.
+After this operation, 105 kB of additional disk space will be used.
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+Get:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 chromium-browser amd64 2:1snap1-0ubuntu2 [50.0 kB]
+Preconfiguring packages ...
+Fetched 50.0 kB in 0s (288 kB/s)
+Selecting previously unselected package chromium-browser.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 218646 files and directories currently installed.)
+Preparing to unpack .../chromium-browser_2%3a1snap1-0ubuntu2_amd64.deb ...
+=> Installing the chromium snap
+==> Checking connectivity with the snap store
+==> Installing the chromium snap
+Ensure prerequisites for "chromium" are available                              /Ensure prerequisites for "chromium" are available                              -Ensure prerequisites for "chromium" are available                              \Ensure prerequisites for "chromium" are available                              |Ensure prerequisites for "chromium" are available                              /Ensure prerequisites for "chromium" are available                              -Ensure prerequisites for "chromium" are available                              \Ensure prerequisites for "chromium" are available                              |Ensure prerequisites for "chromium" are available                              /Ensure prerequisites for "chromium" are available                              -Ensure prerequisites for "chromium" are available                              \Ensure prerequisites for "chromium" are available                              |Ensure prerequisites for "chromium" are available                              /Ensure prerequisites for "chromium" are available                              -Download snap "core26" (848) from channel "stable"                             \Download snap "core26" (848) from channel "stable"                             |Download snap "core26" (848) from channel "stable"                             /Download snap "core26" (848) from channel "stable"                             -Download snap "core26" (848) from channel "stable"                             \[?25l[7mDownload snap "core26" (848) from channel "stable" [0m           64%  398MB/s  58ms[7mDownload snap "core26" (848) from channel "stable"           100%  308MB/s 0.0ns[0mFetch and check assertions for snap "core26" (848)                             |Fetch and check assertions for snap "core26" (848)                             /Fetch and check assertions for snap "core26" (848)                             -Fetch and check assertions for snap "core26" (848)                             \Process delayed security backend side effects for affected snaps               |Mount snap "core26" (848)                                                      /Mount snap "core26" (848)                                                      -Ensure prerequisites for "gtk-common-themes" are available                     \Ensure prerequisites for "gtk-common-themes" are available                     |Download snap "bare" (5) from channel "stable"                                 /Download snap "bare" (5) from channel "stable"                                 -Download snap "bare" (5) from channel "stable"                                 \Download snap "bare" (5) from channel "stable"                                 |Download snap "bare" (5) from channel "stable"                                 /Download snap "bare" (5) from channel "stable"                                 -Fetch and check assertions for snap "bare" (5)                                 \Fetch and check assertions for snap "bare" (5)                                 |Fetch and check assertions for snap "bare" (5)                                 /Fetch and check assertions for snap "bare" (5)                                 -Fetch and check assertions for snap "bare" (5)                                 \Fetch and check assertions for snap "bare" (5)                                 |Fetch and check assertions for snap "bare" (5)                                 /Fetch and check assertions for snap "bare" (5)                                 -Fetch and check assertions for snap "bare" (5)                                 \Mount snap "bare" (5)                                                          |Make snap "bare" (5) available to the system                                   /Download snap "gtk-common-themes" (1535) from channel "stable"                 -Download snap "mesa-2604" (123) from channel "stable"                          \Download snap "mesa-2604" (123) from channel "stable"                          |Download snap "mesa-2604" (123) from channel "stable"                          /Download snap "mesa-2604" (123) from channel "stable"                          -Download snap "mesa-2604" (123) from channel "stable"                          \[?25l[7mDown[0mload snap "mesa-2604" (123) from channel "stable"          6% 67.7MB/s 2.99s[7mDownload sn[0map "mesa-2604" (123) from channel "stable"         15%  103MB/s 1.78s[7mDownload snap "me[0msa-2604" (123) from channel "stable"         22% 83.0MB/s 2.04s[7mDownload snap "mesa-2604[0m" (123) from channel "stable"         30% 98.8MB/s 1.51s[7mDownload snap "mesa-2604" (123) [0mfrom channel "stable"         41%  114MB/s 1.11s[7mDownload snap "mesa-2604" (123) from ch[0mannel "stable"         49%  121MB/s 901ms[7mDownload snap "mesa-2604" (123) from channel "s[0mtable"         59%  130MB/s 674ms[7mDownload snap "mesa-2604" (123) from channel "st[0mable"         60%  103MB/s 836ms[7mDownload snap "mesa-2604" (123) from channel "stable" [0m        68%  106MB/s 654ms[7mDownload snap "mesa-2604" (123) from channel "stable"        [0m 76%  112MB/s 455ms[7mDownload snap "mesa-2604" (123) from channel "stable"         82%[0m  105MB/s 364msSetup snap "cups" (1321) security profiles                                     |Setup snap "cups" (1321) security profiles                                     /Setup snap "cups" (1321) security profiles                                     -Setup snap "cups" (1321) security profiles                                     \Setup snap "cups" (1321) security profiles                                     |Setup snap "cups" (1321) security profiles                                     /Fetch and check assertions for snap "mesa-2604" (123)                          -Fetch and check assertions for snap "mesa-2604" (123)                          \Fetch and check assertions for snap "mesa-2604" (123)                          |[?25lMount snap "mesa-2604" (123)                                                   /Mount snap "mesa-2604" (123)                                                   -Mount snap "mesa-2604" (123)                                                   \Mount snap "mesa-2604" (123)                                                   |Mount snap "mesa-2604" (123)                                                   /Mount snap "mesa-2604" (123)                                                   -Mount snap "mesa-2604" (123)                                                   \Make snap "mesa-2604" (123) available to the system                            |[7mDownload snap "gnome-core26" (40) from channel "stable"      100%  409MB/s 0.0ns[0mFetch and check assertions for snap "gnome-core26" (40)                        /Setup snap "mesa-2604" (123) security profiles                                 -Run install hook of "mesa-2604" snap if present                                \Run install hook of "mesa-2604" snap if present                                |Run install hook of "mesa-2604" snap if present                                /Fetch and check assertions for snap "gnome-core26" (40)                        -Fetch and check assertions for snap "gnome-core26" (40)                        \Mount snap "gnome-core26" (40)                                                 |Mount snap "gnome-core26" (40)                                                 /Mount snap "gnome-core26" (40)                                                 -Setup snap "gnome-core26" (40) security profiles                               \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Automatically connect eligible plugs and slots of snap "chromium"              /Automatically connect eligible plugs and slots of snap "chromium"              -Automatically connect eligible plugs and slots of snap "chromium"              \Automatically connect eligible plugs and slots of snap "chromium"              |Process delayed security backend side effects for affected snaps               /Connect chromium:unity7 to snapd:unity7                                        -Process delayed security backend side effects for affected snaps               \Setup snap "chromium" (3622) security profiles                                 |Setup snap "chromium" (3622) security profiles                                 /Setup snap "chromium" (3622) security profiles                                 -Setup snap "chromium" (3622) security profiles                                 \Setup snap "chromium" (3622) security profiles                                 |Setup snap "chromium" (3622) security profiles                                 /Setup snap "chromium" (3622) security profiles                                 -Setup snap "chromium" (3622) security profiles                                 \Setup snap "chromium" (3622) security profiles                                 |Setup snap "chromium" (3622) security profiles                                 /Setup snap "chromium" (3622) security profiles                                 -Process delayed security backend side effects for affected snaps               \Run configure hook of "chromium" snap if present                               |Run configure hook of "chromium" snap if present                               /Run configure hook of "chromium" snap if present                               -Run configure hook of "chromium" snap if present                               \Run configure hook of "chromium" snap if present                               |Run configure hook of "chromium" snap if present                               /Run configure hook of "chromium" snap if present                               -Run configure hook of "chromium" snap if present                               \Run configure hook of "chromium" snap if present                               |Run configure hook of "chromium" snap if present                               /Run configure hook of "chromium" snap if present                               -Run configure hook of "chromium" snap if present                               \Run configure hook of "chromium" snap if present                               |Run service command "stop" for services ["daemon"] of snap "chromium"          /Process delayed security backend side effects for affected snaps               -Process delayed security backend side effects for affected snaps               \Process delayed security backend side effects for affected snaps               |Process delayed security backend side effects for affected snaps               /[0m[?25h[Kchromium 159.0.8154.112 from Canonical[32m✓[0m installed
+=> Snap installation complete
+Unpacking chromium-browser (2:1snap1-0ubuntu2) ...
+Setting up chromium-browser (2:1snap1-0ubuntu2) ...
+Processing triggers for hicolor-icon-theme (0.17-2) ...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+
+[1;35m▸ Descargando KaraSonic[0m
+######################################################################## 100.0%
+
+[1;35m▸ Descargando uv (instala Python)[0m
+#=#=#                                                                          ##################################                                        48.3%######################################################################## 100.0%
+
+[1;35m▸ Descargando FFmpeg[0m
+#=#=#                                                                          ##O#-#                                                                         ####                                                                       6.9%##################################                                        47.9%#########################################################                 80.0%######################################################################## 100.0%
+
+[1;35m▸ Descargando Deno[0m
+#=#=#                                                                          ##O#-#                                                                         #######                                                                   10.3%########################################################                  78.4%######################################################################## 100.0%
+
+[1;35m▸ Preparando Python[0m
+Downloading cpython-3.11.18-linux-x86_64-gnu (download) (27.2MiB)
+ Downloaded cpython-3.11.18-linux-x86_64-gnu (download)
+Using CPython 3.11.18
+Creating virtual environment at: /home/runner/KaraSonic/python
+Activate with: /home/runner/KaraSonic/python/bin/activate
+
+[1;35m▸ Instalando la inteligencia artificial para el procesador (es lo que más pesa)[0m
+Using Python 3.11.18 environment at: /home/runner/KaraSonic/python
+Resolved 10 packages in 241ms
+Downloading networkx (2.0MiB)
+Downloading torchaudio (1.7MiB)
+Downloading sympy (5.9MiB)
+Downloading torch (170.4MiB)
+ Downloaded torchaudio
+ Downloaded networkx
+ Downloaded sympy
+ Downloaded torch
+Prepared 10 packages in 1.52s
+Installed 10 packages in 111ms
+ + filelock==4.6.1
+ + fsspec==2026.9.0
+ + jinja2==3.1.6
+ + markupsafe==3.0.3
+ + mpmath==1.3.0
+ + networkx==3.6.1
+ + sympy==1.13.1
+ + torch==2.6.0+cpu
+ + torchaudio==2.6.0+cpu
+ + typing-extensions==4.16.0
+Using Python 3.11.18 environment at: /home/runner/KaraSonic/python
+Resolved 58 packages in 964ms
+   Building demucs==4.0.1
+Downloading brotli (1.4MiB)
+Downloading soundfile (1.3MiB)
+Downloading av (34.9MiB)
+Downloading onnxruntime (26.5MiB)
+Downloading tokenizers (3.2MiB)
+Downloading numpy (16.1MiB)
+Downloading yt-dlp (3.1MiB)
+Downloading faster-whisper (1.1MiB)
+Downloading pycryptodomex (2.2MiB)
+Downloading hf-xet (4.2MiB)
+Downloading ctranslate2 (29.2MiB)
+ Downloaded faster-whisper
+ Downloaded soundfile
+ Downloaded brotli
+ Downloaded pycryptodomex
+ Downloaded yt-dlp
+ Downloaded tokenizers
+ Downloaded hf-xet
+      Built demucs==4.0.1
+ Downloaded numpy
+ Downloaded onnxruntime
+ Downloaded ctranslate2
+ Downloaded av
+Prepared 48 packages in 596ms
+Installed 48 packages in 126ms
+ + anyio==4.16.0
+ + av==18.1.1
+ + blinker==1.9.0
+ + brotli==1.2.1
+ + certifi==2026.11.20
+ + cffi==2.1.1
+ + charset-normalizer==3.5.3
+ + click==8.5.1
+ + cloudpickle==3.1.3
+ + ctranslate2==4.9.5
+ + demucs==4.0.1
+ + dora-search==0.1.13
+ + einops==0.8.2
+ + faster-whisper==1.2.1
+ + flask==3.1.3
+ + flatbuffers==26.12.11
+ + h11==0.16.0
+ + hf-xet==1.8.2
+ + httpcore2==2.18.2
+ + httpx2==2.18.2
+ + huggingface-hub==2.8.0
+ + idna==3.22
+ + itsdangerous==2.2.0
+ + julius==0.2.8
+ + lameenc==1.9.0
+ + mutagen==1.48.1
+ + numpy==2.4.6
+ + omegaconf==2.4.0
+ + onnxruntime==1.32.0
+ + openunmix==1.3.0
+ + packaging==26.4
+ + protobuf==7.37.1
+ + pycparser==3.12
+ + pycryptodomex==3.24.2
+ + pyyaml==6.0.5
+ + requests==2.34.2
+ + retrying==1.4.2
+ + soundfile==0.14.0
+ + submitit==1.5.4
+ + tokenizers==0.23.3
+ + tqdm==4.70.2
+ + treetable==0.2.6
+ + truststore==0.10.5
+ + urllib3==2.8.1
+ + websockets==17.4
+ + werkzeug==3.1.9
+ + yt-dlp==2026.12.12
+ + yt-dlp-ejs==0.9.0
+
+[1;35m▸ Descargando los modelos de voz y de letra[0m
+Downloading: "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th" to /home/runner/KaraSonic/modelos/torch/hub/checkpoints/955717e8-8726e21a.th
+  0%|          | 0.00/80.2M [00:00<?, ?B/s] 17%|█▋        | 13.9M/80.2M [00:00<00:00, 135MB/s] 53%|█████▎    | 42.5M/80.2M [00:00<00:00, 229MB/s] 81%|████████  | 64.8M/80.2M [00:00<00:00, 225MB/s]100%|██████████| 80.2M/80.2M [00:00<00:00, 229MB/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+[1;35m▸ ¡Listo! Abre KaraSonic desde el menú de aplicaciones o escribe: /home/runner/KaraSonic/karasonic[0m
++ SRC=/home/runner/work/KaraSonic/KaraSonic
++ mkdir -p /tmp/nueva
++ mkdir -p /tmp/nueva/x
++ tar -xzf release/KaraSonic-linux.tar.gz -C /tmp/nueva/x
++ echo 9.9
++ tar -czf /tmp/nueva/KaraSonic-linux.tar.gz -C /tmp/nueva/x .
+++ sha256sum /tmp/nueva/KaraSonic-linux.tar.gz
+++ cut '-d ' -f1
++ echo '{"version":"9.9","sha256":"f1676ec36bbf651ed7e3897046866ed5ed4c2b916d59fc33d850a8ed18ad0b4b"}'
++ rm -rf /tmp/nueva/x
++ chmod -R 755 /tmp/nueva
++ '[' -z '' ']'
++ cp -r /tmp/nueva /home/runner/nueva
++ FUENTE=file:///home/runner/nueva/
++ correr 'cat $HOME/.local/share/applications/karasonic.desktop; (KARASONIC_FUENTE=file:///home/runner/nueva/ KARASONIC_NAVEGADOR='\''--remote-debugging-port=9222 --remote-allow-origins=*'\'' KARASONIC_NAVEGADOR_PANTALLA='\''--remote-debugging-port=9223 --remote-allow-origins=*'\'' setsid xvfb-run -a -s '\''-screen 0 1366x768x24'\'' /home/runner/KaraSonic/karasonic </dev/null >/dev/null 2>&1 &)'
++ bash -c 'cat $HOME/.local/share/applications/karasonic.desktop; (KARASONIC_FUENTE=file:///home/runner/nueva/ KARASONIC_NAVEGADOR='\''--remote-debugging-port=9222 --remote-allow-origins=*'\'' KARASONIC_NAVEGADOR_PANTALLA='\''--remote-debugging-port=9223 --remote-allow-origins=*'\'' setsid xvfb-run -a -s '\''-screen 0 1366x768x24'\'' /home/runner/KaraSonic/karasonic </dev/null >/dev/null 2>&1 &)'
+[Desktop Entry]
+Type=Application
+Name=KaraSonic
+Comment=Crea videos de karaoke
+Exec="/home/runner/KaraSonic/karasonic"
+Icon=/home/runner/KaraSonic/app/static/icono.png
+Terminal=false
+Categories=AudioVideo;Audio;Video;
+StartupWMClass=KaraSonic
++ '[' -z '' ']'
++ sleep 45
++ ps -eo args
++ grep -i '[c]hrom'
++ head -3
++ cut -c1-600
+/snap/chromium/3622/usr/lib/chromium-browser/chrome --password-store=basic --gtk-version=3 --disable-features=TFLiteLanguageDetectionEnabled --app=http://127.0.0.1:34187/ --user-data-dir=/home/runner/KaraSonic/perfil --class=KaraSonic --no-first-run --no-default-browser-check --password-store=basic --disable-features=Translate --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 --remote-allow-origins=* --window-size=1100,760
+/snap/chromium/3622/usr/lib/chromium-browser/chrome_crashpad_handler --monitor-self --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=4,65568 --database=/home/runner/snap/chromium/common/chromium/Crash Reports --annotation=channel=snap --annotation=lsb-release=Ubuntu Core 26 --annotation=plat=Linux --annotation=prod=Chrome_Linux --annotation=ver=159.0.8154.112 --initial-client-fd=7 --shared-client-connection
+/snap/chromium/3622/usr/lib/chromium-browser/chrome_crashpad_handler --no-periodic-tasks --monitor-self-annotation=ptype=crashpad-handler --database=/home/runner/snap/chromium/common/chromium/Crash Reports --annotation=channel=snap --annotation=lsb-release=Ubuntu Core 26 --annotation=plat=Linux --annotation=prod=Chrome_Linux --annotation=ver=159.0.8154.112 --initial-client-fd=4 --shared-client-connection
++ curl -s -m 5 http://127.0.0.1:9222/json/version
+{
+   "Browser": "Chrome/159.0.8154.112",
+   "File-Path-Style": "posix",
+   "Protocol-Version": "1.3",
+   "User-Agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+   "V8-Version": "15.9.128.73",
+   "WebKit-Version": "537.36 (@320e043c27115e490236803d38a3bac84239eff5)",
+   "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/browser/b973d5da-6567-4ca5-b777-2f60f1504426"
+}
++ ss -ltnp
++ grep -i chrom
+LISTEN 0      10         127.0.0.1:9222       0.0.0.0:*    users:(("chrome",pid=7205,fd=97))
+++ ps -eo args
+++ grep -o '[X]vfb :[0-9]*'
+++ grep -o ':[0-9]*'
+++ head -1
++ X=:99
+++ ps -eo args
+++ grep -o '\-auth /tmp/xvfb-run[^ ]*'
+++ head -1
+++ cut '-d ' -f2
++ A=/tmp/xvfb-run.9igUTg/Xauthority
++ XAUTHORITY=/tmp/xvfb-run.9igUTg/Xauthority
++ ffmpeg -v error -y -f x11grab -video_size 1366x768 -i :99 -frames:v 1 r/00-escritorio.png
++ node pruebas/linux.js /home/runner/prueba.mp4
+inicio [true,true,"Hay una versión nueva: 9.9","probably","it/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"]
+canción lista en 23 s []
+letra oída: [00:00.00] It always seems like time stands still never
+[00:03.82] gonna give you up,
+[00:05.20] never gonna let you down.
+video en 0 s
+video ["karaoke.mp4",1280,720,4,null]
+pantalla [1050,748,7.45198,false,false]
+tras cerrar la pantalla http://127.0.0.1:34187/ {"actual":null,"cola":[],"dur":0,"pantalla":false,"pausado":false,"pos":0,"vez":2,"volumen":100}
+búsqueda 15 resultados
+comunidad: 3:31A Jesús Seguiré feat. Job GonzálezTWICE MÚSICAUna voz
+ajustes  |       Ajustes |        |         Controlar desde el celularCon KaraSonic Remoto y la misma red Wi-Fi |           Escribe esta clave en el celular |            |           Abrir firewallClave nuevaSi el celular no conecta, pulsa Abrir firewall. Úsalo solo en tu casa, no en redes públicas. |         ActualizacionesHay una versión nueva: 9.9Actualizar |         Este PCTarjeta gráficaSin NVIDIA (usa el procesador)Espacio de tus canciones3 MB (quedan 91,8 GB)Descargador de YouTubeVersión 2026.12.12ActualizarAbrir carpeta de canciones |         Acerca deKaraSonic es software libre (GPL 3.0), hecho por Kadmiel. El modo rápido usa un modelo de Ultimate Vocal Remover. Úsalo con canciones que tengas derecho a usar.Página webVer registro |     
+actualización Actualizar
+después de actualizar ["Versión 9.9",["prueba"]]
++ correr '/home/runner/KaraSonic/python/bin/python /home/runner/work/KaraSonic/KaraSonic/pruebas/letras_reales.py /home/runner/KaraSonic/app; echo letras reales: $?'
++ bash -c '/home/runner/KaraSonic/python/bin/python /home/runner/work/KaraSonic/KaraSonic/pruebas/letras_reales.py /home/runner/KaraSonic/app; echo letras reales: $?'
+✓ Queen - Bohemian Rhapsody (Official Video) → Bohemian Rhapsody - Queen - Bohemian Rhapsody - Queen · faltan 1 de 63, 107 tramos · estudio
+✓ Soda Stereo - De Música Ligera (Video Oficial) → Soda Stereo - Soda Stereo - De Música Ligera · faltan 0 de 15, 32 tramos · estudio
+✓ Los Prisioneros - Tren al Sur → Los Prisioneros - Los Prisioneros - Tren Al Sur · faltan 1 de 38, 67 tramos · estudio
+✓ a-ha - Take On Me (Official Video) [4K] → Take On Me - A-Ha - Take On Me - A-Ha · faltan 2 de 33, 54 tramos · estudio
+✓ Shakira - Antología (En vivo) → Shakira - Antología · faltan 1 de 36, 65 tramos · en vivo
+✓ Los Bunkers - Llueve sobre la ciudad → Los Bunkers - Llueve Sobre La Ciudad · faltan 0 de 40, 80 tramos · estudio
+letras reales: 0
++ correr 'for o in "--multiple --file-filter=Audio|*.mp3" "--save --confirm-overwrite --filename=$HOME/a.lrc"; do timeout 6 xvfb-run -a zenity --file-selection $o 2>/dev/null; echo "zenity $? (124 = abrió)"; done'
++ bash -c 'for o in "--multiple --file-filter=Audio|*.mp3" "--save --confirm-overwrite --filename=$HOME/a.lrc"; do timeout 6 xvfb-run -a zenity --file-selection $o 2>/dev/null; echo "zenity $? (124 = abrió)"; done'
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(zenity:15288): Gtk-WARNING **: 16:43:51.194: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+Gtk-Message: 16:43:51.707: GtkDialog mapped without a transient parent. This is discouraged.
+zenity 124 (124 = abrió)
+Warning: --confirm-overwrite is deprecated and will be removed in a future version of zenity. Ignoring.
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(zenity:15335): Gtk-WARNING **: 16:43:55.983: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+Gtk-Message: 16:43:56.080: GtkDialog mapped without a transient parent. This is discouraged.
+zenity 124 (124 = abrió)
++ sleep 8
++ correr 'pgrep -af '\''anfitrion.py|demucs|ffmpeg'\'' | grep -v pgrep || echo '\''nada quedó abierto'\''; echo REGISTRO; grep -v '\''" 200 -'\'' /home/runner/KaraSonic/registro.txt | tail -40'
++ bash -c 'pgrep -af '\''anfitrion.py|demucs|ffmpeg'\'' | grep -v pgrep || echo '\''nada quedó abierto'\''; echo REGISTRO; grep -v '\''" 200 -'\'' /home/runner/KaraSonic/registro.txt | tail -40'
+nada quedó abierto
+REGISTRO
+(chrome:14711): IBUS-WARNING **: 16:43:00.684: Failed to mkdir /home/runner/snap/chromium/3622/.config/ibus/bus: Not a directory
+[7205:7379:1226/164312.988539:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[7205:7205:1226/164312.988604:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[7205:7379:1226/164312.988636:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[7205:7205:1226/164312.988647:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[7205:7379:1226/164316.063294:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[7205:7205:1226/164316.063338:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[7205:7379:1226/164316.063366:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[7205:7205:1226/164316.063383:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+KaraSonic 9.9 en http://127.0.0.1:38045
+[15040:15130:1226/164322.435671:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15130:1226/164322.504268:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15130:1226/164322.504627:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15146:1226/164322.505745:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15146:1226/164322.505762:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15146:1226/164322.505769:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15130:1226/164322.525181:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:9222/devtools/browser/a972d9e9-59e1-4f8c-ac09-7a39c088e277
+[15040:15130:1226/164322.560253:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15130:1226/164322.560279:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15040:1226/164322.590512:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15040:1226/164322.590552:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15130:1226/164322.591068:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15040:1226/164322.595019:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15040:1226/164322.606870:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15130:1226/164322.607366:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15040:1226/164322.613464:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15040:1226/164322.613500:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+[15040:15130:1226/164322.614228:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15210:9:1226/164322.618989:ERROR:gpu/ipc/client/command_buffer_proxy_impl.cc:278] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.
+[15040:15040:1226/164322.620780:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15130:1226/164322.620853:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15040:1226/164322.622514:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15130:1226/164338.141535:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15040:1226/164338.141595:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[15040:15130:1226/164338.141637:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[15040:15040:1226/164338.141676:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+
+(chrome:15040): IBUS-WARNING **: 16:43:38.200: Failed to mkdir /home/runner/snap/chromium/3622/.config/ibus/bus: Not a directory
