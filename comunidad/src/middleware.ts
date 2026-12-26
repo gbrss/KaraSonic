@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { preparar } from './lib/esquema';
 import { deCookie, esAdmin, leer } from './lib/sesion';
 
 export const onRequest = defineMiddleware(async (c, next) => {
@@ -6,6 +7,7 @@ export const onRequest = defineMiddleware(async (c, next) => {
   const segura = protocol === 'https:';
   c.locals.admin = false;
   if (!/\.[a-z0-9]{2,5}$/i.test(pathname)) {
+    await preparar();
     const llave = c.request.headers.get('authorization')?.match(/^Bearer (\w+)$/)?.[1];
     if (llave) {
       if (pathname.startsWith('/api/')) c.locals.usuario = await leer(llave, 'app');
