@@ -8,7 +8,6 @@
   "observability": { "enabled": true },
   "routes": [{ "pattern": "karasonic.kadmiel.cl", "custom_domain": true }],
   "d1_databases": [
-    // database_id: se completa al crear la base (ver README)
-    { "binding": "DB", "database_name": "karasonic-comunidad", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "karasonic-comunidad", "database_id": "cd62009c-b6d0-422e-bf41-5cd1f77d52f2", "migrations_dir": "migrations" }
   ]
 }
