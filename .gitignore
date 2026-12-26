@@ -1,8 +1,8 @@
-herramientas/
+/herramientas/
 /KaraSonic/
-trabajos/
+/trabajos/
 __pycache__/
 *.exe
 !release/KaraSonic.exe
 error.txt
-cuenta.json
+/cuenta.json
