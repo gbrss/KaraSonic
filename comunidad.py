@@ -314,7 +314,8 @@ def nombres(r, partes):
     artista = artista[0] if artista else ""
     if len(cancion) > 1:
         cancion = [c for c in cancion if not igual(c, artista)] or cancion
-    return artista, " - ".join(cancion)
+    cancion = " - ".join(cancion)
+    return artista, re.sub(r"(?i)\s*[\(\[][^\)\]]*\b(audio|video|lyrics?|letra|official|oficial|hd|4k)\b[^\)\]]*[\)\]]", "", cancion).strip() or cancion
 
 
 def revisar(carpeta, titulo="", artista=""):
