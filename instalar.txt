@@ -1,0 +1,9 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=cl.kadmiel.karasonic.app/.Principal }
+Status: ok
+LaunchState: COLD
+Activity: cl.kadmiel.karasonic.app/.Principal
+TotalTime: 1099
+WaitTime: 1113
+Complete

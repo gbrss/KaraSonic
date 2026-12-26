@@ -1,0 +1,37 @@
+127.0.0.1 - - [26/Dec/2026 18:15:34] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+yt-dlp 2026.12.12
+127.0.0.1 - - [26/Dec/2026 18:16:05] "POST /lista HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 18:16:06] "POST /lista HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 18:16:06] "POST /encolar HTTP/1.1" 200 -
+[youtube] Extracting URL: https://youtu.be/dQw4w9WgXcQ
+[youtube] dQw4w9WgXcQ: Downloading webpage
+[youtube] dQw4w9WgXcQ: Downloading tv samsung client config
+[youtube] dQw4w9WgXcQ: Downloading player 4c4e7363-tcl
+[youtube] dQw4w9WgXcQ: Downloading tv samsung player API JSON
+127.0.0.1 - - [26/Dec/2026 18:16:09] "POST /encolar HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 18:16:10] "POST /letra/instalar HTTP/1.1" 200 -
+WARNING: [youtube] Remote end closed connection without response. Retrying (1/3)...
+[youtube] dQw4w9WgXcQ: Downloading tv samsung player API JSON
+WARNING: [youtube] dQw4w9WgXcQ: Unable to download API page: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)
+[youtube] dQw4w9WgXcQ: Downloading visionos player API JSON
+WARNING: [youtube] dQw4w9WgXcQ: Unable to download API page: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)
+WARNING: Only images are available for download. use --list-formats to see them
+ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+Falló 9c9e821048: ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+[youtube] Extracting URL: https://youtu.be/NxYEzbbpk-4
+[youtube] NxYEzbbpk-4: Downloading webpage
+[youtube] NxYEzbbpk-4: Downloading tv samsung client config
+[youtube] NxYEzbbpk-4: Downloading player e03ac44d-tcl
+[youtube] NxYEzbbpk-4: Downloading tv samsung player API JSON
+WARNING: [youtube] Remote end closed connection without response. Retrying (1/3)...
+[youtube] NxYEzbbpk-4: Downloading tv samsung player API JSON
+WARNING: [youtube] Remote end closed connection without response. Retrying (2/3)...
+[youtube] NxYEzbbpk-4: Downloading tv samsung player API JSON
+WARNING: [youtube] Remote end closed connection without response. Retrying (3/3)...
+[youtube] NxYEzbbpk-4: Downloading tv samsung player API JSON
+WARNING: [youtube] NxYEzbbpk-4: Unable to download API page: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)
+[youtube] NxYEzbbpk-4: Downloading visionos player API JSON
+WARNING: [youtube] NxYEzbbpk-4: Unable to download API page: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)
+WARNING: [youtube] No title found in player responses; falling back to title from initial data. Other metadata may also be missing
+ERROR: [youtube] NxYEzbbpk-4: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+Falló d207d35f4a: ERROR: [youtube] NxYEzbbpk-4: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies

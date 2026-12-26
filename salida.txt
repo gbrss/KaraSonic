@@ -1,0 +1,10 @@
+ajustes {"canciones_mb":0,"instalando":{"activo":false,"error":null,"paso":"","pct":0},"letra":false,"letra_mb":488,"libre_mb":7646,"ytdlp":"2026.12.12"}
+lista https://www.youtube.com/playlist?list=PLzH6n4zXuckpfMu_4Ff8E7Z1behQks5ba 2.925 s {"videos":[{"miniatura":"https://i.ytimg.com/vi/NxYEzbbpk-4/mqdefault.jpg","titulo":"Data Analysis - Computerphile","url":"https://youtu.be/NxYEzbbpk-4"},{"miniatura":"https://i.ytimg.com/vi/8GIbOJtUw8w/mqdefault.jpg","titulo":"Data Analysis 0: Introduction to Data Analysis - Computerphile","url":"https://youtu.be/8GIbOJtUw8w"},{"miniatura":"https://i.ytimg.com/vi/SEeQgNdJ6AQ/mqdefault.jpg","titulo":"Data Analysis 1: What is Data? - Computerphile","url":"https://youtu.be/SEeQgNdJ6AQ"},{"miniatur
+lista https://youtu.be/dQw4w9WgXcQ 0.545 s {"videos":[{"miniatura":"https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg","titulo":"Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)","url":"https://youtu.be/dQw4w9WgXcQ"}]}
+18:16:50 Otro video: Paso 1 de 5 · Descargando el video: 0 % · Total | Video de YouTube: YouTube cambió algo. En Ajustes, pulsa Actualizar YouTube y reintenta.
+
+Detalle: ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats | modelo {"activo":false,"error":"Se cortó la descarga del modelo. Reintenta: seguirá donde quedó.","paso":"Descargando","pct":99}
+18:17:15 Video de YouTube: YouTube cambió algo. En Ajustes, pulsa Actualizar YouTube y reintenta.
+
+Detalle: ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats | Otro video: YouTube pidió comprobar que no eres un robot. Suele pasar al descargar mucho seguido: espera un rato o cambia entre Wi-Fi y datos móviles, y reintenta. | modelo {"activo":false,"error":"Se cortó la descarga del modelo. Reintenta: seguirá donde quedó.","paso":"Descargando","pct":99}
+canciones []
