@@ -1,0 +1,60 @@
+Downloading dora_search-0.1.13-py3-none-any.whl (73 kB)
+Downloading einops-0.8.2-py3-none-any.whl (65 kB)
+Downloading flatbuffers-26.12.11-py3-none-any.whl (30 kB)
+Downloading mutagen-1.48.1-py3-none-any.whl (195 kB)
+Downloading omegaconf-2.4.0-py3-none-any.whl (254 kB)
+Downloading openunmix-1.3.0-py3-none-any.whl (40 kB)
+Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Downloading pycryptodomex-3.24.2-cp37-abi3-win_amd64.whl (1.8 MB)
+Downloading retrying-1.4.2-py3-none-any.whl (10 kB)
+Downloading submitit-1.5.4-py3-none-any.whl (76 kB)
+Downloading cloudpickle-3.1.3-py3-none-any.whl (22 kB)
+Downloading treetable-0.2.6-py3-none-any.whl (7.4 kB)
+Building wheels for collected packages: demucs
+  Building wheel for demucs (pyproject.toml): started
+  Building wheel for demucs (pyproject.toml): finished with status 'done'
+  Created wheel for demucs: filename=demucs-4.0.1-py3-none-any.whl size=78551 sha256=29a729652162d5d731fd026f0d3fbba665cba28b2f31daca88b859ae4daf97f5
+  Stored in directory: c:\users\runneradmin\appdata\local\pip\cache\wheels\bb\06\a3\83489d50c9f015fa981a2a7bb08fcede75120a0de56775353f
+Successfully built demucs
+Installing collected packages: flatbuffers, brotli, yt-dlp-ejs, yt-dlp, werkzeug, websockets, urllib3, truststore, treetable, retrying, pyyaml, pycryptodomex, pycparser, protobuf, packaging, numpy, mutagen, lameenc, itsdangerous, idna, hf-xet, h11, einops, colorama, cloudpickle, click, charset_normalizer, certifi, blinker, av, tqdm, submitit, requests, onnxruntime, omegaconf, httpcore2, flask, ctranslate2, cffi, anyio, soundfile, julius, httpx2, dora-search, openunmix, huggingface-hub, tokenizers, demucs, faster-whisper
+Successfully installed anyio-4.16.0 av-18.1.1 blinker-1.9.0 brotli-1.2.1 certifi-2026.11.20 cffi-2.1.1 charset_normalizer-3.5.3 click-8.5.1 cloudpickle-3.1.3 colorama-0.4.6 ctranslate2-4.9.5 demucs-4.0.1 dora-search-0.1.13 einops-0.8.2 faster-whisper-1.2.1 flask-3.1.3 flatbuffers-26.12.11 h11-0.16.0 hf-xet-1.8.2 httpcore2-2.18.2 httpx2-2.18.2 huggingface-hub-2.8.0 idna-3.22 itsdangerous-2.2.0 julius-0.2.8 lameenc-1.9.0 mutagen-1.48.1 numpy-2.4.6 omegaconf-2.4.0 onnxruntime-1.32.0 openunmix-1.3.0 packaging-26.4 protobuf-7.37.1 pycparser-3.12 pycryptodomex-3.24.2 pyyaml-6.0.5 requests-2.34.2 retrying-1.4.2 soundfile-0.14.0 submitit-1.5.4 tokenizers-0.23.3 tqdm-4.70.2 treetable-0.2.6 truststore-0.10.5 urllib3-2.8.1 websockets-17.4 werkzeug-3.1.9 yt-dlp-2026.12.12 yt-dlp-ejs-0.9.0
+Downloading: "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th" to C:\ks\KaraSonic\modelos\torch\hub\checkpoints\955717e8-8726e21a.th
+
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+KaraSonic en http://127.0.0.1:54197
+Suspensión bloqueada
+Código de salida 1
+    return self._apply(convert)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\ks\KaraSonic\python\tools\Lib\site-packages\torch\nn\modules\module.py", line 903, in _apply
+    module._apply(fn)
+  File "C:\ks\KaraSonic\python\tools\Lib\site-packages\torch\nn\modules\module.py", line 903, in _apply
+    module._apply(fn)
+  File "C:\ks\KaraSonic\python\tools\Lib\site-packages\torch\nn\modules\module.py", line 903, in _apply
+    module._apply(fn)
+  File "C:\ks\KaraSonic\python\tools\Lib\site-packages\torch\nn\modules\module.py", line 930, in _apply
+    param_applied = fn(param)
+                    ^^^^^^^^^
+  File "C:\ks\KaraSonic\python\tools\Lib\site-packages\torch\nn\modules\module.py", line 1329, in convert
+    return t.to(
+           ^^^^^
+  File "C:\ks\KaraSonic\python\tools\Lib\site-packages\torch\cuda\__init__.py", line 319, in _lazy_init
+    torch._C._cuda_init()
+RuntimeError: Found no NVIDIA driver on your system. Please check that you have an NVIDIA GPU and installed a driver from http://www.nvidia.com/Download/index.aspx
+Selected model is a bag of 1 models. You will see that many progress bars per track.
+Separated tracks will be stored in C:\ks\KaraSonic\motor\trabajos\84c17bc1d7\sep\htdemucs
+Separating track audio.wav
+
+@AVISO Canción lista|Canción de prueba
+Aviso de Windows: Canción lista · Canción de prueba
+Suspensión permitida
+Suspensión bloqueada
+@AVISO Video listo|Canción de prueba
+Suspensión permitida
+Suspensión bloqueada
+@AVISO Video listo|Canción de prueba
+Suspensión permitida
+Suspensión bloqueada
+@AVISO Video listo|Canción de prueba
+Suspensión permitida
+KaraSonic en http://127.0.0.1:59532
