@@ -1,0 +1,42 @@
+18:13:39 escala: True
+18:17:15 abierto tras 145 s
+ventana 951 631 1.25 Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0
+equipo {"nombre":"","nvidia":false} {"canciones_mb":0,"libre_mb":20735,"ytdlp":"2026.12.12"}
+pedidos de energía: SYSTEM:
+[PROCESS] \Device\HarddiskVolume3\ks\KaraSonic\python\tools\python.exe
+canción lista en 25 s []
+
+Suspensión bloqueada
+Aviso de Windows: Canción lista · Canción de prueba
+Suspensión permitida
+
+
+
+pedidos al terminar: SYSTEM:
+None.
+letra [00:02.80] It always seems like time stands still when
+[00:06.34] I'm with you.
+sincronía 5.222708 5.25375 5.153766 1280 false 0:11 · Letra transcrita automáticamente: revísala bien · Cambios guardados
+vertical vertical.mp4 1080 1920 [00:02.80] It always seems like time stands still when
+[00:06.34] {2} I'm with you.
+video en 0 s
+comunidad: 3:31
+A Jesús Seguiré feat. Job González
+TWICE MÚSICA
+Una voz
+voz rápida [true,7632,"/rapida/6026f97763/pista.wav",3.948961,10.919184,"Quitando la voz: 50 % · 0,9× la velocidad de la canción",null]
+video con pantalla y efectos en 0 s
+fondo [null,"colores","synthwave",["destellos","notas"],"barras"]
+pantallas http://127.0.0.1:57002/pantalla http://127.0.0.1:57002/ {"actual":{"id":1,"job":"6026f97763","titulo":"Canción de prueba"},"cola":[],"dur":10.919184,"pantalla":true,"pausado":false,"pos":2.885617,"vez":1,"volumen":100}
+sala tras cerrar {"actual":null,"cola":[],"dur":0,"pantalla":false,"pausado":false,"pos":0,"vez":3,"volumen":100} avisos: Copiaste un enlace de YouTube
+Preparar
+búsqueda: [{"canal":"Rick Astley","duracion":214,"miniatura":"https://i.ytimg.com/vi/3BFTio5296w/mqdefault.jpg","titulo":"Never Gonna Give You Up (2022 Remaster)","url":"https://youtu.be/3BFTio5296w"},{"canal":"Super Top Songs","duracion":213,"miniatura":"https://i.ytimg.com/vi/5SZYz7lZRRI/mqdefault.jpg","titulo":"Rick Astley - Never Gonna Give You Up (Official Music Video) (1987)","url":"https://youtu.be/5SZYz7lZRRI"},{"canal":"Rick Astley","duracion":214,"miniatura":"https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg","titulo":"Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)","url":"https://youtu.be/dQw4w9WgXcQ"}]
+reproductor https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0 265 46
+dentro de YouTube: {"videos":[{"miniatura":"https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg","titulo":"Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)","url":"https://youtu.be/dQw4w9WgXcQ"}]}
+flecha y Enter abren Canción de prueba
+versión Versión 2.14. Las nuevas se buscan solas
+18:20:23 programa cerrado: True; python abiertos: 0
+18:20:24 segunda apertura: 2 s
+antes ["2.14",null,951,631,1.25]
+después ["2.14",null,["Canción de prueba"]]
+18:20:54 exe: 2.14.0.0
