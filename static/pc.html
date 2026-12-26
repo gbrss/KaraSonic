@@ -140,7 +140,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 #avisos{position:fixed;left:50%;top:46px;translate:-50%;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center}
 #avisos.abajo{top:auto;bottom:104px}
 .aviso{background:#2b2352;border:1px solid var(--vio);border-radius:14px;padding:11px 18px;display:flex;align-items:center;gap:14px;max-width:min(640px,86vw);box-shadow:0 14px 40px #000b;animation:sube .2s}.aviso button{height:34px;padding:0 14px;border-radius:10px;font-size:14px;background:#fff;color:#2b2352}@keyframes sube{from{opacity:0;translate:0 -12px}}
-#com-lista{flex:none}#com-que{flex:none}#com-nota{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
+#com-lista{flex:none}#com-que{min-width:0}#com-varias{flex:none}.com-dice{font-size:13px;display:block}.com-dice.bien{color:var(--cal)}.sel.apagada{cursor:default}.sel.apagada .mini,.sel.apagada b{opacity:.5}.com-solas{cursor:pointer}.dos:has(>.p[hidden]){grid-template-columns:1fr!important}.com-solas input{width:20px;height:20px;flex:none;accent-color:var(--vio)}#com-nota{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
 #soltar{position:fixed;inset:46px 10px 10px;z-index:40;border:2px dashed var(--cal);border-radius:24px;background:#0b0916e6;display:grid;place-items:center;font-size:26px;font-weight:700;pointer-events:none}
 #sinc{position:fixed;inset:36px 0 0;z-index:12;background:radial-gradient(900px 500px at 50% 30%,#241a4d,#0b0916 70%);display:flex;flex-direction:column;padding:10px 24px 24px;gap:16px}
 #sinc .letras{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:18px}#s-ya{font-size:40px;font-weight:800;color:var(--cal);line-height:1.25}#s-luego{font-size:24px;color:var(--suave)}
@@ -193,7 +193,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <main id="v-comunidad" hidden>
       <div class="fila"><div class="crece"><h1>Comunidad</h1><p class="g corta" style="margin-top:4px">Canciones que alguien ya dejó listas para cantar.</p></div><button class="chico" id="com-cuenta"></button></div>
       <div class="fila"><input id="com-buscar" placeholder="Canción o artista" aria-label="Buscar en la comunidad" spellcheck="false" autocomplete="off"><button class="p" id="com-ir">Buscar</button></div>
-      <div class="chips" id="com-que"></div>
+      <div class="fila"><div class="chips crece" id="com-que"></div><button class="chico p" id="com-varias">Compartir mis canciones</button></div>
       <div id="com-lista"></div>
     </main>
 
@@ -456,14 +456,15 @@ async function entrarCuenta() {
     if (cuenta.dentro) { aviso("Hola, " + cuenta.apodo); if (!$("v-comunidad").hidden) comunidad(); if (!cuenta.respaldo && await confirmar("¿Respaldar tus trabajos?", "Tus letras, tiempos y estilos se guardan en tu cuenta, en privado, y puedes abrirlos en otro equipo. El audio y los videos no se suben.", "Respaldar")) respaldar(true); return; }
   }
 }
-async function respaldar(activo) { try { await pedir("/comunidad/respaldo", {activo}); await verCuenta(); aviso(activo ? "Respaldo activado" : "Respaldo apagado"); } catch (e) { falla(e); } }
+async function solas(activo, callado) { try { await pedir("/comunidad/activar/solas", {activo}); await verCuenta(); if (!callado) aviso(activo ? "Cada canción se compartirá al crear su video" : "Ya no se comparten solas"); } catch (e) { falla(e); } }
+async function respaldar(activo) { try { await pedir("/comunidad/activar/respaldo", {activo}); await verCuenta(); aviso(activo ? "Respaldo activado" : "Respaldo apagado"); } catch (e) { falla(e); } }
 const web = ruta => pedir("/comunidad/web", {ruta}).catch(falla);
-$("com-cuenta").onclick = () => !cuenta.dentro ? entrarCuenta() : menu($("com-cuenta"), [[cuenta.respaldo ? "✓ Respaldo activado" : "Activar el respaldo", () => respaldar(!cuenta.respaldo)], ["Mi cuenta en la web", () => web("/cuenta")],
+$("com-cuenta").onclick = () => !cuenta.dentro ? entrarCuenta() : menu($("com-cuenta"), [[cuenta.respaldo ? "✓ Respaldo activado" : "Activar el respaldo", () => respaldar(!cuenta.respaldo)], [cuenta.solas ? "✓ Compartir solas al terminarlas" : "Compartir solas al terminarlas", () => solas(!cuenta.solas)], ["Mi cuenta en la web", () => web("/cuenta")],
   ["Cerrar sesión", async () => { await pedir("/comunidad/salir", {}).catch(falla); comVista = "populares"; comunidad(); }, "mal"]]);
 const conCuenta = () => cuenta.dentro || (aviso("Para eso necesitas entrar con tu cuenta", "Entrar", entrarCuenta), false);
 $("com-ir").onclick = () => { comVista = "buscar"; comunidad(); }; $("com-buscar").onkeydown = e => { if (e.key === "Enter") $("com-ir").click(); };
-const VACIAS = {populares: ["Aquí aparecerán las primeras canciones", "Abre una canción tuya y elige «Compartir en la comunidad» en el menú de los tres puntos."], nuevas: ["Todavía no hay canciones", "Sé la primera persona en compartir una."],
-  buscar: ["Todavía no está esa canción", "Prepárala tú y compártela para que otros la canten."], guardadas: ["No has guardado canciones", "Pulsa la estrella en las que te gusten."], mias: ["Todavía no compartes canciones", "Abre una canción y elige «Compartir en la comunidad» en el menú de los tres puntos."]};
+const VACIAS = {populares: ["Aquí aparecerán las primeras canciones", "Pulsa «Compartir mis canciones» para subir varias de una vez."], nuevas: ["Todavía no hay canciones", "Sé la primera persona en compartir una."],
+  buscar: ["Todavía no está esa canción", "Prepárala tú y compártela para que otros la canten."], guardadas: ["No has guardado canciones", "Pulsa la estrella en las que te gusten."], mias: ["Todavía no compartes canciones", "Pulsa «Compartir mis canciones» y elige cuáles."]};
 async function comunidad() {
   const turno = ++comTurno, q = $("com-buscar").value.trim(), lista = $("com-lista"); if (comVista === "buscar" && !q) comVista = "populares";
   $("com-que").replaceChildren(...[["populares", "Más cantadas"], ["nuevas", "Nuevas"], ["guardadas", "Guardadas"], ["trabajos", "Mi respaldo"], ["mias", "Lo que compartí"]].map(([k, t]) =>
@@ -514,7 +515,7 @@ function versiones(l) {
     nodo("div", {className: "lista"}, ...l.map((p, i) => {
       const corazon = () => (p.mi_voto ? "♥ " : "♡ ") + p.votos, estrella = () => p.favorita ? "★" : "☆";
       const v = nodo("button", {className: "chico", title: "Votar", disabled: !!p.mia, textContent: corazon(), onclick: () => marcar("voto", p, v, "mi_voto", corazon)}), f = nodo("button", {className: "chico ico", title: "Guardar", ariaLabel: "Guardar", textContent: estrella(), onclick: () => marcar("favorito", p, f, "favorita", estrella)});
-      const dejar = async () => { if (!await confirmar("¿Dejar de compartirla?", "Quienes ya la usaron conservan su copia.", "Dejar de compartir", true)) return; try { await pedir("/comunidad/borrar/preparaciones", {id: p.id}); aviso("Ya no se comparte"); } catch (e) { falla(e); } if (!$("v-comunidad").hidden) comunidad(); };
+      const dejar = async () => { if (!await confirmar("¿Dejar de compartirla?", "Quienes ya la usaron conservan su copia.", "Dejar de compartir", true)) return; try { await pedir("/comunidad/borrar/preparaciones", {id: p.id, video: p.video}); aviso("Ya no se comparte"); } catch (e) { falla(e); } if (!$("v-comunidad").hidden) comunidad(); };
       const otras = nodo("button", {className: "chico ico plano", ariaLabel: "Más opciones", textContent: "···", onclick: () => menu(otras, [["Ver en la web", () => web("/c/" + p.ruta)], p.mia ? ["Dejar de compartir", dejar, "mal"] : ["Reportar", () => reportar(p), "mal"]])});
       const usarla = async () => {
         const ya = biblio.find(c => c.yt === p.video); if (!ya) return usar({id: p.id});
@@ -530,11 +531,57 @@ async function reportar(p) {
   const motivo = await hoja(nodo("h2", {textContent: "¿Qué pasa con esta preparación?"}), nodo("div", {className: "dos"}, ...[["sincronia", "Mal sincronizada"], ["ofensivo", "Contenido ofensivo"], ["derechos", "Derechos de autor"], ["otro", "Otro problema"]].map(([k, t]) => nodo("button", {textContent: t, onclick: () => cerrarHoja(k)}))));
   if (motivo) pedir("/comunidad/marcar/reporte", {id: p.id, motivo}).then(() => aviso("Gracias: lo revisaremos"), falla);
 }
+// Varias de una vez. Se suben en segundo plano: la hoja se puede cerrar
+let tandaViva = false;
+const ESTADOS = {espera: "En espera", subiendo: "Revisando la letra…", compartida: "✓ Compartida", votada: "✓ Ya estaba"};
+async function compartirVarias() {
+  if (!conCuenta()) return;
+  let r; try { r = await traer("/comunidad/propias"); } catch (e) { return falla(e); }
+  const l = r.canciones; if (!l.length) return aviso("Todavía no tienes canciones", "Crear", () => ver("crear"));
+  const puede = c => c.estado === "lista" || c.estado === "cambiada", elegidas = new Set(l.filter(c => puede(c) && c.video).map(c => c.job)); l.sort((a, b) => puede(b) - puede(a));
+  const nota = nodo("p", {className: "g"}), si = nodo("button", {className: "p"}), todas = nodo("button", {className: "chico"});
+  const filas = new Map(l.map(c => {
+    const caja = nodo("input", {type: "checkbox", checked: elegidas.has(c.job), disabled: !puede(c), ariaLabel: c.titulo}), dice = nodo("span", {className: "g com-dice"});
+    dice.textContent = {compartida: "✓ Compartida", ajena: "Es de la comunidad, sin cambios tuyos", cambiada: "Tiene cambios sin compartir", no: c.detalle, lista: c.video ? "Con video" : "Sin video todavía"}[c.estado];
+    caja.onchange = () => { caja.checked ? elegidas.add(c.job) : elegidas.delete(c.job); pintar(); };
+    return [c.job, {c, caja, dice, n: nodo("label", {className: "sel" + (puede(c) ? "" : " apagada")}, caja, foto(c.hay_video ? "/miniatura/" + c.job : ""), nodo("span", {className: "crece"}, nodo("b", {className: "corta", style: "display:block", textContent: c.titulo, title: c.titulo}), dice))}];
+  }));
+  const pintar = () => { const libres = l.filter(puede); si.textContent = elegidas.size ? "Compartir " + (elegidas.size === 1 ? "1 canción" : elegidas.size + " canciones") : "Compartir"; si.disabled = !elegidas.size; todas.hidden = !libres.length; todas.textContent = elegidas.size === libres.length ? "Ninguna" : "Todas"; };
+  todas.onclick = () => { const poner = todas.textContent === "Todas"; elegidas.clear(); filas.forEach(f => { if (puede(f.c)) { f.caja.checked = poner; if (poner) elegidas.add(f.c.job); } }); pintar(); };
+  const sola = nodo("input", {type: "checkbox", checked: cuenta.solas, onchange: () => solas(sola.checked, true)});
+  const subir = estados => {  // la misma lista pasa a mostrar el avance
+    todas.hidden = si.hidden = true; filas.forEach((f, j) => { f.caja.hidden = true; f.n.hidden = !estados[j]; f.n.classList.remove("apagada"); });
+    const mostrar = t => {
+      for (const [j, e] of Object.entries(t.estados)) { const f = filas.get(j); if (!f || f.dice.va === e.estado) continue; f.dice.va = e.estado; f.dice.textContent = ESTADOS[e.estado] || e.detalle;
+        f.dice.classList.toggle("bien", e.estado === "compartida" || e.estado === "votada"); if (e.estado === "votada") f.dice.title = e.detalle;
+        if (e.estado === "no") f.n.append(nodo("button", {className: "chico", textContent: "Revisar", onclick: async () => { cerrarHoja(); await abrir(j); compartir(); }})); }
+      nota.textContent = resumen(t) + (t.quedan ? " Puedes cerrar esta ventana: sigue sola." : "");
+    };
+    mostrar(r); seguirTanda(mostrar);
+  };
+  si.onclick = async () => { try { r = await pedir("/comunidad/tanda", {jobs: [...elegidas]}); subir(r.estados); } catch (e) { falla(e); } };
+  nota.textContent = "Se comparten los tiempos, las voces y el estilo. Nunca el audio ni el video."; pintar();
+  hoja(nodo("div", {className: "fila"}, nodo("h2", {className: "crece", textContent: "Compartir mis canciones"}), todas), nota, nodo("div", {className: "lista"}, ...[...filas.values()].map(f => f.n)),
+    nodo("label", {className: "fila g com-solas"}, sola, nodo("span", {textContent: "Desde ahora, compartir sola cada canción al crear su video"})), nodo("div", {className: "dos"}, nodo("button", {textContent: "Cerrar", onclick: () => cerrarHoja()}), si));
+  if (r.quedan) subir(r.estados);
+}
+const resumen = t => { const v = Object.values(t.estados), n = v.filter(e => e.estado === "compartida" || e.estado === "votada").length, no = v.filter(e => e.estado === "no").length;
+  return t.quedan ? `Van ${n + no} de ${v.length}.` : (n === 1 ? "1 canción compartida" : n + " canciones compartidas") + (no ? (no === 1 ? " y 1 necesita" : ` y ${no} necesitan`) + " tu ayuda." : ". ¡Gracias!"); };
+let alMostrar = null;
+async function seguirTanda(mostrar) {
+  alMostrar = mostrar; if (tandaViva) return; tandaViva = true;
+  for (let t = null; !t || t.quedan;) {
+    await dormir(1000); try { t = await traer("/comunidad/tanda"); } catch (e) { continue; }
+    alMostrar(t); if (!t.quedan) { if (!$("hoja")) aviso(resumen(t)); if (!$("v-comunidad").hidden) comunidad(); }
+  }
+  tandaViva = false;
+}
+$("com-varias").onclick = compartirVarias;
 async function compartir() {
   if (!conCuenta()) return; const este = job; await guardar(true); aviso("Revisando la letra…");
   let r; try { r = await pedir("/comunidad/revisar/" + este, {}); } catch (e) { return falla(e); }
   const artista = nodo("input", {type: "text", value: r.artista, maxLength: 120, placeholder: "Artista", ariaLabel: "Artista"}), titulo = nodo("input", {type: "text", value: r.titulo, maxLength: 120, placeholder: "Canción", ariaLabel: "Canción"});
-  let grabacion = /en vivo|live/i.test(info.titulo) ? "en vivo" : /ac[uú]stic/i.test(info.titulo) ? "acústica" : "estudio";
+  let grabacion = r.grabacion;
   const chips = nodo("div", {className: "chips"}), propia = nodo("input", {type: "checkbox", style: "width:20px;height:20px;flex:none;accent-color:var(--vio)"});
   const pintar = () => chips.replaceChildren(...["estudio", "en vivo", "acústica", "otra"].map(g => nodo("button", {className: "opcion" + (g === grabacion ? " si" : ""), textContent: g[0].toUpperCase() + g.slice(1), onclick: () => { grabacion = g; pintar(); }}))); pintar();
   const nota = nodo("p", {className: "g", id: "com-nota"}), si = nodo("button", {className: "p", textContent: "Compartir", onclick: () => cerrarHoja(true)}), citar = l => l.map(x => "«" + x + "»").join(", ");
@@ -562,6 +609,7 @@ async function mirar() {
   activos = r.cola.filter(f => f.ocupado).length; $("n").hidden = !activos; $("n").textContent = activos;
   $("cuantos").textContent = activos ? activos === 1 ? "1 canción" : activos + " canciones" : "";
   pintarCola(r.cola); pintarSala(r.sala);
+  for (const n of r.comunidad || []) aviso(n.texto, n.ruta ? "Ver" : "Revisar", n.ruta ? () => web("/c/" + n.ruta) : async () => { await abrir(n.job); compartir(); }, 9000);
   if (antes) for (const [j, f] of antes) if (f.ocupado) {
     const hoy = r.cola.find(x => x.job === j);
     if (!hoy && !quitados.has(j)) { canciones(); if (j !== job) aviso((f.preparando ? "Canción lista: " : "Video listo: ") + f.titulo, "Abrir", () => abrir(j)); }

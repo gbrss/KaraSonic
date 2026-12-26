@@ -117,6 +117,7 @@ def armar_avisando(carpeta, ajustes, aviso):
         raise
     if not ajustes.get("vista"):
         avisar_windows("Video listo", motor.leer_info(carpeta).get("titulo", ""))
+        compartidor.terminada(carpeta.name)
     return nombre
 
 
@@ -271,7 +272,7 @@ def cola():
               "preparando": bool(e.get("preparando")), "orden": e.get("orden", 0)}
              for j, e in list(estados.items()) if not e.get("borrado") and (e.get("preparando") or e.get("ocupado"))]
     filas.sort(key=lambda f: (f["paso"] == "En espera" or not f["ocupado"], f["orden"]))
-    return jsonify(cola=filas, sala=base.escenario.estado())
+    return jsonify(cola=filas, sala=base.escenario.estado(), comunidad=compartidor.novedades())
 
 
 def reanudar():
@@ -323,7 +324,7 @@ def duracion_de(carpeta):
         return 0
 
 
-def biblioteca():
+def mis_canciones():
     filas = []
     for f in motor.biblioteca(TRABAJOS):
         carpeta = TRABAJOS / f["job"]
@@ -333,7 +334,11 @@ def biblioteca():
         if "duracion" not in info:
             info = motor.guardar_info(carpeta, duracion=duracion_de(carpeta))
         filas.append({**f, "duracion": info["duracion"], "hay_video": info.get("hay_video", True), "yt": id_yt(info.get("fuente"))})
-    return jsonify(canciones=filas)
+    return filas
+
+
+def biblioteca():
+    return jsonify(canciones=mis_canciones())
 
 
 @app.get("/miniatura/<job>")
@@ -488,6 +493,7 @@ def oir_rapida(job):
 # ---------- Comunidad ----------
 
 respaldo = comunidad.Respaldo(TRABAJOS)
+compartidor = comunidad.Compartidor(TRABAJOS)
 
 
 @app.errorhandler(comunidad.Fallo)
@@ -505,7 +511,7 @@ def respaldar(r):
 @app.get("/comunidad/cuenta")
 def ver_cuenta():
     c = comunidad.cuenta()
-    return jsonify(dentro=bool(c), apodo=c.get("apodo", ""), respaldo=bool(c.get("respaldo")), sitio=comunidad.SITIO, error=respaldo.error)
+    return jsonify(dentro=bool(c), apodo=c.get("apodo", ""), respaldo=bool(c.get("respaldo")), solas=bool(c.get("solas")), sitio=comunidad.SITIO, error=respaldo.error)
 
 
 @app.post("/comunidad/entrar")
@@ -531,14 +537,35 @@ def salir_comunidad():
     return jsonify(ok=True)
 
 
-@app.post("/comunidad/respaldo")
-def activar_respaldo():
-    c = comunidad.cuenta()
-    if not c:
+@app.post("/comunidad/activar/<que>")
+def activar_comunidad(que):
+    if que not in ("respaldo", "solas"):
+        abort(404)
+    if not comunidad.cuenta():
         raise comunidad.Fallo("Primero entra con tu cuenta")
-    comunidad.guardar_cuenta({**c, "respaldo": bool(request.get_json().get("activo"))})
-    respaldo.todo()
+    activo = bool(request.get_json().get("activo"))
+    comunidad.cambiar_cuenta(lambda c: c.update({que: activo, **({"por_compartir": []} if que == "solas" else {})}))
+    if que == "respaldo":
+        respaldo.todo()
     return jsonify(ok=True)
+
+
+@app.get("/comunidad/propias")
+def propias_comunidad():
+    return jsonify(canciones=comunidad.propias(mis_canciones(), TRABAJOS), **compartidor.avance())
+
+
+@app.get("/comunidad/tanda")
+def ver_tanda():
+    return jsonify(compartidor.avance())
+
+
+@app.post("/comunidad/tanda")
+def empezar_tanda():
+    if not comunidad.cuenta():
+        raise comunidad.Fallo("Primero entra con tu cuenta")
+    compartidor.sumar([base.guardada(j).name for j in request.get_json().get("jobs", [])[:500]])
+    return jsonify(compartidor.avance())
 
 
 @app.get("/comunidad/lista/<que>")
@@ -591,7 +618,10 @@ def marcar_preparacion(que):
 def borrar_comunidad(que):
     if que not in ("trabajos", "preparaciones"):
         abort(404)
-    return jsonify(comunidad.pedir(f"{que}/{urllib.parse.quote(str(request.get_json()['id']), safe='')}", metodo="DELETE"))
+    d = request.get_json()
+    if que == "preparaciones":
+        return jsonify(comunidad.dejar(str(d["id"]), str(d.get("video", ""))))
+    return jsonify(comunidad.pedir(f"{que}/{urllib.parse.quote(str(d['id']), safe='')}", metodo="DELETE"))
 
 
 @app.post("/comunidad/revisar/<job>")
@@ -856,6 +886,7 @@ def main():
             print("No pude activar el control desde el celular:", e, flush=True)
     respaldo.start()
     respaldo.todo()
+    compartidor.start()
     reanudar()
     if os.name == "nt":
         threading.Thread(target=sin_dormir, daemon=True).start()

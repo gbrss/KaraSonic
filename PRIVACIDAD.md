@@ -21,7 +21,7 @@ Para buscar y usar canciones no hace falta cuenta. Al usar una, KaraSonic pide s
 - **Se guarda** tu correo y un identificador de Google, para reconocerte. Los demás solo ven tu apodo. No se pide acceso a tu YouTube, contactos ni archivos.
 - **Al pegar un enlace de YouTube**, KaraSonic consulta si ese video ya tiene una preparación.
 - **El respaldo viene apagado.** Si lo activas, sube letras, tiempos y estilos de tus canciones. Es privado.
-- **Compartir** una canción es siempre decisión tuya. Se publican tiempos, voces y estilo; el texto de la letra, solo si declaras que la canción es tuya.
+- **Compartir** es decisión tuya: eliges las canciones, o activas que se compartan solas al crear su video. Esto último viene apagado. Se publican tiempos, voces y estilo; el texto de la letra, solo si declaras que la canción es tuya.
 - **Nunca se suben** audio ni video.
 
 Desde [tu cuenta](https://karasonic.kadmiel.cl/cuenta) puedes descargar tus datos, desconectar equipos y borrar todo. La política completa está en [karasonic.kadmiel.cl/privacidad](https://karasonic.kadmiel.cl/privacidad).

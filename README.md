@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.12-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.13-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-WebView2-2dd4bf?style=for-the-badge)](#cómo-funciona)
@@ -94,6 +94,7 @@ En **Comunidad** encuentras canciones que otra persona ya sincronizó. Eliges un
 
 - **Sin cuenta** puedes buscar y usar canciones. Con tu cuenta de Google puedes además votar, guardar, compartir y respaldar.
 - **Una ficha por canción:** si hay varias versiones, se ordenan por votos y uso. Las mejoras dan crédito a la versión original.
+- **Varias de una vez:** «Compartir mis canciones» sube las que elijas en segundo plano, y si quieres, cada canción se comparte sola al crear su video.
 - **Respaldo privado** de letras, tiempos y estilos, con versiones anteriores. Viene apagado.
 - **Nunca se suben audio ni video**, y el texto de la letra solo si la canción es tuya. Más detalles en [Privacidad](PRIVACIDAD.md).
 

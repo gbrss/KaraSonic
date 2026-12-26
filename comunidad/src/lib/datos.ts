@@ -44,7 +44,7 @@ export async function publicar(usuario: string, d: any) {
   const duracion = Number(d.duracion);
   if (!(duracion > 0 && duracion < 7200)) throw new Falla('Falta la duración de la canción');
   const grabacion = GRABACIONES.includes(d.grabacion) ? d.grabacion : 'estudio';
-  if (!(await permitido('publicar', usuario, 60))) throw new Falla('Llegaste al máximo de hoy. Sigue mañana.', 429);
+  if (!(await permitido('publicar', usuario, 300))) throw new Falla('Llegaste al máximo de hoy. Sigue mañana.', 429);
 
   const mia = await uno<{ id: string; estado: string }>('SELECT id, estado FROM preparaciones WHERE usuario = ? AND video = ?', usuario, d.video);
   if (mia?.estado === 'oculta') throw new Falla('Esta preparación fue retirada por moderación', 403);

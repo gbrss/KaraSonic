@@ -28,12 +28,16 @@ AGENTE = "KaraSonic (+https://kadmiel.cl/KaraSonic)"
 ESTILO = ("color", "color2", "color3", "color4", "tam", "pos", "fondo", "escena", "efectos", "visual", "oscuro", "tono", "adelanto")
 RESPALDO = ESTILO + ("nombres", "formato", "calidad", "voz", "mover", "letra", "letra_fuente", "origen", "comunidad")
 
-candado = threading.Lock()
+candado = threading.RLock()
 ida = {}  # la entrada que está en curso
 
 
 class Fallo(Exception):
-    """Un problema que se le explica a la persona."""
+    """Un problema que se le explica a la persona. Sin código es pasajero: conviene intentarlo otra vez."""
+
+    def __init__(self, texto, codigo=400):
+        super().__init__(texto)
+        self.codigo = codigo
 
 
 # ---------- Cuenta ----------
@@ -56,6 +60,15 @@ def guardar_cuenta(datos):
         os.replace(temporal, CUENTA)
 
 
+def cambiar_cuenta(hacer):
+    """Varios hilos anotan cosas en la cuenta: se lee y se escribe de una vez."""
+    with candado:
+        c = cuenta()
+        if c:
+            hacer(c)
+            guardar_cuenta(c)
+
+
 def pedir(ruta, datos=None, metodo=None):
     llave = cuenta().get("token")
     q = urllib.request.Request(f"{SITIO}/api/{ruta}", method=metodo or ("GET" if datos is None else "POST"),
@@ -72,9 +85,9 @@ def pedir(ruta, datos=None, metodo=None):
         if e.code == 401 and llave and not ruta.startswith("conectar"):
             guardar_cuenta({})
             texto = "Tu sesión se cerró. Vuelve a entrar."
-        raise Fallo(texto) from None
+        raise Fallo(texto, 0 if e.code >= 500 else e.code) from None
     except (OSError, ValueError):
-        raise Fallo("No pude conectar con la comunidad. Revisa tu internet e intenta de nuevo.") from None
+        raise Fallo("No pude conectar con la comunidad. Revisa tu internet e intenta de nuevo.", 0) from None
 
 
 def entrar(puerto):
@@ -123,12 +136,40 @@ def palabras(texto):
     return [p for p in (letras.norm(x) for x in texto.split()) if p]
 
 
+def alinear(mias, fuente):
+    """Para letras cortadas distinto: compara las dos palabra por palabra y dice, por cada línea propia, qué tramo es."""
+    suyas = [(i, a, p) for i, l in enumerate(fuente) for a, x in enumerate(l.split()) if (p := letras.norm(x))]
+    propias = [(n, p) for n, (_, _, texto) in enumerate(mias) for p in palabras(texto)]
+    par = {}
+    for a, b, largo in difflib.SequenceMatcher(None, [p for _, p in propias], [p for *_, p in suyas], autojunk=False).get_matching_blocks():
+        par.update((a + k, b + k) for k in range(largo))
+    donde = {}
+    for k, (n, _) in enumerate(propias):
+        donde.setdefault(n, []).append(k)
+    res = {}
+    for n, ks in donde.items():
+        dan = [k for k in ks if k in par]
+        if len(dan) < max(2, len(ks) * 0.55):
+            continue
+        # Las palabras mal oídas de los bordes también cuentan, sin pisar lo que es de las líneas vecinas
+        ini = max(par[dan[0]] - (dan[0] - ks[0]), max((j for k, j in par.items() if k < ks[0]), default=-1) + 1)
+        fin = min(par[dan[-1]] + (ks[-1] - dan[-1]), min((j for k, j in par.items() if k > ks[-1]), default=len(suyas)) - 1)
+        if not 0.6 <= (fin - ini + 1) / len(ks) <= 1.6:
+            continue
+        tramos = {}
+        for i, a, _ in suyas[ini:fin + 1]:
+            tramos.setdefault(i, []).append(a)
+        res[n] = ([[i, min(a), max(a) + 1] if min(a) or max(a) + 1 < len(fuente[i].split()) else [i] for i, a in tramos.items()],
+                  [len(a) for a in tramos.values()], [p for *_, p in suyas[ini:fin + 1]])
+    return res
+
+
 def ubicar(filas, fuente):
     """Busca cada línea propia en la letra de LRCLIB. Devuelve (líneas numeradas, cambiadas, las que no están)."""
     mias = [(t, *letras.separar_voz(x)) for t, x in filas]
     suyas = [palabras(l) for l in fuente]
     unidas = [" ".join(p) for p in suyas]
-    res, cambiadas, faltan = [], [], []
+    res, cambiadas, faltan, alineadas = [], [], [], None
     for n, (t, voz, texto) in enumerate(mias):
         t = round(t, 2)
         p = palabras(texto)
@@ -148,11 +189,24 @@ def ubicar(filas, fuente):
             res.append([t, voz, m[0], m[1], m[1] + len(p)])
             continue
         parecido, i = max(((difflib.SequenceMatcher(None, junto, u, autojunk=False).ratio(), -cerca(k)), k) for k, u in enumerate(unidas)) if unidas else ((0, 0), 0)
-        if parecido[0] >= 0.75 and abs(len(p) - len(suyas[i])) <= 2:
+        if alineadas is None:
+            alineadas = alinear(mias, fuente)
+        if parecido[0] >= 0.75 and abs(len(p) - len(suyas[i])) <= (0 if n in alineadas else 2):
             res.append([t, voz, i])
             cambiadas.append(texto)
-        else:
+            continue
+        if n not in alineadas:
             faltan.append(texto)
+            continue
+        # Una línea propia puede ser el final de una y el comienzo de otra: el tiempo se reparte según sus palabras
+        partes, largos, suenan = alineadas[n]
+        sigue = mias[n + 1][0] if n + 1 < len(mias) else t + 60
+        dura, van = min(sigue - t, 0.6 * sum(largos)), 0
+        for parte, largo in zip(partes, largos):
+            res.append([round(t + dura * van / sum(largos), 2), voz, *parte])
+            van += largo
+        if suenan != p:
+            cambiadas.append(texto)
     return res, cambiadas, faltan
 
 
@@ -200,6 +254,8 @@ def aplicar(carpeta, cambios):
         cambios["fondo"] = "colores"
     if cambios.get("fondo") == "imagen":
         cambios["fondo"] = "colores"  # la imagen se quedó en el otro equipo
+    if cambios.get("comunidad"):
+        cambios["comunidad"] = {**cambios["comunidad"], "letra": huella_letra(cambios)}  # para saber si después la mejoran
     fuentes = {**info.get("fuentes", {}), "propia": cambios.get("letra") or info.get("letra", "")}
     return motor.guardar_info(carpeta, **{**cambios, "letra_fuente": "propia", "fuentes": fuentes})
 
@@ -212,9 +268,31 @@ def id_video(info):
     return m[1] if m else ""
 
 
-def revisar(carpeta, titulo="", artista=""):
-    """Qué se va a compartir y qué no. Elige la letra de LRCLIB que más calza con la de aquí."""
-    info = motor.leer_info(carpeta)
+def huella(que):
+    return hashlib.sha256(json.dumps(que, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def huella_letra(info):
+    return huella([(round(t, 2), x) for t, x in letras.leer_lrc(info.get("letra") or "")])
+
+
+def huella_de(info):
+    return huella([huella_letra(info)] + [info.get(k) for k in ESTILO])
+
+
+def ajena(info):
+    """Vino de la comunidad y sigue igual: compartirla otra vez no aporta nada."""
+    c = info.get("comunidad") or {}
+    return bool(c.get("letra")) and c["letra"] == huella_letra(info)
+
+
+def grabacion(info):
+    t = info.get("titulo", "").lower()
+    return "en vivo" if re.search(r"en vivo|en directo|\blive\b", t) else "acústica" if re.search(r"ac[uú]stic", t) else "estudio"
+
+
+def apta(info):
+    """Lo que se puede saber sin internet. Devuelve las líneas con su tiempo, o explica qué le falta."""
     if not id_video(info):
         raise Fallo("Solo se pueden compartir canciones de YouTube: los archivos de tu PC no los tiene nadie más.")
     crudas = [l for l in info.get("letra", "").splitlines() if l.strip()]
@@ -223,22 +301,38 @@ def revisar(carpeta, titulo="", artista=""):
         raise Fallo("Hay líneas sin sincronizar. Termina la letra antes de compartirla.")
     if len([1 for _, t in filas if t]) < 4:
         raise Fallo("La letra es demasiado corta para compartirla.")
+    return filas
+
+
+def revisar(carpeta, titulo="", artista=""):
+    """Qué se va a compartir y qué no. Elige la letra de LRCLIB que más calza con la de aquí."""
+    info = motor.leer_info(carpeta)
+    filas = apta(info)
+    total = len([1 for _, t in filas if t])
     limpio = re.sub(r"[\(\[].*?[\)\]]", "", info.get("titulo", ""))
     limpio = re.sub(r"(?i)\b(official|video|oficial|lyrics?|letra|audio|hd|4k)\b|\|.*$", "", limpio).strip(" -")
-    texto = f"{artista} {titulo}".strip() or limpio.replace(" - ", " ")
-    try:
-        registros = lrclib("search?q=" + urllib.parse.quote(texto))
-    except (OSError, ValueError):
-        raise Fallo("LRCLIB no responde. Intenta de nuevo en un rato.") from None
-    mejor = None
-    for r in registros[:12]:
-        lineas, cambiadas, faltan = ubicar(filas, lineas_de(r))
-        nota = (len(faltan), len(cambiadas), abs((r.get("duration") or 0) - (info.get("duracion") or 0)))
-        if mejor is None or nota < mejor[0]:
-            mejor = nota, r, lineas, cambiadas, faltan
     partes = limpio.split(" - ", 1)
+    dice = set(palabras(f"{artista} {info.get('titulo', '')}"))
+    escrito = f"{artista} {titulo}".strip()
+    mejor = None
+    # Si con el nombre completo no aparece, se prueba solo con el de la canción, pero entonces el artista tiene que calzar
+    for solo, texto in enumerate([escrito] if escrito else dict.fromkeys([limpio.replace(" - ", " "), partes[-1]])):
+        try:
+            registros = lrclib("search?q=" + urllib.parse.quote(texto))
+        except (OSError, ValueError):
+            raise Fallo("LRCLIB no responde. Intenta de nuevo en un rato.", 0) from None
+        for r in registros[:12]:
+            conocido = bool(dice & set(palabras(r.get("artistName") or "")))
+            if solo and not conocido:
+                continue
+            lineas, cambiadas, faltan = ubicar(filas, lineas_de(r))
+            nota = (len(faltan), not conocido, len(cambiadas), abs((r.get("duration") or 0) - (info.get("duracion") or 0)))
+            if mejor is None or nota < mejor[0]:
+                mejor = nota, r, lineas, cambiadas, faltan
+        if mejor and len(mejor[4]) <= total * 0.15:
+            break
     res = {"titulo": titulo or partes[-1].strip(), "artista": artista or (partes[0].strip() if len(partes) > 1 else ""),
-           "lrclib": 0, "lineas": [], "cambiadas": [], "faltan": [], "total": len([1 for _, t in filas if t])}
+           "lrclib": 0, "lineas": [], "cambiadas": [], "faltan": [], "total": total, "grabacion": grabacion(info)}
     if mejor and len(mejor[4]) <= res["total"] * 0.4:
         _, r, lineas, cambiadas, faltan = mejor
         res.update(titulo=titulo or r.get("trackName") or res["titulo"], artista=artista or r.get("artistName") or res["artista"],
@@ -257,16 +351,144 @@ def compartir(carpeta, d):
     elif r["puede"]:
         lineas = r["lineas"]
     else:
-        raise Fallo("Esta letra no está completa en LRCLIB, y por derechos de autor no se puede publicar su texto.")
+        raise Fallo(f"Faltan {len(r['faltan'])} de {r['total']} líneas en LRCLIB, y su texto no se puede publicar por derechos de autor." if r["lrclib"]
+                    else "No encontré su letra en LRCLIB.")
     estilo = {k: info[k] for k in ESTILO if info.get(k) not in (None, "")}
     if estilo.get("fondo") == "imagen":
         estilo["fondo"] = "colores"
     res = pedir("preparaciones", {"titulo": r["titulo"], "artista": r["artista"], "video": id_video(info), "duracion": info.get("duracion") or 0,
-                                  "grabacion": d.get("grabacion"), "propia": propia, "lrclib": r["lrclib"], "lineas": lineas, "estilo": estilo,
+                                  "grabacion": d.get("grabacion") or r["grabacion"], "propia": propia, "lrclib": r["lrclib"], "lineas": lineas, "estilo": estilo,
                                   "origen": (info.get("comunidad") or {}).get("id")})
     if res.get("ruta"):
         res["url"] = f"{SITIO}/c/{res['ruta']}"
+
+    def anotar(c):
+        c.setdefault("compartidas", {})[carpeta.name] = huella_de(info)
+        c["no_compartir"] = [v for v in c.get("no_compartir", []) if v != id_video(info)]
+    cambiar_cuenta(anotar)
     return res
+
+
+def dejar(id_, video=""):
+    """Deja de compartir una. Si estaba activado compartir solas, esta ya no vuelve a subir."""
+    r = pedir("preparaciones/" + urllib.parse.quote(id_, safe=""), metodo="DELETE")
+    if video:
+        cambiar_cuenta(lambda c: c.update(no_compartir=[*c.get("no_compartir", []), video]))
+    return r
+
+
+def propias(canciones, trabajos):
+    """Cada canción de aquí y cómo está frente a la comunidad."""
+    subidas = {p["video"]: p for p in pedir("mias")["preparaciones"]}
+    hechas, res = cuenta().get("compartidas", {}), []
+    for c in canciones:
+        info = motor.leer_info(trabajos / c["job"])
+        subida = subidas.get(id_video(info))
+        try:
+            if subida and subida.get("estado") == "oculta":
+                raise Fallo("Fue retirada por moderación.")
+            if subida and hechas.get(c["job"], huella_de(info)) == huella_de(info):
+                estado, detalle = "compartida", ""
+            else:
+                apta(info)
+                estado, detalle = ("ajena", "") if ajena(info) else ("cambiada" if subida else "lista", "")
+        except Fallo as e:
+            estado, detalle = "no", str(e)
+        res.append({**c, "estado": estado, "detalle": detalle})
+    return res
+
+
+class Compartidor(threading.Thread):
+    """Comparte de a una, en segundo plano: las que se eligen y, si está activado, las que se van terminando."""
+
+    def __init__(self, trabajos):
+        super().__init__(daemon=True)
+        self.trabajos, self.cambio, self.fila = trabajos, threading.Condition(), []
+        self.estados, self.noticias, self.actual = {}, [], None
+
+    def sumar(self, jobs):
+        with self.cambio:
+            if not self.fila and not self.actual:
+                self.estados = {}
+            for j in jobs:
+                if j != self.actual and j not in [x for x, _ in self.fila]:
+                    self.fila.append((j, False))
+                    self.estados[j] = {"estado": "espera", "detalle": ""}
+            self.cambio.notify()
+
+    def terminada(self, job):
+        """Al crear su video, una canción está lista."""
+        if cuenta().get("solas"):
+            cambiar_cuenta(lambda c: c.update(por_compartir=[*(j for j in c.get("por_compartir", []) if j != job), job]))
+            with self.cambio:
+                self.fila.append((job, True))
+                self.cambio.notify()
+
+    def avance(self):
+        with self.cambio:
+            return {"estados": dict(self.estados), "quedan": len([1 for _, sola in self.fila if not sola]) + (self.actual in self.estados)}
+
+    def novedades(self):
+        with self.cambio:
+            n, self.noticias = self.noticias, []
+            return n
+
+    def compartir(self, job, sola):
+        info = motor.leer_info(self.trabajos / job)
+        if sola and (ajena(info) or id_video(info) in cuenta().get("no_compartir", []) or cuenta().get("compartidas", {}).get(job) == huella_de(info)):
+            return None
+        for intento in range(2):
+            try:
+                return compartir(self.trabajos / job, {})
+            except Fallo as e:
+                if e.codigo or intento:
+                    raise
+                time.sleep(4)
+
+    def run(self):
+        for j in cuenta().get("por_compartir", []):  # quedaron de la vez anterior
+            self.fila.append((j, True))
+        while True:
+            with self.cambio:
+                while not self.fila:
+                    self.cambio.wait()
+                job, sola = self.fila.pop(0)
+                self.actual = job
+                if not sola:
+                    self.estados[job] = {"estado": "subiendo", "detalle": ""}
+            if sola and not cuenta():
+                continue
+            titulo = motor.leer_info(self.trabajos / job).get("titulo", "")
+            seguir = True
+            try:
+                if not cuenta():
+                    raise Fallo("Tu sesión se cerró. Vuelve a entrar.", 401)
+                r = self.compartir(job, sola)
+                fin = {"estado": "votada" if r and r.get("igual") else "compartida", "detalle": f"Ya estaba igual, hecha por {r['igual']}: sumamos tu voto" if r and r.get("igual") else ""}
+                if sola and r and not r.get("igual"):
+                    self.noticias.append({"job": job, "texto": f"«{titulo}» ya está en la comunidad", "ruta": r.get("ruta", "")})
+            except Fallo as e:
+                fin = {"estado": "no", "detalle": str(e)}
+                seguir = e.codigo not in (0, 401, 429)
+                if sola and seguir:
+                    self.noticias.append({"job": job, "texto": f"«{titulo}» no se compartió: {str(e)[0].lower()}{str(e)[1:]}", "ruta": ""})
+            except Exception as e:  # una canción con problemas no detiene a las demás
+                print(f"No se pudo compartir {job}: {e!r}", flush=True)
+                fin = {"estado": "no", "detalle": "Algo falló al revisarla."}
+            with self.cambio:
+                self.actual = None
+                if not sola:
+                    self.estados[job] = fin
+                if not seguir:  # sin conexión, sin sesión o sin cupo: las demás fallarían igual
+                    for j, _ in [x for x in self.fila if not x[1]]:
+                        self.estados[j] = dict(fin)
+                    self.fila = [x for x in self.fila if x[1]] + ([(job, True)] if sola else [])
+            if sola and seguir:
+                cambiar_cuenta(lambda c: c.update(por_compartir=[j for j in c.get("por_compartir", []) if j != job]))
+            if not seguir and self.fila:
+                with self.cambio:
+                    self.cambio.wait(600)
+            time.sleep(0.4)  # LRCLIB es un servicio gratuito: sin apuro
 
 
 # ---------- Respaldo ----------
@@ -308,14 +530,12 @@ class Respaldo(threading.Thread):
                 continue
             envio = {"clave": clave(info), "titulo": info.get("titulo", ""), "duracion": info.get("duracion") or 0,
                      "datos": {k: info[k] for k in RESPALDO if k in info}}
-            huella = hashlib.sha256(json.dumps(envio, sort_keys=True).encode()).hexdigest()[:16]
-            if cuenta().get("subidos", {}).get(job) == huella:
+            marca = huella(envio)
+            if cuenta().get("subidos", {}).get(job) == marca:
                 continue
             try:
                 pedir("trabajos", envio)
-                c = cuenta()
-                if c:
-                    guardar_cuenta({**c, "subidos": {**c.get("subidos", {}), job: huella}})
+                cambiar_cuenta(lambda c: c.setdefault("subidos", {}).update({job: marca}))
                 self.error = ""
             except Fallo as e:
                 self.error = str(e)

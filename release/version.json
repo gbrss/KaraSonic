@@ -1,5 +1,5 @@
 {
-  "version": "2.12",
-  "sha256": "12d9ef1f293a63752b92ba69f1d6628275599a0799e0785d3921e2d5d808db96",
-  "notas": "Llegó la Comunidad: usa canciones que otros ya sincronizaron, comparte las tuyas y respalda tu trabajo. Es opcional y nunca sube audio ni video."
+  "version": "2.13",
+  "sha256": "a8c976d410e8cc5415869ae5ef7cbbe866d4a691efae0975728b3d151fc1ab82",
+  "notas": "Comparte varias canciones a la vez en la Comunidad, o deja que se compartan solas al crear su video. También reconoce letras cortadas distinto que en LRCLIB."
 }
