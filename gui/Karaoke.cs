@@ -111,7 +111,7 @@ class BotonVentana : Control
 // La ventana: muestra la página del motor (static/pc.html) y le presta lo que solo Windows puede hacer
 partial class Ventana : Form
 {
-    public const string Version = "2.13";
+    public const string Version = "2.14";
     const string Fuente = "https://raw.githubusercontent.com/gbrss/karasonic/main/release/";
     public static string Reabrir; // exe que se abre después de actualizar
 
@@ -360,6 +360,7 @@ partial class Ventana : Form
                 case "web": Process.Start("https://kadmiel.cl/KaraSonic"); break;
                 case "firewall": bool ok = await Task.Run(() => PermitirFirewall(py)); Enviar(new { evento = "firewall", ok = ok }); break;
                 case "buscar": await BuscarNueva(true); break;
+                case "revisar": await BuscarNueva(false); break;
                 case "actualizar": await Reemplazar(); break;
                 case "ytdlp": await ActualizarDescargador(); break;
                 case "cerrar-pantalla": if (pantalla != null) pantalla.Close(); break;

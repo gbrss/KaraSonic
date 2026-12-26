@@ -38,6 +38,7 @@ const principal = x => x.type === "page" && x.url.startsWith("http://127.0.0.1")
   await p.ev(() => { ver("comunidad"); }); await dormir(6); await p.foto("04-comunidad"); console.log("comunidad:", await p.ev(() => $("com-lista").innerText.replace(/\n+/g, " | ")));
   await p.ev(() => ver("ajustes")); await dormir(3); await p.foto("04-ajustes");
   console.log("ajustes", await p.ev(() => $("v-ajustes").innerText.replace(/\n+/g, " | ")));
+  console.log("la encontró sola:", await p.ev(() => !$("hay-nueva").hidden && hayNueva.version));
   await p.ev(() => $("nueva").click()); await dormir(3); console.log("actualización", await p.ev(() => $("nueva").textContent));
   p.ev(() => { windows("actualizar"); }); await dormir(12);
   p = await conectar(principal); await dormir(5);

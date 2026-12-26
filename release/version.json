@@ -1,5 +1,5 @@
 {
-  "version": "2.13",
-  "sha256": "752612fcde7a3426c51a88413197c6f712c94bf126edcfdb84d51928b71d7a09",
-  "notas": "Comparte varias canciones a la vez en la Comunidad, o deja que se compartan solas al crear su video. También reconoce letras cortadas distinto que en LRCLIB."
+  "version": "2.14",
+  "sha256": "152811fd44e0aecb512cd73689ea4388a50414edea1ca9ee20dd07c8c6d6da22",
+  "notas": "KaraSonic busca versiones nuevas solo, al abrir y cada hora, y te avisa con un botón para actualizar."
 }

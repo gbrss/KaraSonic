@@ -98,6 +98,9 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;display:bl
     <p class="err" id="error" hidden></p>
   </section>
   <section class="t" id="cola" hidden><h2>En proceso</h2><div></div></section>
+  <section class="t" id="hay-nueva" hidden><h2>Hay una versión nueva</h2>
+    <p class="gris" id="nueva-que" style="margin:0 0 12px"></p>
+    <div class="dos"><button id="nueva-si">Actualizar</button><button class="plano" id="nueva-no">Ahora no</button></div></section>
   <section class="t" id="bateria" hidden><h2>Que no se corte a la mitad</h2>
     <p class="gris" style="margin:0 0 12px">Android puede cerrar KaraSonic para ahorrar batería mientras convierte una canción. Permite que trabaje sin restricciones.</p>
     <div class="dos"><button id="bat-si">Permitir</button><button class="plano" id="bat-no">Ahora no</button></div></section>
@@ -519,25 +522,38 @@ $("yt-b").onclick = async () => { const b = $("yt-b"); b.disabled = true; b.text
 $("version").textContent = A.version ? "Versión " + A.version() : "";
 $("web").onclick = () => A.abrir && A.abrir("https://kadmiel.cl/KaraSonic");
 $("registro").onclick = () => A.compartirRegistro && A.compartirRegistro();
+// Devuelve la versión publicada solo si es más nueva que esta
+async function publicada() {
+  const r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json();
+  const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
+  return n(r.version) > n(A.version()) ? r : null;
+}
+// Busca sola al abrir y, si la app sigue en uso, cada hora
+let revisada = 0, pospuesta = "";
+async function revisarVersion() {
+  if (!A.version || Date.now() - revisada < 36e5) return;
+  revisada = Date.now();
+  let r; try { r = await publicada(); } catch (e) { revisada = Date.now() - 33e5; return; }  // sin internet: otra vez en 5 minutos
+  $("hay-nueva").hidden = !r || pospuesta === r.version;
+  if (r) { $("nueva-que").textContent = "KaraSonic " + r.version + ": " + r.notas.replace(/\.$/, "") + "."; $("nueva-no").onclick = () => { pospuesta = r.version; $("hay-nueva").hidden = true; }; }
+}
+$("nueva-si").onclick = () => $("nueva").onclick();
 $("nueva").onclick = async () => {
   if (!A.version) return;
   const b = $("nueva"); b.disabled = true; b.textContent = "Buscando…";
-  let r;
-  try { r = await (await fetch("https://raw.githubusercontent.com/gbrss/KaraSonic/main/release/android.json", {cache: "no-store"})).json(); }
-  catch (e) { aviso("No pude revisar. Comprueba tu conexión."); }
+  let r, fallo;
+  try { r = await publicada(); } catch (e) { fallo = true; }
   b.disabled = false; b.textContent = "Buscar actualización";
-  if (!r) return;
-  const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
-  if (n(r.version) <= n(A.version())) return aviso("Ya tienes la última versión");
+  if (!r) return aviso(fallo ? "No pude revisar. Comprueba tu conexión." : "Ya tienes la última versión");
   if (!await confirmar("Hay una versión nueva: " + r.version, r.notas.replace(/\.$/, "") + ". La app se cerrará al instalar; luego ábrela de nuevo.", "Actualizar")) return;
   try { if ((await pedir("/actividad")).ocupado) return aviso("Espera a que termine la canción y vuelve a intentarlo"); } catch (e) {}
   b.disabled = true; b.textContent = "Descargando…";
   A.actualizar();
 };
 window.alActualizar = (pct, fallo) => {
-  const b = $("nueva");
-  if (pct >= 0 && pct < 100) { b.disabled = true; return b.textContent = "Descargando " + pct + " %"; }
-  b.disabled = false; b.textContent = "Buscar actualización";
+  const b = $("nueva"), c = $("nueva-si");
+  if (pct >= 0 && pct < 100) { b.disabled = c.disabled = true; return b.textContent = c.textContent = "Descargando " + pct + " %"; }
+  b.disabled = c.disabled = false; b.textContent = "Buscar actualización"; c.textContent = "Actualizar";
   aviso(pct === -2 ? "Activa «Permitir de esta fuente» y vuelve atrás" : pct < 0 ? "No se pudo descargar: " + fallo : "Descargada. Confirma la instalación.");
 };
 // ---------- Batería ----------
@@ -553,11 +569,11 @@ $("bat-si").onclick = $("bat-b").onclick = () => A.liberarBateria();
 $("bat-no").onclick = () => { bateriaDespues = true; bateria(); };
 
 (async () => {
-  bateria();
+  bateria(); revisarVersion();
   await canciones(); await cola(); ajustes();
   const u = new URLSearchParams(location.search).get("url"); if (u) window.alCompartir(u);
   if (habia) trabajar();
-  for (;;) { await dormir(1500); if (!document.hidden) { bateria(); await cola(); } }
+  for (;;) { await dormir(1500); if (!document.hidden) { bateria(); revisarVersion(); await cola(); } }
 })();
 </script>
 </html>

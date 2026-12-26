@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.13-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.14-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-WebView2-2dd4bf?style=for-the-badge)](#cómo-funciona)
@@ -133,7 +133,7 @@ También está en la web: **[karasonic.kadmiel.cl](https://karasonic.kadmiel.cl)
 | 🎨 | **Estilo de la letra** | Color, tamaño y posición. |
 | ⛔ | **Cancelar** | Detiene la preparación o la creación del video. |
 | 📊 | **Avance visible** | Paso actual y porcentaje mientras procesa. |
-| 🔄 | **Actualizaciones** | Un botón instala la versión nueva de la app y renueva el descargador de YouTube. |
+| 🔄 | **Actualizaciones** | KaraSonic busca versiones nuevas solo, al abrir y cada hora, y te avisa. Tú decides cuándo instalarlas. El descargador de YouTube se renueva con un botón. |
 | 📦 | **Portátil** | Un solo `.exe`; todo lo demás se descarga dentro de su carpeta. |
 
 ## Capturas

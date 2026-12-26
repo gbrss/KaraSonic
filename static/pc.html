@@ -36,6 +36,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #cuerpo{flex:1;min-height:0;display:flex}
 nav{width:100px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
 nav button{width:76px;height:68px;border-radius:16px;flex-direction:column;gap:5px;font-size:12.5px;color:var(--suave);background:none;padding:0;position:relative}nav button.si{color:var(--cal);background:var(--campo)}
+nav #hay-nueva{margin-top:auto;color:#fff;background:linear-gradient(135deg,var(--vio),#4f46e5);box-shadow:0 8px 24px -8px var(--vio);animation:sube .3s}
 nav em{position:absolute;top:7px;left:42px;background:var(--vio);color:#fff;font:700 11px/17px "Segoe UI",sans-serif;min-width:17px;border-radius:9px;padding:0 5px}
 #lado{flex:1;min-width:0;display:flex;flex-direction:column}
 main{flex:1;min-height:0;overflow-y:auto;padding:14px 30px 26px 12px;display:flex;flex-direction:column;gap:22px}
@@ -163,7 +164,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <button data-ir="crear" class="si"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Crear<em id="n" hidden></em></button>
     <button data-ir="canciones"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Canciones</button>
     <button data-ir="comunidad"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.800 3.500 5.500"/></svg>Comunidad</button>
-    <button data-ir="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes<em id="hay-nueva" hidden>1</em></button>
+    <button data-ir="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button>
+    <button id="hay-nueva" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Actualizar</span></button>
   </nav>
   <div id="lado">
     <main id="v-crear">
@@ -283,9 +285,9 @@ async function cerrar() {
 }
 const DE_WINDOWS = {
   cerrar, enlace: d => llegoEnlace(d.texto), portapapeles: d => { if (!ponerEnlace(d.texto)) aviso("No hay un enlace de YouTube copiado"); },
-  archivos: d => encolar({archivos: d.rutas}), letra: d => usarLetra(d.texto), aviso: d => aviso(d.texto),
+  archivos: d => encolar({archivos: d.rutas}), letra: d => usarLetra(d.texto), aviso: d => { aviso(d.texto, null, null, 7000); if (bajando) { bajando = false; $("hay-nueva").disabled = false; $("hay-nueva").lastChild.textContent = "Actualizar"; pintarVersion({}); } },
   firewall: d => aviso(d.ok ? "Listo: Windows ya permite conectar el celular" : "No se cambió el firewall"),
-  version: d => pintarVersion(d), avance: d => { $("nueva").textContent = d.texto; $("nueva").disabled = true; },
+  version: d => pintarVersion(d), avance: d => { bajando = true; $("nueva").textContent = d.texto; $("hay-nueva").lastChild.textContent = d.texto.replace("Descargando ", ""); $("nueva").disabled = $("hay-nueva").disabled = true; },
 };
 if (W) W.addEventListener("message", e => DE_WINDOWS[e.data.evento] && DE_WINDOWS[e.data.evento](e.data));
 window.addEventListener("contextmenu", e => { if (!e.target.closest("input,textarea")) e.preventDefault(); });
@@ -1213,15 +1215,29 @@ $("cel").onclick = async () => { $("cel").disabled = true; try { pintarCelular(a
 $("clave-nueva").onclick = async () => { if (await confirmar("¿Cambiar la clave?", "Los celulares conectados tendrán que escribir la nueva.", "Cambiar")) pedir("/celular", {nueva: true}).then(pintarCelular, falla); };
 $("firewall").onclick = () => windows("firewall"); $("carpeta").onclick = () => windows("carpeta"); $("registro").onclick = () => windows("registro"); $("web").onclick = () => windows("web");
 $("yt").onclick = async () => { if (activos) return aviso("Espera a que termine lo que está en proceso"); if (windows("ytdlp")) { $("yt").disabled = true; $("yt").textContent = "Actualizando…"; } };
+let revisada = 0, avisada = "", bajando = false;
+// Al abrir y después cada hora. Si no hubo internet, lo intenta de nuevo a los 5 minutos
+setInterval(() => { if (Date.now() - revisada > 36e5) windows("revisar"); }, 3e5);
+addEventListener("focus", () => { if (revisada && Date.now() - revisada > 36e5) windows("revisar"); });
 function pintarVersion(d) {
-  if (d.actual) version = d.actual; if ("nueva" in d) hayNueva = d.nueva; const n = hayNueva; $("nueva").disabled = false; $("hay-nueva").hidden = !n;
-  $("version").textContent = n ? "Hay una versión nueva: " + n.version : "Versión " + version + (d.buscada ? ". Es la última" : ""); $("nueva").textContent = n ? "Actualizar" : "Buscar"; $("nueva").className = n ? "p" : ""; $("notas").hidden = !n; $("notas").textContent = n ? n.notas : "";
+  if (d.actual) version = d.actual;
+  if ("nueva" in d) {
+    revisada = Date.now(); hayNueva = d.nueva;
+    if (hayNueva && avisada !== hayNueva.version && !d.buscada) { avisada = hayNueva.version; aviso("Hay una versión nueva de KaraSonic: " + avisada, "Actualizar", actualizarApp, 15000); }
+  }
+  if (bajando) return;
+  const n = hayNueva; $("nueva").disabled = false; $("hay-nueva").hidden = !n;
+  $("version").textContent = n ? "Hay una versión nueva: " + n.version : "Versión " + version + (d.buscada ? ". Es la última" : ". Las nuevas se buscan solas"); $("nueva").textContent = n ? "Actualizar" : "Buscar"; $("nueva").className = n ? "p" : ""; $("notas").hidden = !n; $("notas").textContent = n ? n.notas : "";
   if (d.error) aviso(d.error);
 }
 $("nueva").onclick = async () => {
   if (!hayNueva) { $("nueva").disabled = true; $("nueva").textContent = "Buscando…"; if (!windows("buscar")) pintarVersion({}); return; }
-  if (await confirmar("Actualizar a la " + hayNueva.version, "El programa se cierra y se vuelve a abrir solo." + (activos ? " Lo que está en proceso sigue al abrirlo." : ""), "Actualizar")) windows("actualizar");
+  actualizarApp();
 };
+$("hay-nueva").onclick = () => actualizarApp();
+async function actualizarApp() {
+  if (await confirmar("Actualizar a la " + hayNueva.version, "El programa se cierra y se vuelve a abrir solo." + (activos ? " Lo que está en proceso sigue al abrirlo." : ""), "Actualizar")) { await guardar(true); windows("actualizar"); }
+}
 
 (async () => {
   pref = await pedir("/preferencias").catch(() => ({})); $("s-pausa").append(icono(PAUSA)); $("jugar").append(icono(PLAY));

@@ -8,7 +8,7 @@ KaraSonic trabaja en tu equipo. No tiene anuncios ni estadísticas de uso, y no 
 |---|---|---|
 | YouTube | Buscar, mostrar miniaturas y descargar lo que tú pides | Tu búsqueda o el enlace, y tu dirección IP |
 | [LRCLIB](https://lrclib.net) | Buscar la letra | El título y el artista de la canción |
-| GitHub | Buscar actualizaciones y descargar herramientas y modelos | Tu dirección IP y la versión de KaraSonic |
+| GitHub | Buscar actualizaciones (al abrir y cada hora) y descargar herramientas y modelos | Tu dirección IP y la versión de KaraSonic |
 | [Comunidad KaraSonic](https://karasonic.kadmiel.cl) | Solo si abres esa sección o entras con tu cuenta | Tu dirección IP, lo que buscas ahí y, si entraste, lo que se explica más abajo |
 | NuGet, PyPI, PyTorch y Hugging Face | Descargar Python, sus librerías y los modelos de inteligencia artificial | Tu dirección IP |
 

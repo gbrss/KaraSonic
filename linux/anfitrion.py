@@ -274,8 +274,8 @@ def atender(que, d):
             return [{"evento": "aviso", "texto": "Si el celular no conecta, permite el puerto 8765 (TCP y UDP) en tu firewall"}]
         ok = correr("pkexec", "ufw", "allow", "8765").returncode == 0
         return [{"evento": "aviso", "texto": "Listo: el firewall permite conectar el celular" if ok else "No se cambió el firewall"}]
-    elif que == "buscar":
-        return buscar(True)
+    elif que in ("buscar", "revisar"):
+        return buscar(que == "buscar")
     elif que == "actualizar":
         actualizar()
     elif que == "ytdlp":
