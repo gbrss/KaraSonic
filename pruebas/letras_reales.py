@@ -31,7 +31,8 @@ for titulo in CANCIONES:
         motor.guardar_info(Path(d), titulo=titulo, fuente="https://youtu.be/dQw4w9WgXcQ", letra="\n".join(corte), duracion=r["duration"])
         v = comunidad.revisar(Path(d))
     tiempos = [l[0] for l in v["lineas"]]
-    bien = v["puede"] and tiempos == sorted(tiempos)
+    junta = lambda x: "".join(comunidad.palabras(x))
+    bien = v["puede"] and tiempos == sorted(tiempos) and junta(v["artista"]) == junta(artista) and junta(cancion) in junta(v["titulo"]) and junta(artista) not in junta(v["titulo"])
     mal += not bien
     print("✓" if bien else "✗", titulo, "→", v["artista"], "-", v["titulo"], f"· faltan {len(v['faltan'])} de {v['total']}, {len(v['lineas'])} tramos · {v['grabacion']}")
 sys.exit(bool(mal))

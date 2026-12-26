@@ -304,6 +304,19 @@ def apta(info):
     return filas
 
 
+def nombres(r, partes):
+    """Artista y canción. En LRCLIB a veces vienen juntos en los dos campos, como «Take On Me - A-Ha»."""
+    trozos = lambda x: [t.strip() for t in re.split(r"\s+[-–—|]\s+", x or "") if t.strip()]
+    igual = lambda a, b: "".join(palabras(a)) == "".join(palabras(b))
+    artista, cancion = trozos(r.get("artistName")), trozos(r.get("trackName"))
+    if len(artista) > 1:  # el título del video dice cuál de los dos es el artista
+        artista = [a for a in artista if len(partes) > 1 and igual(a, partes[0])] or [a for a in artista if not any(igual(a, c) for c in cancion)] or artista
+    artista = artista[0] if artista else ""
+    if len(cancion) > 1:
+        cancion = [c for c in cancion if not igual(c, artista)] or cancion
+    return artista, " - ".join(cancion)
+
+
 def revisar(carpeta, titulo="", artista=""):
     """Qué se va a compartir y qué no. Elige la letra de LRCLIB que más calza con la de aquí."""
     info = motor.leer_info(carpeta)
@@ -326,7 +339,7 @@ def revisar(carpeta, titulo="", artista=""):
             if solo and not conocido:
                 continue
             lineas, cambiadas, faltan = ubicar(filas, lineas_de(r))
-            nota = (len(faltan), not conocido, len(cambiadas), abs((r.get("duration") or 0) - (info.get("duracion") or 0)))
+            nota = (len(faltan), not conocido, " - " in f"{r.get('artistName')} {r.get('trackName')}", len(cambiadas), abs((r.get("duration") or 0) - (info.get("duracion") or 0)))
             if mejor is None or nota < mejor[0]:
                 mejor = nota, r, lineas, cambiadas, faltan
         if mejor and len(mejor[4]) <= total * 0.15:
@@ -335,7 +348,8 @@ def revisar(carpeta, titulo="", artista=""):
            "lrclib": 0, "lineas": [], "cambiadas": [], "faltan": [], "total": total, "grabacion": grabacion(info)}
     if mejor and len(mejor[4]) <= res["total"] * 0.4:
         _, r, lineas, cambiadas, faltan = mejor
-        res.update(titulo=titulo or r.get("trackName") or res["titulo"], artista=artista or r.get("artistName") or res["artista"],
+        suyo, nombre = nombres(r, partes)
+        res.update(titulo=titulo or nombre or res["titulo"], artista=artista or suyo or res["artista"],
                    lrclib=r["id"], lineas=lineas, cambiadas=cambiadas, faltan=faltan)
     # Se puede compartir si casi toda la letra está en LRCLIB
     res["puede"] = bool(res["lrclib"]) and len(res["faltan"]) <= res["total"] * 0.15
