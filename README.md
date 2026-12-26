@@ -7,7 +7,7 @@
 **Tu karaoke, hecho en tu PC o en tu Android.**
 Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra que se va coloreando y con el video original o un fondo animado.
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.11-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-2.12-8b5cf6?style=for-the-badge)](release/KaraSonic.exe)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-4f46e5?style=for-the-badge)](#requisitos)
 [![Android](https://img.shields.io/badge/Android-10%2B-22c55e?style=for-the-badge&logo=android&logoColor=white)](#-karasonic-para-android)
 [![C#](https://img.shields.io/badge/C%23-WebView2-2dd4bf?style=for-the-badge)](#cómo-funciona)
@@ -34,6 +34,7 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 - [Lo nuevo](#-lo-nuevo)
 - [Pantallas y efectos](#-pantallas-y-efectos)
 - [Hasta 4 voces](#-hasta-4-voces)
+- [Comunidad](#-comunidad)
 - [Funciones](#funciones)
 - [Capturas](#capturas)
 - [Requisitos](#requisitos)
@@ -53,6 +54,7 @@ Pega un enlace de YouTube y obtén un video karaoke: sin la voz, con la letra qu
 
 ## 🆕 Lo nuevo
 
+- **Comunidad**: usa canciones que otros ya sincronizaron, comparte las tuyas y respalda tu trabajo.
 - **Hasta 4 voces**, cada una con su nombre y color, y líneas que cantan todos.
 - **8 pantallas animadas**, imagen propia, efectos y dibujo de la música.
 - **Linux**, instalable con un solo comando.
@@ -85,6 +87,17 @@ Disponible en la versión de PC (Windows y Linux).
 2. Escribe los nombres; con **+** agregas la tercera y la cuarta voz, y el círculo cambia el color.
 3. En cada línea elige quién canta, o **Todos**.
 4. Crea el video: cada línea sale con el color y el nombre de quien la canta.
+
+## 🌎 Comunidad
+
+En **Comunidad** encuentras canciones que otra persona ya sincronizó. Eliges una y KaraSonic prepara el audio en tu equipo con esa letra, esas voces y ese estilo, sin que tengas que corregir nada.
+
+- **Sin cuenta** puedes buscar y usar canciones. Con tu cuenta de Google puedes además votar, guardar, compartir y respaldar.
+- **Una ficha por canción:** si hay varias versiones, se ordenan por votos y uso. Las mejoras dan crédito a la versión original.
+- **Respaldo privado** de letras, tiempos y estilos, con versiones anteriores. Viene apagado.
+- **Nunca se suben audio ni video**, y el texto de la letra solo si la canción es tuya. Más detalles en [Privacidad](PRIVACIDAD.md).
+
+También está en la web: **[karasonic.kadmiel.cl](https://karasonic.kadmiel.cl)**. Disponible en la versión de PC (Windows y Linux).
 
 ## Funciones
 
@@ -205,7 +218,7 @@ La ventana es de C# y muestra con WebView2 la interfaz (`static/pc.html`) que si
 ├── fondos.py         Pantallas animadas y efectos
 ├── rapida.py         Voz fuera por partes, para oír de inmediato
 ├── comunidad.py      Cuenta, respaldo y preparaciones compartidas
-├── comunidad/        Sitio y API de la comunidad (en desarrollo)
+├── comunidad/        Sitio y API de la comunidad
 ├── linux/            Instalador y empaquetado para Linux
 ├── telefono/         App de Android
 ├── sala.py, movil.py Pantalla para cantar y control desde el celular

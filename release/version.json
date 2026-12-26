@@ -1,5 +1,5 @@
 {
-  "version": "2.11",
-  "sha256": "ae0835df25ad47ae6ee26f87e16b0ac1559930c91c2f2d531a9f81dbe0e85c1e",
-  "notas": "Modo rápido nuevo: quita la voz por partes con inteligencia artificial y suena mientras termina. También sirve con canciones en mono."
+  "version": "2.12",
+  "sha256": "12d9ef1f293a63752b92ba69f1d6628275599a0799e0785d3921e2d5d808db96",
+  "notas": "Llegó la Comunidad: usa canciones que otros ya sincronizaron, comparte las tuyas y respalda tu trabajo. Es opcional y nunca sube audio ni video."
 }

@@ -6,5 +6,5 @@ using System.Reflection;
 [assembly: AssemblyCompany("Kadmiel")]
 [assembly: AssemblyProduct("KaraSonic")]
 [assembly: AssemblyCopyright("Kadmiel (kadmiel.cl) - Licencia GPL-3.0")]
-[assembly: AssemblyVersion("2.11.0.0")]
-[assembly: AssemblyFileVersion("2.11.0.0")]
+[assembly: AssemblyVersion("2.12.0.0")]
+[assembly: AssemblyFileVersion("2.12.0.0")]
